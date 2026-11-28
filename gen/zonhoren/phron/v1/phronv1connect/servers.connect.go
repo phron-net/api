@@ -113,6 +113,27 @@ const (
 	// ServerServiceDeleteCustomOperatingSystemProcedure is the fully-qualified name of the
 	// ServerService's DeleteCustomOperatingSystem RPC.
 	ServerServiceDeleteCustomOperatingSystemProcedure = "/zonhoren.phron.v1.ServerService/DeleteCustomOperatingSystem"
+	// ServerServiceCreatePrivateNetworkProcedure is the fully-qualified name of the ServerService's
+	// CreatePrivateNetwork RPC.
+	ServerServiceCreatePrivateNetworkProcedure = "/zonhoren.phron.v1.ServerService/CreatePrivateNetwork"
+	// ServerServiceGetPrivateNetworkProcedure is the fully-qualified name of the ServerService's
+	// GetPrivateNetwork RPC.
+	ServerServiceGetPrivateNetworkProcedure = "/zonhoren.phron.v1.ServerService/GetPrivateNetwork"
+	// ServerServiceListPrivateNetworksProcedure is the fully-qualified name of the ServerService's
+	// ListPrivateNetworks RPC.
+	ServerServiceListPrivateNetworksProcedure = "/zonhoren.phron.v1.ServerService/ListPrivateNetworks"
+	// ServerServiceUpdatePrivateNetworkProcedure is the fully-qualified name of the ServerService's
+	// UpdatePrivateNetwork RPC.
+	ServerServiceUpdatePrivateNetworkProcedure = "/zonhoren.phron.v1.ServerService/UpdatePrivateNetwork"
+	// ServerServiceDeletePrivateNetworkProcedure is the fully-qualified name of the ServerService's
+	// DeletePrivateNetwork RPC.
+	ServerServiceDeletePrivateNetworkProcedure = "/zonhoren.phron.v1.ServerService/DeletePrivateNetwork"
+	// ServerServiceAttachServerToPrivateNetworkProcedure is the fully-qualified name of the
+	// ServerService's AttachServerToPrivateNetwork RPC.
+	ServerServiceAttachServerToPrivateNetworkProcedure = "/zonhoren.phron.v1.ServerService/AttachServerToPrivateNetwork"
+	// ServerServiceDetachServerFromPrivateNetworkProcedure is the fully-qualified name of the
+	// ServerService's DetachServerFromPrivateNetwork RPC.
+	ServerServiceDetachServerFromPrivateNetworkProcedure = "/zonhoren.phron.v1.ServerService/DetachServerFromPrivateNetwork"
 	// ServerServiceGetServerTrafficProcedure is the fully-qualified name of the ServerService's
 	// GetServerTraffic RPC.
 	ServerServiceGetServerTrafficProcedure = "/zonhoren.phron.v1.ServerService/GetServerTraffic"
@@ -273,6 +294,45 @@ type ServerServiceClient interface {
 	// DeleteCustomOperatingSystem deletes the disk for good and stops its
 	// billing. Servers created from it keep their own disks. Idempotent.
 	DeleteCustomOperatingSystem(context.Context, *connect.Request[v1.DeleteCustomOperatingSystemRequest]) (*connect.Response[v1.DeleteCustomOperatingSystemResponse], error)
+	// CreatePrivateNetwork makes a Private Network in a Workspace and Location
+	// and returns it in state CREATING (the platform builds it in seconds; read
+	// it again with GetPrivateNetwork until READY). There is no charge for a
+	// Private Network. INVALID_ARGUMENT for an IPv4 range that is not private
+	// (RFC 1918: inside 10.0.0.0/8, 172.16.0.0/12 or 192.168.0.0/16), not a
+	// /16 to /28, with host bits set, or an unknown Location; ALREADY_EXISTS
+	// when the range overlaps another Private Network of the same Workspace (in
+	// any Location); NOT_FOUND for a Workspace that is not the caller's;
+	// RESOURCE_EXHAUSTED past 20 networks per Workspace. Idempotent on
+	// request_id: the same request_id and fields return the same network; other
+	// fields are ALREADY_EXISTS.
+	CreatePrivateNetwork(context.Context, *connect.Request[v1.CreatePrivateNetworkRequest]) (*connect.Response[v1.CreatePrivateNetworkResponse], error)
+	GetPrivateNetwork(context.Context, *connect.Request[v1.GetPrivateNetworkRequest]) (*connect.Response[v1.GetPrivateNetworkResponse], error)
+	// ListPrivateNetworks lists the Organization's Private Networks (or one
+	// Workspace's), newest first.
+	ListPrivateNetworks(context.Context, *connect.Request[v1.ListPrivateNetworksRequest]) (*connect.Response[v1.ListPrivateNetworksResponse], error)
+	// UpdatePrivateNetwork renames a Private Network. Nothing else about it
+	// changes.
+	UpdatePrivateNetwork(context.Context, *connect.Request[v1.UpdatePrivateNetworkRequest]) (*connect.Response[v1.UpdatePrivateNetworkResponse], error)
+	// DeletePrivateNetwork removes a Private Network. FAILED_PRECONDITION while
+	// any Server is attached (detach them first). Idempotent for a network that
+	// is already being deleted or gone.
+	DeletePrivateNetwork(context.Context, *connect.Request[v1.DeletePrivateNetworkRequest]) (*connect.Response[v1.DeletePrivateNetworkResponse], error)
+	// AttachServerToPrivateNetwork gives a Server an interface on a Private
+	// Network. The Server and the network must be in the same Workspace and
+	// Location (INVALID_ARGUMENT otherwise); the network must be READY and have
+	// a free address (RESOURCE_EXHAUSTED); a Server can be on at most 4 networks.
+	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
+	// quarantined: attaching changes the Server's hardware, which only a stopped
+	// Server takes (stop it, attach, start it). Idempotent for a Server already
+	// attached. The platform's first-boot network setup runs once, at the
+	// Server's first boot: a Server attached after that must configure the new
+	// interface itself, from the address and MAC the response gives.
+	AttachServerToPrivateNetwork(context.Context, *connect.Request[v1.AttachServerToPrivateNetworkRequest]) (*connect.Response[v1.AttachServerToPrivateNetworkResponse], error)
+	// DetachServerFromPrivateNetwork removes the Server's interface on a
+	// Private Network and frees its address. FAILED_PRECONDITION unless the
+	// Server is STOPPED, and while it is quarantined. Idempotent for a Server
+	// that is not attached.
+	DetachServerFromPrivateNetwork(context.Context, *connect.Request[v1.DetachServerFromPrivateNetworkRequest]) (*connect.Response[v1.DetachServerFromPrivateNetworkResponse], error)
 	// GetServerTraffic returns a Server's network traffic in hourly buckets
 	// over a time range. An hour with no measurement has no bucket, which is not
 	// the same as zero traffic.
@@ -452,6 +512,48 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(serverServiceMethods.ByName("DeleteCustomOperatingSystem")),
 			connect.WithClientOptions(opts...),
 		),
+		createPrivateNetwork: connect.NewClient[v1.CreatePrivateNetworkRequest, v1.CreatePrivateNetworkResponse](
+			httpClient,
+			baseURL+ServerServiceCreatePrivateNetworkProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("CreatePrivateNetwork")),
+			connect.WithClientOptions(opts...),
+		),
+		getPrivateNetwork: connect.NewClient[v1.GetPrivateNetworkRequest, v1.GetPrivateNetworkResponse](
+			httpClient,
+			baseURL+ServerServiceGetPrivateNetworkProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("GetPrivateNetwork")),
+			connect.WithClientOptions(opts...),
+		),
+		listPrivateNetworks: connect.NewClient[v1.ListPrivateNetworksRequest, v1.ListPrivateNetworksResponse](
+			httpClient,
+			baseURL+ServerServiceListPrivateNetworksProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("ListPrivateNetworks")),
+			connect.WithClientOptions(opts...),
+		),
+		updatePrivateNetwork: connect.NewClient[v1.UpdatePrivateNetworkRequest, v1.UpdatePrivateNetworkResponse](
+			httpClient,
+			baseURL+ServerServiceUpdatePrivateNetworkProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("UpdatePrivateNetwork")),
+			connect.WithClientOptions(opts...),
+		),
+		deletePrivateNetwork: connect.NewClient[v1.DeletePrivateNetworkRequest, v1.DeletePrivateNetworkResponse](
+			httpClient,
+			baseURL+ServerServiceDeletePrivateNetworkProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("DeletePrivateNetwork")),
+			connect.WithClientOptions(opts...),
+		),
+		attachServerToPrivateNetwork: connect.NewClient[v1.AttachServerToPrivateNetworkRequest, v1.AttachServerToPrivateNetworkResponse](
+			httpClient,
+			baseURL+ServerServiceAttachServerToPrivateNetworkProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("AttachServerToPrivateNetwork")),
+			connect.WithClientOptions(opts...),
+		),
+		detachServerFromPrivateNetwork: connect.NewClient[v1.DetachServerFromPrivateNetworkRequest, v1.DetachServerFromPrivateNetworkResponse](
+			httpClient,
+			baseURL+ServerServiceDetachServerFromPrivateNetworkProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("DetachServerFromPrivateNetwork")),
+			connect.WithClientOptions(opts...),
+		),
 		getServerTraffic: connect.NewClient[v1.GetServerTrafficRequest, v1.GetServerTrafficResponse](
 			httpClient,
 			baseURL+ServerServiceGetServerTrafficProcedure,
@@ -463,34 +565,41 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 
 // serverServiceClient implements ServerServiceClient.
 type serverServiceClient struct {
-	getServerPricing            *connect.Client[v1.GetServerPricingRequest, v1.GetServerPricingResponse]
-	quoteServer                 *connect.Client[v1.QuoteServerRequest, v1.QuoteServerResponse]
-	listOperatingSystems        *connect.Client[v1.ListOperatingSystemsRequest, v1.ListOperatingSystemsResponse]
-	listServerLocations         *connect.Client[v1.ListServerLocationsRequest, v1.ListServerLocationsResponse]
-	createServer                *connect.Client[v1.CreateServerRequest, v1.CreateServerResponse]
-	listServers                 *connect.Client[v1.ListServersRequest, v1.ListServersResponse]
-	getServer                   *connect.Client[v1.GetServerRequest, v1.GetServerResponse]
-	deleteServer                *connect.Client[v1.DeleteServerRequest, v1.DeleteServerResponse]
-	startServer                 *connect.Client[v1.StartServerRequest, v1.StartServerResponse]
-	stopServer                  *connect.Client[v1.StopServerRequest, v1.StopServerResponse]
-	rebootServer                *connect.Client[v1.RebootServerRequest, v1.RebootServerResponse]
-	resizeServer                *connect.Client[v1.ResizeServerRequest, v1.ResizeServerResponse]
-	listSshKeys                 *connect.Client[v1.ListSshKeysRequest, v1.ListSshKeysResponse]
-	createSshKey                *connect.Client[v1.CreateSshKeyRequest, v1.CreateSshKeyResponse]
-	deleteSshKey                *connect.Client[v1.DeleteSshKeyRequest, v1.DeleteSshKeyResponse]
-	getServerFirewall           *connect.Client[v1.GetServerFirewallRequest, v1.GetServerFirewallResponse]
-	replaceServerFirewall       *connect.Client[v1.ReplaceServerFirewallRequest, v1.ReplaceServerFirewallResponse]
-	requestServerMailPorts      *connect.Client[v1.RequestServerMailPortsRequest, v1.RequestServerMailPortsResponse]
-	listServerBackups           *connect.Client[v1.ListServerBackupsRequest, v1.ListServerBackupsResponse]
-	createServerSnapshot        *connect.Client[v1.CreateServerSnapshotRequest, v1.CreateServerSnapshotResponse]
-	deleteServerSnapshot        *connect.Client[v1.DeleteServerSnapshotRequest, v1.DeleteServerSnapshotResponse]
-	restoreServer               *connect.Client[v1.RestoreServerRequest, v1.RestoreServerResponse]
-	createCustomOperatingSystem *connect.Client[v1.CreateCustomOperatingSystemRequest, v1.CreateCustomOperatingSystemResponse]
-	getCustomOperatingSystem    *connect.Client[v1.GetCustomOperatingSystemRequest, v1.GetCustomOperatingSystemResponse]
-	listCustomOperatingSystems  *connect.Client[v1.ListCustomOperatingSystemsRequest, v1.ListCustomOperatingSystemsResponse]
-	updateCustomOperatingSystem *connect.Client[v1.UpdateCustomOperatingSystemRequest, v1.UpdateCustomOperatingSystemResponse]
-	deleteCustomOperatingSystem *connect.Client[v1.DeleteCustomOperatingSystemRequest, v1.DeleteCustomOperatingSystemResponse]
-	getServerTraffic            *connect.Client[v1.GetServerTrafficRequest, v1.GetServerTrafficResponse]
+	getServerPricing               *connect.Client[v1.GetServerPricingRequest, v1.GetServerPricingResponse]
+	quoteServer                    *connect.Client[v1.QuoteServerRequest, v1.QuoteServerResponse]
+	listOperatingSystems           *connect.Client[v1.ListOperatingSystemsRequest, v1.ListOperatingSystemsResponse]
+	listServerLocations            *connect.Client[v1.ListServerLocationsRequest, v1.ListServerLocationsResponse]
+	createServer                   *connect.Client[v1.CreateServerRequest, v1.CreateServerResponse]
+	listServers                    *connect.Client[v1.ListServersRequest, v1.ListServersResponse]
+	getServer                      *connect.Client[v1.GetServerRequest, v1.GetServerResponse]
+	deleteServer                   *connect.Client[v1.DeleteServerRequest, v1.DeleteServerResponse]
+	startServer                    *connect.Client[v1.StartServerRequest, v1.StartServerResponse]
+	stopServer                     *connect.Client[v1.StopServerRequest, v1.StopServerResponse]
+	rebootServer                   *connect.Client[v1.RebootServerRequest, v1.RebootServerResponse]
+	resizeServer                   *connect.Client[v1.ResizeServerRequest, v1.ResizeServerResponse]
+	listSshKeys                    *connect.Client[v1.ListSshKeysRequest, v1.ListSshKeysResponse]
+	createSshKey                   *connect.Client[v1.CreateSshKeyRequest, v1.CreateSshKeyResponse]
+	deleteSshKey                   *connect.Client[v1.DeleteSshKeyRequest, v1.DeleteSshKeyResponse]
+	getServerFirewall              *connect.Client[v1.GetServerFirewallRequest, v1.GetServerFirewallResponse]
+	replaceServerFirewall          *connect.Client[v1.ReplaceServerFirewallRequest, v1.ReplaceServerFirewallResponse]
+	requestServerMailPorts         *connect.Client[v1.RequestServerMailPortsRequest, v1.RequestServerMailPortsResponse]
+	listServerBackups              *connect.Client[v1.ListServerBackupsRequest, v1.ListServerBackupsResponse]
+	createServerSnapshot           *connect.Client[v1.CreateServerSnapshotRequest, v1.CreateServerSnapshotResponse]
+	deleteServerSnapshot           *connect.Client[v1.DeleteServerSnapshotRequest, v1.DeleteServerSnapshotResponse]
+	restoreServer                  *connect.Client[v1.RestoreServerRequest, v1.RestoreServerResponse]
+	createCustomOperatingSystem    *connect.Client[v1.CreateCustomOperatingSystemRequest, v1.CreateCustomOperatingSystemResponse]
+	getCustomOperatingSystem       *connect.Client[v1.GetCustomOperatingSystemRequest, v1.GetCustomOperatingSystemResponse]
+	listCustomOperatingSystems     *connect.Client[v1.ListCustomOperatingSystemsRequest, v1.ListCustomOperatingSystemsResponse]
+	updateCustomOperatingSystem    *connect.Client[v1.UpdateCustomOperatingSystemRequest, v1.UpdateCustomOperatingSystemResponse]
+	deleteCustomOperatingSystem    *connect.Client[v1.DeleteCustomOperatingSystemRequest, v1.DeleteCustomOperatingSystemResponse]
+	createPrivateNetwork           *connect.Client[v1.CreatePrivateNetworkRequest, v1.CreatePrivateNetworkResponse]
+	getPrivateNetwork              *connect.Client[v1.GetPrivateNetworkRequest, v1.GetPrivateNetworkResponse]
+	listPrivateNetworks            *connect.Client[v1.ListPrivateNetworksRequest, v1.ListPrivateNetworksResponse]
+	updatePrivateNetwork           *connect.Client[v1.UpdatePrivateNetworkRequest, v1.UpdatePrivateNetworkResponse]
+	deletePrivateNetwork           *connect.Client[v1.DeletePrivateNetworkRequest, v1.DeletePrivateNetworkResponse]
+	attachServerToPrivateNetwork   *connect.Client[v1.AttachServerToPrivateNetworkRequest, v1.AttachServerToPrivateNetworkResponse]
+	detachServerFromPrivateNetwork *connect.Client[v1.DetachServerFromPrivateNetworkRequest, v1.DetachServerFromPrivateNetworkResponse]
+	getServerTraffic               *connect.Client[v1.GetServerTrafficRequest, v1.GetServerTrafficResponse]
 }
 
 // GetServerPricing calls zonhoren.phron.v1.ServerService.GetServerPricing.
@@ -626,6 +735,42 @@ func (c *serverServiceClient) UpdateCustomOperatingSystem(ctx context.Context, r
 // DeleteCustomOperatingSystem calls zonhoren.phron.v1.ServerService.DeleteCustomOperatingSystem.
 func (c *serverServiceClient) DeleteCustomOperatingSystem(ctx context.Context, req *connect.Request[v1.DeleteCustomOperatingSystemRequest]) (*connect.Response[v1.DeleteCustomOperatingSystemResponse], error) {
 	return c.deleteCustomOperatingSystem.CallUnary(ctx, req)
+}
+
+// CreatePrivateNetwork calls zonhoren.phron.v1.ServerService.CreatePrivateNetwork.
+func (c *serverServiceClient) CreatePrivateNetwork(ctx context.Context, req *connect.Request[v1.CreatePrivateNetworkRequest]) (*connect.Response[v1.CreatePrivateNetworkResponse], error) {
+	return c.createPrivateNetwork.CallUnary(ctx, req)
+}
+
+// GetPrivateNetwork calls zonhoren.phron.v1.ServerService.GetPrivateNetwork.
+func (c *serverServiceClient) GetPrivateNetwork(ctx context.Context, req *connect.Request[v1.GetPrivateNetworkRequest]) (*connect.Response[v1.GetPrivateNetworkResponse], error) {
+	return c.getPrivateNetwork.CallUnary(ctx, req)
+}
+
+// ListPrivateNetworks calls zonhoren.phron.v1.ServerService.ListPrivateNetworks.
+func (c *serverServiceClient) ListPrivateNetworks(ctx context.Context, req *connect.Request[v1.ListPrivateNetworksRequest]) (*connect.Response[v1.ListPrivateNetworksResponse], error) {
+	return c.listPrivateNetworks.CallUnary(ctx, req)
+}
+
+// UpdatePrivateNetwork calls zonhoren.phron.v1.ServerService.UpdatePrivateNetwork.
+func (c *serverServiceClient) UpdatePrivateNetwork(ctx context.Context, req *connect.Request[v1.UpdatePrivateNetworkRequest]) (*connect.Response[v1.UpdatePrivateNetworkResponse], error) {
+	return c.updatePrivateNetwork.CallUnary(ctx, req)
+}
+
+// DeletePrivateNetwork calls zonhoren.phron.v1.ServerService.DeletePrivateNetwork.
+func (c *serverServiceClient) DeletePrivateNetwork(ctx context.Context, req *connect.Request[v1.DeletePrivateNetworkRequest]) (*connect.Response[v1.DeletePrivateNetworkResponse], error) {
+	return c.deletePrivateNetwork.CallUnary(ctx, req)
+}
+
+// AttachServerToPrivateNetwork calls zonhoren.phron.v1.ServerService.AttachServerToPrivateNetwork.
+func (c *serverServiceClient) AttachServerToPrivateNetwork(ctx context.Context, req *connect.Request[v1.AttachServerToPrivateNetworkRequest]) (*connect.Response[v1.AttachServerToPrivateNetworkResponse], error) {
+	return c.attachServerToPrivateNetwork.CallUnary(ctx, req)
+}
+
+// DetachServerFromPrivateNetwork calls
+// zonhoren.phron.v1.ServerService.DetachServerFromPrivateNetwork.
+func (c *serverServiceClient) DetachServerFromPrivateNetwork(ctx context.Context, req *connect.Request[v1.DetachServerFromPrivateNetworkRequest]) (*connect.Response[v1.DetachServerFromPrivateNetworkResponse], error) {
+	return c.detachServerFromPrivateNetwork.CallUnary(ctx, req)
 }
 
 // GetServerTraffic calls zonhoren.phron.v1.ServerService.GetServerTraffic.
@@ -788,6 +933,45 @@ type ServerServiceHandler interface {
 	// DeleteCustomOperatingSystem deletes the disk for good and stops its
 	// billing. Servers created from it keep their own disks. Idempotent.
 	DeleteCustomOperatingSystem(context.Context, *connect.Request[v1.DeleteCustomOperatingSystemRequest]) (*connect.Response[v1.DeleteCustomOperatingSystemResponse], error)
+	// CreatePrivateNetwork makes a Private Network in a Workspace and Location
+	// and returns it in state CREATING (the platform builds it in seconds; read
+	// it again with GetPrivateNetwork until READY). There is no charge for a
+	// Private Network. INVALID_ARGUMENT for an IPv4 range that is not private
+	// (RFC 1918: inside 10.0.0.0/8, 172.16.0.0/12 or 192.168.0.0/16), not a
+	// /16 to /28, with host bits set, or an unknown Location; ALREADY_EXISTS
+	// when the range overlaps another Private Network of the same Workspace (in
+	// any Location); NOT_FOUND for a Workspace that is not the caller's;
+	// RESOURCE_EXHAUSTED past 20 networks per Workspace. Idempotent on
+	// request_id: the same request_id and fields return the same network; other
+	// fields are ALREADY_EXISTS.
+	CreatePrivateNetwork(context.Context, *connect.Request[v1.CreatePrivateNetworkRequest]) (*connect.Response[v1.CreatePrivateNetworkResponse], error)
+	GetPrivateNetwork(context.Context, *connect.Request[v1.GetPrivateNetworkRequest]) (*connect.Response[v1.GetPrivateNetworkResponse], error)
+	// ListPrivateNetworks lists the Organization's Private Networks (or one
+	// Workspace's), newest first.
+	ListPrivateNetworks(context.Context, *connect.Request[v1.ListPrivateNetworksRequest]) (*connect.Response[v1.ListPrivateNetworksResponse], error)
+	// UpdatePrivateNetwork renames a Private Network. Nothing else about it
+	// changes.
+	UpdatePrivateNetwork(context.Context, *connect.Request[v1.UpdatePrivateNetworkRequest]) (*connect.Response[v1.UpdatePrivateNetworkResponse], error)
+	// DeletePrivateNetwork removes a Private Network. FAILED_PRECONDITION while
+	// any Server is attached (detach them first). Idempotent for a network that
+	// is already being deleted or gone.
+	DeletePrivateNetwork(context.Context, *connect.Request[v1.DeletePrivateNetworkRequest]) (*connect.Response[v1.DeletePrivateNetworkResponse], error)
+	// AttachServerToPrivateNetwork gives a Server an interface on a Private
+	// Network. The Server and the network must be in the same Workspace and
+	// Location (INVALID_ARGUMENT otherwise); the network must be READY and have
+	// a free address (RESOURCE_EXHAUSTED); a Server can be on at most 4 networks.
+	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
+	// quarantined: attaching changes the Server's hardware, which only a stopped
+	// Server takes (stop it, attach, start it). Idempotent for a Server already
+	// attached. The platform's first-boot network setup runs once, at the
+	// Server's first boot: a Server attached after that must configure the new
+	// interface itself, from the address and MAC the response gives.
+	AttachServerToPrivateNetwork(context.Context, *connect.Request[v1.AttachServerToPrivateNetworkRequest]) (*connect.Response[v1.AttachServerToPrivateNetworkResponse], error)
+	// DetachServerFromPrivateNetwork removes the Server's interface on a
+	// Private Network and frees its address. FAILED_PRECONDITION unless the
+	// Server is STOPPED, and while it is quarantined. Idempotent for a Server
+	// that is not attached.
+	DetachServerFromPrivateNetwork(context.Context, *connect.Request[v1.DetachServerFromPrivateNetworkRequest]) (*connect.Response[v1.DetachServerFromPrivateNetworkResponse], error)
 	// GetServerTraffic returns a Server's network traffic in hourly buckets
 	// over a time range. An hour with no measurement has no bucket, which is not
 	// the same as zero traffic.
@@ -963,6 +1147,48 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(serverServiceMethods.ByName("DeleteCustomOperatingSystem")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serverServiceCreatePrivateNetworkHandler := connect.NewUnaryHandler(
+		ServerServiceCreatePrivateNetworkProcedure,
+		svc.CreatePrivateNetwork,
+		connect.WithSchema(serverServiceMethods.ByName("CreatePrivateNetwork")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceGetPrivateNetworkHandler := connect.NewUnaryHandler(
+		ServerServiceGetPrivateNetworkProcedure,
+		svc.GetPrivateNetwork,
+		connect.WithSchema(serverServiceMethods.ByName("GetPrivateNetwork")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceListPrivateNetworksHandler := connect.NewUnaryHandler(
+		ServerServiceListPrivateNetworksProcedure,
+		svc.ListPrivateNetworks,
+		connect.WithSchema(serverServiceMethods.ByName("ListPrivateNetworks")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceUpdatePrivateNetworkHandler := connect.NewUnaryHandler(
+		ServerServiceUpdatePrivateNetworkProcedure,
+		svc.UpdatePrivateNetwork,
+		connect.WithSchema(serverServiceMethods.ByName("UpdatePrivateNetwork")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceDeletePrivateNetworkHandler := connect.NewUnaryHandler(
+		ServerServiceDeletePrivateNetworkProcedure,
+		svc.DeletePrivateNetwork,
+		connect.WithSchema(serverServiceMethods.ByName("DeletePrivateNetwork")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceAttachServerToPrivateNetworkHandler := connect.NewUnaryHandler(
+		ServerServiceAttachServerToPrivateNetworkProcedure,
+		svc.AttachServerToPrivateNetwork,
+		connect.WithSchema(serverServiceMethods.ByName("AttachServerToPrivateNetwork")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceDetachServerFromPrivateNetworkHandler := connect.NewUnaryHandler(
+		ServerServiceDetachServerFromPrivateNetworkProcedure,
+		svc.DetachServerFromPrivateNetwork,
+		connect.WithSchema(serverServiceMethods.ByName("DetachServerFromPrivateNetwork")),
+		connect.WithHandlerOptions(opts...),
+	)
 	serverServiceGetServerTrafficHandler := connect.NewUnaryHandler(
 		ServerServiceGetServerTrafficProcedure,
 		svc.GetServerTraffic,
@@ -1025,6 +1251,20 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 			serverServiceUpdateCustomOperatingSystemHandler.ServeHTTP(w, r)
 		case ServerServiceDeleteCustomOperatingSystemProcedure:
 			serverServiceDeleteCustomOperatingSystemHandler.ServeHTTP(w, r)
+		case ServerServiceCreatePrivateNetworkProcedure:
+			serverServiceCreatePrivateNetworkHandler.ServeHTTP(w, r)
+		case ServerServiceGetPrivateNetworkProcedure:
+			serverServiceGetPrivateNetworkHandler.ServeHTTP(w, r)
+		case ServerServiceListPrivateNetworksProcedure:
+			serverServiceListPrivateNetworksHandler.ServeHTTP(w, r)
+		case ServerServiceUpdatePrivateNetworkProcedure:
+			serverServiceUpdatePrivateNetworkHandler.ServeHTTP(w, r)
+		case ServerServiceDeletePrivateNetworkProcedure:
+			serverServiceDeletePrivateNetworkHandler.ServeHTTP(w, r)
+		case ServerServiceAttachServerToPrivateNetworkProcedure:
+			serverServiceAttachServerToPrivateNetworkHandler.ServeHTTP(w, r)
+		case ServerServiceDetachServerFromPrivateNetworkProcedure:
+			serverServiceDetachServerFromPrivateNetworkHandler.ServeHTTP(w, r)
 		case ServerServiceGetServerTrafficProcedure:
 			serverServiceGetServerTrafficHandler.ServeHTTP(w, r)
 		default:
@@ -1142,6 +1382,34 @@ func (UnimplementedServerServiceHandler) UpdateCustomOperatingSystem(context.Con
 
 func (UnimplementedServerServiceHandler) DeleteCustomOperatingSystem(context.Context, *connect.Request[v1.DeleteCustomOperatingSystemRequest]) (*connect.Response[v1.DeleteCustomOperatingSystemResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.DeleteCustomOperatingSystem is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) CreatePrivateNetwork(context.Context, *connect.Request[v1.CreatePrivateNetworkRequest]) (*connect.Response[v1.CreatePrivateNetworkResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.CreatePrivateNetwork is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) GetPrivateNetwork(context.Context, *connect.Request[v1.GetPrivateNetworkRequest]) (*connect.Response[v1.GetPrivateNetworkResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.GetPrivateNetwork is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) ListPrivateNetworks(context.Context, *connect.Request[v1.ListPrivateNetworksRequest]) (*connect.Response[v1.ListPrivateNetworksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.ListPrivateNetworks is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) UpdatePrivateNetwork(context.Context, *connect.Request[v1.UpdatePrivateNetworkRequest]) (*connect.Response[v1.UpdatePrivateNetworkResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.UpdatePrivateNetwork is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) DeletePrivateNetwork(context.Context, *connect.Request[v1.DeletePrivateNetworkRequest]) (*connect.Response[v1.DeletePrivateNetworkResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.DeletePrivateNetwork is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) AttachServerToPrivateNetwork(context.Context, *connect.Request[v1.AttachServerToPrivateNetworkRequest]) (*connect.Response[v1.AttachServerToPrivateNetworkResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.AttachServerToPrivateNetwork is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) DetachServerFromPrivateNetwork(context.Context, *connect.Request[v1.DetachServerFromPrivateNetworkRequest]) (*connect.Response[v1.DetachServerFromPrivateNetworkResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.DetachServerFromPrivateNetwork is not implemented"))
 }
 
 func (UnimplementedServerServiceHandler) GetServerTraffic(context.Context, *connect.Request[v1.GetServerTrafficRequest]) (*connect.Response[v1.GetServerTrafficResponse], error) {
