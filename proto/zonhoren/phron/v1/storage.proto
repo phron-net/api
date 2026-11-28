@@ -136,6 +136,11 @@ message StoragePricing {
   // Only requests the server answered with a 2xx or 3xx are billed.
   string price_per_million_write_requests_usd = 3;
   string price_per_million_read_requests_usd = 4;
+  // The ISO 4217 code every amount here is in: the currency of the Wallet that
+  // pays for the Organization (USD while no Wallet pays). The `_usd` names are
+  // historical and hold the amount in this currency. The amounts are empty
+  // while the Prices in this currency are not available.
+  string currency = 5;
 }
 
 // When the balance reached zero, and when each consequence lands. Absent from

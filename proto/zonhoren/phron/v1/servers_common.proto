@@ -345,6 +345,10 @@ message ServerSizePrice {
   // Server Price that does not charge backups.
   string backup_hourly_usd = 3;
   reserved 2, 4;  // monthly_cap_usd and backup_monthly_cap_usd: removed (hourly billing only)
+  // The ISO 4217 code both amounts are in: the currency of the Wallet that
+  // pays for the Workspace (USD while no Wallet pays). The `_usd` names are
+  // historical and hold the amount in this currency.
+  string currency = 5;
 }
 
 // Why a size is refused. field is one of "tier", "vcpus", "memory_gib",
@@ -501,9 +505,10 @@ message Server {
   // do it; stop and start does) to finish the resize.
   bool needs_restart = 23;
   // The processor the Server runs on, by its display name ("Intel Xeon Gold
-  // 5412U"). A Server keeps its processor family for its whole life, through
-  // every resize and move. Empty until the platform has placed the Server,
-  // and briefly for a Server whose family is not yet recorded.
+  // 5412U"). A Server keeps its processor family through every resize and
+  // move, and leaves it only through ChangeServerSeries, on its owner's
+  // request. Empty until the platform has placed the Server, and briefly for a
+  // Server whose family is not yet recorded.
   string cpu_family_name = 24;
   // True when the Server's disk is no longer there and the platform marked the
   // Server lost: it has no power and cannot be started, charging stopped at
@@ -514,7 +519,41 @@ message Server {
   optional google.protobuf.Timestamp lost_at = 26;
   // The Private Networks the Server is attached to, with its address on each.
   // Empty for a Server on none.
+  // The zero-balance lifecycle (while the Workspace's balance is not ok; a
+  // Workspace whose account is closed starts no clock). When the clock started:
+  // the day-0 notice. Absent while the balance is ok.
+  optional google.protobuf.Timestamp balance_zero_since = 27;
+  // When a running Server will be stopped for the balance (seven days after
+  // balance_zero_since). Absent once the Server is stopped or while no clock
+  // runs. Dates come from the server, never recomputed.
+  optional google.protobuf.Timestamp balance_stop_at = 28;
+  // When Phron will review the Server (thirty days after balance_zero_since).
+  // Absent while no clock runs. Nothing is deleted automatically.
+  optional google.protobuf.Timestamp balance_review_at = 29;
+  // True while the platform stopped this Server for the balance: its disk and
+  // address are kept, it is still billed, and it starts again by itself within
+  // minutes of credit being restored.
+  bool stopped_for_balance = 30;
+  // The Server series the Server runs in ("I-SPR"): the customer's name for
+  // the processor above. Resizes stay inside it; ChangeServerSeries moves the
+  // Server to another one. Empty exactly when cpu_family_name is.
+  string series_code = 31;
+  // The Private Networks the Server is attached to, with its address on each.
+  // Empty for a Server on none.
   repeated ServerPrivateNetwork private_networks = 32;
+}
+
+// A Server series: a group of the platform's hosts with the same processor
+// generation. A series has a short code and a processor name; the code is
+// stable and is what the calls here take.
+message ServerSeries {
+  // The code ("I-SPR", "I-RPL", "A-RPH").
+  string code = 1;
+  // The processor's display name ("Intel Xeon Gold 5412U").
+  string processor_name = 2;
+  // Whether a Dedicated vCPU Server can run in this series. False for a series
+  // that offers Shared only.
+  bool allows_dedicated = 3;
 }
 
 // The limits on a Server's saved copies.

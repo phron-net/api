@@ -82,8 +82,10 @@ service ServerService {
   rpc DeleteServer(DeleteServerRequest) returns (DeleteServerResponse);
 
   // StartServer powers a stopped Server on. Idempotent for a Server that is
-  // running; FAILED_PRECONDITION while it is being created or deleted, or
-  // while it is quarantined.
+  // running; FAILED_PRECONDITION while it is being created or deleted, while it
+  // is quarantined, or while the Workspace's balance is not ok (the message says
+  // to add credit; the platform starts the Servers it stopped for the balance
+  // once credit returns).
   rpc StartServer(StartServerRequest) returns (StartServerResponse);
   // StopServer powers a Server off: gracefully by default, asking the guest to
   // shut down, or at once when force is set (the same as pulling the power). A
@@ -98,7 +100,14 @@ service ServerService {
   // QuoteServer does), keeps the Server's tier (a change of tier is
   // INVALID_ARGUMENT: Shared and Dedicated Servers run on different hosts) and
   // never shrinks the disk (INVALID_ARGUMENT). A size that needs capacity no
-  // host has free is RESOURCE_EXHAUSTED with a customer sentence. What happens
+  // host has free is RESOURCE_EXHAUSTED with a customer sentence. A resize
+  // stays inside the Server's series; when the refusal is for want of room in
+  // that series the status carries a google.rpc.ErrorInfo with domain
+  // "phron.net/servers", reason "SERVER_SERIES_NO_ROOM" and metadata
+  // "series_codes": the codes, comma separated, of the other series in the
+  // Server's Location that could take the size and the Server's tier (empty
+  // when none can). The sentence names the series change; the caller offers
+  // QuoteServerSeriesChange and ChangeServerSeries. What happens
   // to the running Server:
   // - fewer vCPUs or less memory, or Dedicated: it restarts with the new size;
   // - more vCPUs or memory, Shared: it moves to another host while it runs, or
@@ -112,6 +121,30 @@ service ServerService {
   // otherwise, and while quarantined). Returns once accepted; the Server's
   // `size` reads the new size from then on.
   rpc ResizeServer(ResizeServerRequest) returns (ResizeServerResponse);
+  // QuoteServerSeriesChange answers, for each other series in the Server's
+  // Location, whether a series change to it would fit now, for the Server's
+  // current size or for `size` when given. A series with no room is an answer
+  // (has_room false and a reason), not an error. Read-only; it holds nothing,
+  // so a later ChangeServerSeries can still be RESOURCE_EXHAUSTED.
+  // NOT_FOUND for a Server of another Organization.
+  rpc QuoteServerSeriesChange(QuoteServerSeriesChangeRequest) returns (QuoteServerSeriesChangeResponse);
+  // ChangeServerSeries moves a Server to a host of another series in the same
+  // Location. A cold move, only on the customer's request: the platform never
+  // does it by itself. The Server is stopped if it is running, moved, and
+  // started again, so it restarts (a Server that was stopped stays stopped);
+  // its disk, address, firewall, Backups and billing are kept. The new boot
+  // sees the new series' processor, so software tied to the old one's
+  // instructions may need checking. `size`, when given, is applied in the same
+  // restart (the same rules as ResizeServer; the tier stays). FAILED_PRECONDITION
+  // when the Server is not RUNNING or STOPPED, is being moved or resized, or is
+  // quarantined; INVALID_ARGUMENT for the Server's own series, a code that is
+  // not a series in its Location, a series that does not allow its tier
+  // (Dedicated on a Shared-only series) or an invalid size; RESOURCE_EXHAUSTED
+  // when the target series has no room. Returns once accepted; the Server
+  // reads its new series_code once the move is done. Idempotent on request_id:
+  // the same request_id with the same fields returns the same answer, with
+  // other fields it is ALREADY_EXISTS.
+  rpc ChangeServerSeries(ChangeServerSeriesRequest) returns (ChangeServerSeriesResponse);
 
   // ListSshKeys lists the Organization's saved SSH keys.
   rpc ListSshKeys(ListSshKeysRequest) returns (ListSshKeysResponse);
@@ -246,11 +279,20 @@ service ServerService {
   rpc GetServerTraffic(GetServerTrafficRequest) returns (GetServerTrafficResponse);
 }
 
-message GetServerPricingRequest {}
+message GetServerPricingRequest {
+  // The Workspace (Workspace.id) whose paying Wallet's currency the rates are
+  // in. Empty means the Organization's default Workspace.
+  string workspace_id = 1;
+}
 
 message GetServerPricingResponse {
   optional ServerPrice price = 1;
   optional ServerSizeRules rules = 2;
+  // The ISO 4217 code every rate in `price` is in: the currency of the Wallet
+  // that pays for the Workspace (USD while no Wallet pays). The `_usd` names
+  // are historical and hold the amount in this currency. `price` is absent
+  // while the Prices in this currency are not available.
+  string currency = 3;
 }
 
 message QuoteServerRequest {
@@ -263,6 +305,15 @@ message QuoteServerRequest {
   // answered and available is false, asking for a Location. INVALID_ARGUMENT
   // for an id that is not a Location.
   string location = 3;
+  // The Server series (ServerSeries.code) the availability is answered for:
+  // `available` then says whether a host of that series has room. Needs a
+  // location. Empty: any series. INVALID_ARGUMENT for a code that is not a
+  // series in the Location, or one that does not allow the size's tier.
+  string series_code = 4;
+  // The Workspace (Workspace.id) the Server would belong to: the price is in
+  // the currency of the Wallet that pays for it. Empty means the
+  // Organization's default Workspace.
+  string workspace_id = 5;
 }
 
 message QuoteServerResponse {
@@ -277,6 +328,12 @@ message QuoteServerResponse {
   // so in words for the customer and never names a host.
   bool available = 4;
   string unavailable_reason = 5;
+  // The Server series that have hosts in the Location asked for, with the
+  // processor of each and whether it allows Dedicated, so the create form can
+  // show them. Empty when no Location was asked for.
+  repeated ServerSeries series = 6;
+  // The ISO 4217 code `price` is in (see ServerSizePrice.currency).
+  string currency = 7;
 }
 
 message ListOperatingSystemsRequest {}
@@ -358,6 +415,16 @@ message CreateServerRequest {
   // cloud_init; the Server's login_user is the Custom Operating System's.
   // Exclusive with restore_from_backup_id.
   string custom_operating_system_id = 11;
+  // The Server series (ServerSeries.code, as QuoteServerResponse.series lists
+  // them) the Server is created in and stays in until ChangeServerSeries. The
+  // platform places it on a host of that series only: it never substitutes
+  // another. Empty: the platform picks a series with room. INVALID_ARGUMENT for
+  // a code that is not a series in the Location, or one that does not allow the
+  // size's tier (Dedicated on a Shared-only series); RESOURCE_EXHAUSTED when the
+  // series has no room for the size. Part of what an idempotent retry must
+  // repeat: the same request_id naming another series than the Server's is
+  // ALREADY_EXISTS.
+  string series_code = 12;
   // Private Networks (PrivateNetwork.id) to attach the Server to at creation,
   // at most 4. Each must be READY, in the Server's Workspace and Location
   // (NOT_FOUND for one that is not the caller's, INVALID_ARGUMENT for another
@@ -437,6 +504,46 @@ message ResizeServerRequest {
 }
 
 message ResizeServerResponse {
+  Server server = 1;
+}
+
+message QuoteServerSeriesChangeRequest {
+  string server_id = 1;
+  // The size the Server would have after the move; absent keeps its size.
+  optional ServerSize size = 2;
+}
+
+// Whether a series change to one other series would fit now.
+message ServerSeriesChangeOption {
+  ServerSeries series = 1;
+  // Whether the series allows the Server's tier (false: Dedicated on a
+  // Shared-only series); then has_room is false too.
+  bool allows_tier = 2;
+  // Whether a host of the series has room for the Server at the size asked.
+  bool has_room = 3;
+  // When has_room is false: the reason, in a sentence for the customer that
+  // never names a host.
+  string no_room_reason = 4;
+}
+
+message QuoteServerSeriesChangeResponse {
+  // The Server's current series.
+  ServerSeries current = 1;
+  // Every other series in the Server's Location, in a fixed order.
+  repeated ServerSeriesChangeOption options = 2;
+}
+
+message ChangeServerSeriesRequest {
+  string server_id = 1;
+  // The target series' code (ServerSeries.code). Required.
+  string series_code = 2;
+  // Applied in the same restart; absent keeps the Server's size.
+  optional ServerSize size = 3;
+  // Required. Makes a retry safe: see ChangeServerSeries.
+  string request_id = 4;
+}
+
+message ChangeServerSeriesResponse {
   Server server = 1;
 }
 
