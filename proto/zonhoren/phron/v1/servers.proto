@@ -200,6 +200,46 @@ service ServerService {
   // billing. Servers created from it keep their own disks. Idempotent.
   rpc DeleteCustomOperatingSystem(DeleteCustomOperatingSystemRequest) returns (DeleteCustomOperatingSystemResponse);
 
+  // CreatePrivateNetwork makes a Private Network in a Workspace and Location
+  // and returns it in state CREATING (the platform builds it in seconds; read
+  // it again with GetPrivateNetwork until READY). There is no charge for a
+  // Private Network. INVALID_ARGUMENT for an IPv4 range that is not private
+  // (RFC 1918: inside 10.0.0.0/8, 172.16.0.0/12 or 192.168.0.0/16), not a
+  // /16 to /28, with host bits set, or an unknown Location; ALREADY_EXISTS
+  // when the range overlaps another Private Network of the same Workspace (in
+  // any Location); NOT_FOUND for a Workspace that is not the caller's;
+  // RESOURCE_EXHAUSTED past 20 networks per Workspace. Idempotent on
+  // request_id: the same request_id and fields return the same network; other
+  // fields are ALREADY_EXISTS.
+  rpc CreatePrivateNetwork(CreatePrivateNetworkRequest) returns (CreatePrivateNetworkResponse);
+  rpc GetPrivateNetwork(GetPrivateNetworkRequest) returns (GetPrivateNetworkResponse);
+  // ListPrivateNetworks lists the Organization's Private Networks (or one
+  // Workspace's), newest first.
+  rpc ListPrivateNetworks(ListPrivateNetworksRequest) returns (ListPrivateNetworksResponse);
+  // UpdatePrivateNetwork renames a Private Network. Nothing else about it
+  // changes.
+  rpc UpdatePrivateNetwork(UpdatePrivateNetworkRequest) returns (UpdatePrivateNetworkResponse);
+  // DeletePrivateNetwork removes a Private Network. FAILED_PRECONDITION while
+  // any Server is attached (detach them first). Idempotent for a network that
+  // is already being deleted or gone.
+  rpc DeletePrivateNetwork(DeletePrivateNetworkRequest) returns (DeletePrivateNetworkResponse);
+  // AttachServerToPrivateNetwork gives a Server an interface on a Private
+  // Network. The Server and the network must be in the same Workspace and
+  // Location (INVALID_ARGUMENT otherwise); the network must be READY and have
+  // a free address (RESOURCE_EXHAUSTED); a Server can be on at most 4 networks.
+  // FAILED_PRECONDITION unless the Server is STOPPED, and while it is
+  // quarantined: attaching changes the Server's hardware, which only a stopped
+  // Server takes (stop it, attach, start it). Idempotent for a Server already
+  // attached. The platform's first-boot network setup runs once, at the
+  // Server's first boot: a Server attached after that must configure the new
+  // interface itself, from the address and MAC the response gives.
+  rpc AttachServerToPrivateNetwork(AttachServerToPrivateNetworkRequest) returns (AttachServerToPrivateNetworkResponse);
+  // DetachServerFromPrivateNetwork removes the Server's interface on a
+  // Private Network and frees its address. FAILED_PRECONDITION unless the
+  // Server is STOPPED, and while it is quarantined. Idempotent for a Server
+  // that is not attached.
+  rpc DetachServerFromPrivateNetwork(DetachServerFromPrivateNetworkRequest) returns (DetachServerFromPrivateNetworkResponse);
+
   // GetServerTraffic returns a Server's network traffic in hourly buckets
   // over a time range. An hour with no measurement has no bucket, which is not
   // the same as zero traffic.
@@ -318,6 +358,12 @@ message CreateServerRequest {
   // cloud_init; the Server's login_user is the Custom Operating System's.
   // Exclusive with restore_from_backup_id.
   string custom_operating_system_id = 11;
+  // Private Networks (PrivateNetwork.id) to attach the Server to at creation,
+  // at most 4. Each must be READY, in the Server's Workspace and Location
+  // (NOT_FOUND for one that is not the caller's, INVALID_ARGUMENT for another
+  // Workspace or Location). The platform configures the Server's second
+  // interface at first boot. Part of what an idempotent retry must repeat.
+  repeated string private_network_ids = 13;
 }
 
 message CreateServerResponse {
@@ -564,6 +610,84 @@ message DeleteCustomOperatingSystemRequest {
 
 message DeleteCustomOperatingSystemResponse {
   string custom_operating_system_id = 1;
+}
+
+message CreatePrivateNetworkRequest {
+  // A UUID the caller makes up for this attempt, as CreateServerRequest's.
+  // Required.
+  string request_id = 1;
+  // The customer's name, 1 to 63 characters.
+  string name = 2;
+  // The Workspace it belongs to; empty is the Organization's default
+  // Workspace.
+  string workspace_id = 3;
+  // The Location (Location.id) it is in. Required.
+  string location = 4;
+  // The IPv4 range. Empty: the platform picks the first free 10.N.0.0/24 of
+  // the Workspace.
+  string ipv4_cidr = 5;
+  // Also give the network an IPv6 range: the platform draws a unique local
+  // /64.
+  bool ipv6 = 6;
+}
+
+message CreatePrivateNetworkResponse {
+  PrivateNetwork private_network = 1;
+}
+
+message GetPrivateNetworkRequest {
+  string private_network_id = 1;
+}
+
+message GetPrivateNetworkResponse {
+  PrivateNetwork private_network = 1;
+}
+
+message ListPrivateNetworksRequest {
+  // Only this Workspace's; empty means every Workspace of the Organization.
+  string workspace_id = 1;
+}
+
+message ListPrivateNetworksResponse {
+  repeated PrivateNetwork private_networks = 1;
+}
+
+message UpdatePrivateNetworkRequest {
+  string private_network_id = 1;
+  // The new name, 1 to 63 characters.
+  string name = 2;
+}
+
+message UpdatePrivateNetworkResponse {
+  PrivateNetwork private_network = 1;
+}
+
+message DeletePrivateNetworkRequest {
+  string private_network_id = 1;
+}
+
+message DeletePrivateNetworkResponse {
+  string private_network_id = 1;
+}
+
+message AttachServerToPrivateNetworkRequest {
+  string private_network_id = 1;
+  string server_id = 2;
+}
+
+message AttachServerToPrivateNetworkResponse {
+  PrivateNetwork private_network = 1;
+  // The Server's place on the network.
+  PrivateNetworkMember member = 2;
+}
+
+message DetachServerFromPrivateNetworkRequest {
+  string private_network_id = 1;
+  string server_id = 2;
+}
+
+message DetachServerFromPrivateNetworkResponse {
+  PrivateNetwork private_network = 1;
 }
 
 message GetServerTrafficRequest {

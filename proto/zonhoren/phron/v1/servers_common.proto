@@ -149,6 +149,65 @@ enum CustomOperatingSystemState {
   CUSTOM_OPERATING_SYSTEM_STATE_FAILED = 3;
 }
 
+// The states of a Private Network.
+enum PrivateNetworkState {
+  PRIVATE_NETWORK_STATE_UNSPECIFIED = 0;
+  // The platform is making the network. Servers cannot be attached yet.
+  PRIVATE_NETWORK_STATE_CREATING = 1;
+  PRIVATE_NETWORK_STATE_READY = 2;
+  // Being removed after DeletePrivateNetwork.
+  PRIVATE_NETWORK_STATE_DELETING = 3;
+}
+
+// A private network between Servers of one Workspace in one Location: a layer 2
+// network with its own address range, that only the Servers attached to it can
+// reach. An attached Server has a second network interface on it, in addition
+// to its public one; the public interface stays the Server's only route out
+// (the network has no gateway and no way in or out of its own). Servers of
+// another network, of another Workspace or of another Organization can never
+// reach it, even when their ranges are the same. There is no charge for a
+// Private Network.
+message PrivateNetwork {
+  string id = 1;
+  string name = 2;
+  // The Workspace it belongs to, for good.
+  string workspace_id = 3;
+  // The Location (Location.id) it is in, for good: only Servers of that
+  // Location can attach.
+  string location = 4;
+  PrivateNetworkState state = 5;
+  // The IPv4 range, e.g. "10.0.0.0/24". Private (RFC 1918) and fixed at
+  // creation.
+  string ipv4_cidr = 6;
+  // The IPv6 range, a unique local /64 the platform chose ("fd12:3456:789a:1::/64");
+  // empty when the network is IPv4 only.
+  string ipv6_cidr = 7;
+  // The Servers attached to it now.
+  repeated PrivateNetworkMember members = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+// One Server's place on a Private Network.
+message PrivateNetworkMember {
+  string server_id = 1;
+  // The Server's address on the network; fixed for as long as it is attached.
+  string ipv4_address = 2;
+  // Empty when the network has no IPv6 range.
+  string ipv6_address = 3;
+  // The MAC address of the Server's interface on the network, so a guest that
+  // does not run the platform's cloud-init can match the interface.
+  string mac_address = 4;
+}
+
+// A Server's attachment to a Private Network, as Server.private_networks lists it.
+message ServerPrivateNetwork {
+  string private_network_id = 1;
+  string name = 2;
+  string ipv4_address = 3;
+  string ipv6_address = 4;
+  string mac_address = 5;
+}
+
 // A Snapshot as the source of a Custom Operating System.
 message CustomOperatingSystemSnapshotSource {
   // The Server the Snapshot was taken of. The Server may be DELETED while its
@@ -453,6 +512,9 @@ message Server {
   bool lost = 25;
   // When the platform found the disk gone. Set exactly when lost is true.
   optional google.protobuf.Timestamp lost_at = 26;
+  // The Private Networks the Server is attached to, with its address on each.
+  // Empty for a Server on none.
+  repeated ServerPrivateNetwork private_networks = 32;
 }
 
 // The limits on a Server's saved copies.
