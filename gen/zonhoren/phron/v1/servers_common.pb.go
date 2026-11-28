@@ -1614,8 +1614,12 @@ type ServerSizePrice struct {
 	// backup unit's rate). The rest is compute, memory and disk. It is 0 under a
 	// Server Price that does not charge backups.
 	BackupHourlyUsd string `protobuf:"bytes,3,opt,name=backup_hourly_usd,json=backupHourlyUsd,proto3" json:"backup_hourly_usd,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The ISO 4217 code both amounts are in: the currency of the Wallet that
+	// pays for the Workspace (USD while no Wallet pays). The `_usd` names are
+	// historical and hold the amount in this currency.
+	Currency      string `protobuf:"bytes,5,opt,name=currency,proto3" json:"currency,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ServerSizePrice) Reset() {
@@ -1658,6 +1662,13 @@ func (x *ServerSizePrice) GetHourlyUsd() string {
 func (x *ServerSizePrice) GetBackupHourlyUsd() string {
 	if x != nil {
 		return x.BackupHourlyUsd
+	}
+	return ""
+}
+
+func (x *ServerSizePrice) GetCurrency() string {
+	if x != nil {
+		return x.Currency
 	}
 	return ""
 }
@@ -2181,9 +2192,10 @@ type Server struct {
 	// do it; stop and start does) to finish the resize.
 	NeedsRestart bool `protobuf:"varint,23,opt,name=needs_restart,json=needsRestart,proto3" json:"needs_restart,omitempty"`
 	// The processor the Server runs on, by its display name ("Intel Xeon Gold
-	// 5412U"). A Server keeps its processor family for its whole life, through
-	// every resize and move. Empty until the platform has placed the Server,
-	// and briefly for a Server whose family is not yet recorded.
+	// 5412U"). A Server keeps its processor family through every resize and
+	// move, and leaves it only through ChangeServerSeries, on its owner's
+	// request. Empty until the platform has placed the Server, and briefly for a
+	// Server whose family is not yet recorded.
 	CpuFamilyName string `protobuf:"bytes,24,opt,name=cpu_family_name,json=cpuFamilyName,proto3" json:"cpu_family_name,omitempty"`
 	// True when the Server's disk is no longer there and the platform marked the
 	// Server lost: it has no power and cannot be started, charging stopped at
@@ -2192,6 +2204,27 @@ type Server struct {
 	Lost bool `protobuf:"varint,25,opt,name=lost,proto3" json:"lost,omitempty"`
 	// When the platform found the disk gone. Set exactly when lost is true.
 	LostAt *timestamppb.Timestamp `protobuf:"bytes,26,opt,name=lost_at,json=lostAt,proto3,oneof" json:"lost_at,omitempty"`
+	// The Private Networks the Server is attached to, with its address on each.
+	// Empty for a Server on none.
+	// The zero-balance lifecycle (while the Workspace's balance is not ok; a
+	// Workspace whose account is closed starts no clock). When the clock started:
+	// the day-0 notice. Absent while the balance is ok.
+	BalanceZeroSince *timestamppb.Timestamp `protobuf:"bytes,27,opt,name=balance_zero_since,json=balanceZeroSince,proto3,oneof" json:"balance_zero_since,omitempty"`
+	// When a running Server will be stopped for the balance (seven days after
+	// balance_zero_since). Absent once the Server is stopped or while no clock
+	// runs. Dates come from the server, never recomputed.
+	BalanceStopAt *timestamppb.Timestamp `protobuf:"bytes,28,opt,name=balance_stop_at,json=balanceStopAt,proto3,oneof" json:"balance_stop_at,omitempty"`
+	// When Phron will review the Server (thirty days after balance_zero_since).
+	// Absent while no clock runs. Nothing is deleted automatically.
+	BalanceReviewAt *timestamppb.Timestamp `protobuf:"bytes,29,opt,name=balance_review_at,json=balanceReviewAt,proto3,oneof" json:"balance_review_at,omitempty"`
+	// True while the platform stopped this Server for the balance: its disk and
+	// address are kept, it is still billed, and it starts again by itself within
+	// minutes of credit being restored.
+	StoppedForBalance bool `protobuf:"varint,30,opt,name=stopped_for_balance,json=stoppedForBalance,proto3" json:"stopped_for_balance,omitempty"`
+	// The Server series the Server runs in ("I-SPR"): the customer's name for
+	// the processor above. Resizes stay inside it; ChangeServerSeries moves the
+	// Server to another one. Empty exactly when cpu_family_name is.
+	SeriesCode string `protobuf:"bytes,31,opt,name=series_code,json=seriesCode,proto3" json:"series_code,omitempty"`
 	// The Private Networks the Server is attached to, with its address on each.
 	// Empty for a Server on none.
 	PrivateNetworks []*ServerPrivateNetwork `protobuf:"bytes,32,rep,name=private_networks,json=privateNetworks,proto3" json:"private_networks,omitempty"`
@@ -2397,11 +2430,113 @@ func (x *Server) GetLostAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Server) GetBalanceZeroSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.BalanceZeroSince
+	}
+	return nil
+}
+
+func (x *Server) GetBalanceStopAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.BalanceStopAt
+	}
+	return nil
+}
+
+func (x *Server) GetBalanceReviewAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.BalanceReviewAt
+	}
+	return nil
+}
+
+func (x *Server) GetStoppedForBalance() bool {
+	if x != nil {
+		return x.StoppedForBalance
+	}
+	return false
+}
+
+func (x *Server) GetSeriesCode() string {
+	if x != nil {
+		return x.SeriesCode
+	}
+	return ""
+}
+
 func (x *Server) GetPrivateNetworks() []*ServerPrivateNetwork {
 	if x != nil {
 		return x.PrivateNetworks
 	}
 	return nil
+}
+
+// A Server series: a group of the platform's hosts with the same processor
+// generation. A series has a short code and a processor name; the code is
+// stable and is what the calls here take.
+type ServerSeries struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The code ("I-SPR", "I-RPL", "A-RPH").
+	Code string `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	// The processor's display name ("Intel Xeon Gold 5412U").
+	ProcessorName string `protobuf:"bytes,2,opt,name=processor_name,json=processorName,proto3" json:"processor_name,omitempty"`
+	// Whether a Dedicated vCPU Server can run in this series. False for a series
+	// that offers Shared only.
+	AllowsDedicated bool `protobuf:"varint,3,opt,name=allows_dedicated,json=allowsDedicated,proto3" json:"allows_dedicated,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ServerSeries) Reset() {
+	*x = ServerSeries{}
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ServerSeries) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ServerSeries) ProtoMessage() {}
+
+func (x *ServerSeries) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ServerSeries.ProtoReflect.Descriptor instead.
+func (*ServerSeries) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ServerSeries) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *ServerSeries) GetProcessorName() string {
+	if x != nil {
+		return x.ProcessorName
+	}
+	return ""
+}
+
+func (x *ServerSeries) GetAllowsDedicated() bool {
+	if x != nil {
+		return x.AllowsDedicated
+	}
+	return false
 }
 
 // The limits on a Server's saved copies.
@@ -2420,7 +2555,7 @@ type ServerBackupLimits struct {
 
 func (x *ServerBackupLimits) Reset() {
 	*x = ServerBackupLimits{}
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[18]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2432,7 +2567,7 @@ func (x *ServerBackupLimits) String() string {
 func (*ServerBackupLimits) ProtoMessage() {}
 
 func (x *ServerBackupLimits) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[18]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2445,7 +2580,7 @@ func (x *ServerBackupLimits) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerBackupLimits.ProtoReflect.Descriptor instead.
 func (*ServerBackupLimits) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{18}
+	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ServerBackupLimits) GetDailyBackupsKept() int32 {
@@ -2494,7 +2629,7 @@ type ServerBackup struct {
 
 func (x *ServerBackup) Reset() {
 	*x = ServerBackup{}
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[19]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2506,7 +2641,7 @@ func (x *ServerBackup) String() string {
 func (*ServerBackup) ProtoMessage() {}
 
 func (x *ServerBackup) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[19]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2519,7 +2654,7 @@ func (x *ServerBackup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerBackup.ProtoReflect.Descriptor instead.
 func (*ServerBackup) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{19}
+	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ServerBackup) GetId() string {
@@ -2602,7 +2737,7 @@ type ServerTrafficBucket struct {
 
 func (x *ServerTrafficBucket) Reset() {
 	*x = ServerTrafficBucket{}
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[20]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2614,7 +2749,7 @@ func (x *ServerTrafficBucket) String() string {
 func (*ServerTrafficBucket) ProtoMessage() {}
 
 func (x *ServerTrafficBucket) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[20]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2627,7 +2762,7 @@ func (x *ServerTrafficBucket) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerTrafficBucket.ProtoReflect.Descriptor instead.
 func (*ServerTrafficBucket) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{20}
+	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ServerTrafficBucket) GetHourStart() *timestamppb.Timestamp {
@@ -2763,11 +2898,12 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"maxDiskGib\x12<\n" +
 	"\x1bown_prefix_min_shared_vcpus\x18\v \x01(\x05R\x17ownPrefixMinSharedVcpus\x12B\n" +
 	"\x1eown_prefix_min_dedicated_vcpus\x18\f \x01(\x05R\x1aownPrefixMinDedicatedVcpus\x125\n" +
-	"\x17shared_vcpus_per_thread\x18\r \x01(\tR\x14sharedVcpusPerThread\"h\n" +
+	"\x17shared_vcpus_per_thread\x18\r \x01(\tR\x14sharedVcpusPerThread\"\x84\x01\n" +
 	"\x0fServerSizePrice\x12\x1d\n" +
 	"\n" +
 	"hourly_usd\x18\x01 \x01(\tR\thourlyUsd\x12*\n" +
-	"\x11backup_hourly_usd\x18\x03 \x01(\tR\x0fbackupHourlyUsdJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05\"A\n" +
+	"\x11backup_hourly_usd\x18\x03 \x01(\tR\x0fbackupHourlyUsd\x12\x1a\n" +
+	"\bcurrency\x18\x05 \x01(\tR\bcurrencyJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05\"A\n" +
 	"\x11ServerSizeProblem\x12\x14\n" +
 	"\x05field\x18\x01 \x01(\tR\x05field\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"\x85\x01\n" +
@@ -2804,7 +2940,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"public_key\x18\x03 \x01(\tR\tpublicKey\x12 \n" +
 	"\vfingerprint\x18\x04 \x01(\tR\vfingerprint\x129\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xb4\t\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xab\f\n" +
 	"\x06Server\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
@@ -2836,12 +2972,25 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\rneeds_restart\x18\x17 \x01(\bR\fneedsRestart\x12&\n" +
 	"\x0fcpu_family_name\x18\x18 \x01(\tR\rcpuFamilyName\x12\x12\n" +
 	"\x04lost\x18\x19 \x01(\bR\x04lost\x128\n" +
-	"\alost_at\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampH\x02R\x06lostAt\x88\x01\x01\x12R\n" +
+	"\alost_at\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampH\x02R\x06lostAt\x88\x01\x01\x12M\n" +
+	"\x12balance_zero_since\x18\x1b \x01(\v2\x1a.google.protobuf.TimestampH\x03R\x10balanceZeroSince\x88\x01\x01\x12G\n" +
+	"\x0fbalance_stop_at\x18\x1c \x01(\v2\x1a.google.protobuf.TimestampH\x04R\rbalanceStopAt\x88\x01\x01\x12K\n" +
+	"\x11balance_review_at\x18\x1d \x01(\v2\x1a.google.protobuf.TimestampH\x05R\x0fbalanceReviewAt\x88\x01\x01\x12.\n" +
+	"\x13stopped_for_balance\x18\x1e \x01(\bR\x11stoppedForBalance\x12\x1f\n" +
+	"\vseries_code\x18\x1f \x01(\tR\n" +
+	"seriesCode\x12R\n" +
 	"\x10private_networks\x18  \x03(\v2'.zonhoren.phron.v1.ServerPrivateNetworkR\x0fprivateNetworksB\r\n" +
 	"\v_deleted_atB\x14\n" +
 	"\x12_power_observed_atB\n" +
 	"\n" +
-	"\b_lost_atJ\x04\b\x05\x10\x06J\x04\b\a\x10\bR\vserver_type\"\xa0\x01\n" +
+	"\b_lost_atB\x15\n" +
+	"\x13_balance_zero_sinceB\x12\n" +
+	"\x10_balance_stop_atB\x14\n" +
+	"\x12_balance_review_atJ\x04\b\x05\x10\x06J\x04\b\a\x10\bR\vserver_type\"t\n" +
+	"\fServerSeries\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12%\n" +
+	"\x0eprocessor_name\x18\x02 \x01(\tR\rprocessorName\x12)\n" +
+	"\x10allows_dedicated\x18\x03 \x01(\bR\x0fallowsDedicated\"\xa0\x01\n" +
 	"\x12ServerBackupLimits\x12,\n" +
 	"\x12daily_backups_kept\x18\x01 \x01(\x05R\x10dailyBackupsKept\x12#\n" +
 	"\rmax_snapshots\x18\x02 \x01(\x05R\fmaxSnapshots\x127\n" +
@@ -2939,7 +3088,7 @@ func file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP() []byte {
 }
 
 var file_zonhoren_phron_v1_servers_common_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
-var file_zonhoren_phron_v1_servers_common_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_zonhoren_phron_v1_servers_common_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_zonhoren_phron_v1_servers_common_proto_goTypes = []any{
 	(ServerState)(0),                            // 0: zonhoren.phron.v1.ServerState
 	(ServerPower)(0),                            // 1: zonhoren.phron.v1.ServerPower
@@ -2969,19 +3118,20 @@ var file_zonhoren_phron_v1_servers_common_proto_goTypes = []any{
 	(*ServerFirewall)(nil),                      // 25: zonhoren.phron.v1.ServerFirewall
 	(*SshKey)(nil),                              // 26: zonhoren.phron.v1.SshKey
 	(*Server)(nil),                              // 27: zonhoren.phron.v1.Server
-	(*ServerBackupLimits)(nil),                  // 28: zonhoren.phron.v1.ServerBackupLimits
-	(*ServerBackup)(nil),                        // 29: zonhoren.phron.v1.ServerBackup
-	(*ServerTrafficBucket)(nil),                 // 30: zonhoren.phron.v1.ServerTrafficBucket
-	(*timestamppb.Timestamp)(nil),               // 31: google.protobuf.Timestamp
+	(*ServerSeries)(nil),                        // 28: zonhoren.phron.v1.ServerSeries
+	(*ServerBackupLimits)(nil),                  // 29: zonhoren.phron.v1.ServerBackupLimits
+	(*ServerBackup)(nil),                        // 30: zonhoren.phron.v1.ServerBackup
+	(*ServerTrafficBucket)(nil),                 // 31: zonhoren.phron.v1.ServerTrafficBucket
+	(*timestamppb.Timestamp)(nil),               // 32: google.protobuf.Timestamp
 }
 var file_zonhoren_phron_v1_servers_common_proto_depIdxs = []int32{
 	9,  // 0: zonhoren.phron.v1.PrivateNetwork.state:type_name -> zonhoren.phron.v1.PrivateNetworkState
 	11, // 1: zonhoren.phron.v1.PrivateNetwork.members:type_name -> zonhoren.phron.v1.PrivateNetworkMember
-	31, // 2: zonhoren.phron.v1.PrivateNetwork.created_at:type_name -> google.protobuf.Timestamp
+	32, // 2: zonhoren.phron.v1.PrivateNetwork.created_at:type_name -> google.protobuf.Timestamp
 	8,  // 3: zonhoren.phron.v1.CustomOperatingSystem.state:type_name -> zonhoren.phron.v1.CustomOperatingSystemState
 	13, // 4: zonhoren.phron.v1.CustomOperatingSystem.snapshot:type_name -> zonhoren.phron.v1.CustomOperatingSystemSnapshotSource
 	14, // 5: zonhoren.phron.v1.CustomOperatingSystem.bucket_object:type_name -> zonhoren.phron.v1.CustomOperatingSystemBucketSource
-	31, // 6: zonhoren.phron.v1.CustomOperatingSystem.created_at:type_name -> google.protobuf.Timestamp
+	32, // 6: zonhoren.phron.v1.CustomOperatingSystem.created_at:type_name -> google.protobuf.Timestamp
 	2,  // 7: zonhoren.phron.v1.ServerSize.tier:type_name -> zonhoren.phron.v1.ServerTier
 	17, // 8: zonhoren.phron.v1.ServerPrice.shared_vcpu:type_name -> zonhoren.phron.v1.ServerUnitRate
 	17, // 9: zonhoren.phron.v1.ServerPrice.dedicated_vcpu:type_name -> zonhoren.phron.v1.ServerUnitRate
@@ -2994,28 +3144,31 @@ var file_zonhoren_phron_v1_servers_common_proto_depIdxs = []int32{
 	24, // 16: zonhoren.phron.v1.ServerFirewall.rules:type_name -> zonhoren.phron.v1.ServerFirewallRule
 	4,  // 17: zonhoren.phron.v1.ServerFirewall.default_inbound_action:type_name -> zonhoren.phron.v1.ServerFirewallAction
 	4,  // 18: zonhoren.phron.v1.ServerFirewall.default_outbound_action:type_name -> zonhoren.phron.v1.ServerFirewallAction
-	31, // 19: zonhoren.phron.v1.SshKey.created_at:type_name -> google.protobuf.Timestamp
+	32, // 19: zonhoren.phron.v1.SshKey.created_at:type_name -> google.protobuf.Timestamp
 	0,  // 20: zonhoren.phron.v1.Server.state:type_name -> zonhoren.phron.v1.ServerState
 	22, // 21: zonhoren.phron.v1.Server.operating_system:type_name -> zonhoren.phron.v1.OperatingSystem
-	31, // 22: zonhoren.phron.v1.Server.created_at:type_name -> google.protobuf.Timestamp
-	31, // 23: zonhoren.phron.v1.Server.deleted_at:type_name -> google.protobuf.Timestamp
+	32, // 22: zonhoren.phron.v1.Server.created_at:type_name -> google.protobuf.Timestamp
+	32, // 23: zonhoren.phron.v1.Server.deleted_at:type_name -> google.protobuf.Timestamp
 	5,  // 24: zonhoren.phron.v1.Server.mail_ports:type_name -> zonhoren.phron.v1.ServerMailPorts
 	16, // 25: zonhoren.phron.v1.Server.size:type_name -> zonhoren.phron.v1.ServerSize
 	20, // 26: zonhoren.phron.v1.Server.price:type_name -> zonhoren.phron.v1.ServerSizePrice
 	1,  // 27: zonhoren.phron.v1.Server.power:type_name -> zonhoren.phron.v1.ServerPower
-	31, // 28: zonhoren.phron.v1.Server.power_observed_at:type_name -> google.protobuf.Timestamp
-	31, // 29: zonhoren.phron.v1.Server.lost_at:type_name -> google.protobuf.Timestamp
-	12, // 30: zonhoren.phron.v1.Server.private_networks:type_name -> zonhoren.phron.v1.ServerPrivateNetwork
-	6,  // 31: zonhoren.phron.v1.ServerBackup.kind:type_name -> zonhoren.phron.v1.ServerBackupKind
-	7,  // 32: zonhoren.phron.v1.ServerBackup.state:type_name -> zonhoren.phron.v1.ServerBackupState
-	31, // 33: zonhoren.phron.v1.ServerBackup.created_at:type_name -> google.protobuf.Timestamp
-	31, // 34: zonhoren.phron.v1.ServerBackup.expires_at:type_name -> google.protobuf.Timestamp
-	31, // 35: zonhoren.phron.v1.ServerTrafficBucket.hour_start:type_name -> google.protobuf.Timestamp
-	36, // [36:36] is the sub-list for method output_type
-	36, // [36:36] is the sub-list for method input_type
-	36, // [36:36] is the sub-list for extension type_name
-	36, // [36:36] is the sub-list for extension extendee
-	0,  // [0:36] is the sub-list for field type_name
+	32, // 28: zonhoren.phron.v1.Server.power_observed_at:type_name -> google.protobuf.Timestamp
+	32, // 29: zonhoren.phron.v1.Server.lost_at:type_name -> google.protobuf.Timestamp
+	32, // 30: zonhoren.phron.v1.Server.balance_zero_since:type_name -> google.protobuf.Timestamp
+	32, // 31: zonhoren.phron.v1.Server.balance_stop_at:type_name -> google.protobuf.Timestamp
+	32, // 32: zonhoren.phron.v1.Server.balance_review_at:type_name -> google.protobuf.Timestamp
+	12, // 33: zonhoren.phron.v1.Server.private_networks:type_name -> zonhoren.phron.v1.ServerPrivateNetwork
+	6,  // 34: zonhoren.phron.v1.ServerBackup.kind:type_name -> zonhoren.phron.v1.ServerBackupKind
+	7,  // 35: zonhoren.phron.v1.ServerBackup.state:type_name -> zonhoren.phron.v1.ServerBackupState
+	32, // 36: zonhoren.phron.v1.ServerBackup.created_at:type_name -> google.protobuf.Timestamp
+	32, // 37: zonhoren.phron.v1.ServerBackup.expires_at:type_name -> google.protobuf.Timestamp
+	32, // 38: zonhoren.phron.v1.ServerTrafficBucket.hour_start:type_name -> google.protobuf.Timestamp
+	39, // [39:39] is the sub-list for method output_type
+	39, // [39:39] is the sub-list for method input_type
+	39, // [39:39] is the sub-list for extension type_name
+	39, // [39:39] is the sub-list for extension extendee
+	0,  // [0:39] is the sub-list for field type_name
 }
 
 func init() { file_zonhoren_phron_v1_servers_common_proto_init() }
@@ -3030,14 +3183,14 @@ func file_zonhoren_phron_v1_servers_common_proto_init() {
 	}
 	file_zonhoren_phron_v1_servers_common_proto_msgTypes[14].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_servers_common_proto_msgTypes[17].OneofWrappers = []any{}
-	file_zonhoren_phron_v1_servers_common_proto_msgTypes[19].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_servers_common_proto_msgTypes[20].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_zonhoren_phron_v1_servers_common_proto_rawDesc), len(file_zonhoren_phron_v1_servers_common_proto_rawDesc)),
 			NumEnums:      10,
-			NumMessages:   21,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

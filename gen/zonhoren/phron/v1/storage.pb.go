@@ -331,8 +331,13 @@ type StoragePricing struct {
 	// Only requests the server answered with a 2xx or 3xx are billed.
 	PricePerMillionWriteRequestsUsd string `protobuf:"bytes,3,opt,name=price_per_million_write_requests_usd,json=pricePerMillionWriteRequestsUsd,proto3" json:"price_per_million_write_requests_usd,omitempty"`
 	PricePerMillionReadRequestsUsd  string `protobuf:"bytes,4,opt,name=price_per_million_read_requests_usd,json=pricePerMillionReadRequestsUsd,proto3" json:"price_per_million_read_requests_usd,omitempty"`
-	unknownFields                   protoimpl.UnknownFields
-	sizeCache                       protoimpl.SizeCache
+	// The ISO 4217 code every amount here is in: the currency of the Wallet that
+	// pays for the Organization (USD while no Wallet pays). The `_usd` names are
+	// historical and hold the amount in this currency. The amounts are empty
+	// while the Prices in this currency are not available.
+	Currency      string `protobuf:"bytes,5,opt,name=currency,proto3" json:"currency,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *StoragePricing) Reset() {
@@ -389,6 +394,13 @@ func (x *StoragePricing) GetPricePerMillionWriteRequestsUsd() string {
 func (x *StoragePricing) GetPricePerMillionReadRequestsUsd() string {
 	if x != nil {
 		return x.PricePerMillionReadRequestsUsd
+	}
+	return ""
+}
+
+func (x *StoragePricing) GetCurrency() string {
+	if x != nil {
+		return x.Currency
 	}
 	return ""
 }
@@ -2585,12 +2597,13 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x0eusage_is_stale\x18\t \x01(\bR\fusageIsStale\x12\x1a\n" +
 	"\bcurrency\x18\n" +
 	" \x01(\tR\bcurrencyB\r\n" +
-	"\v_sampled_at\"\x90\x02\n" +
+	"\v_sampled_at\"\xac\x02\n" +
 	"\x0eStoragePricing\x122\n" +
 	"\x16price_per_gb_month_usd\x18\x01 \x01(\tR\x12pricePerGbMonthUsd\x12.\n" +
 	"\x13monthly_minimum_usd\x18\x02 \x01(\tR\x11monthlyMinimumUsd\x12M\n" +
 	"$price_per_million_write_requests_usd\x18\x03 \x01(\tR\x1fpricePerMillionWriteRequestsUsd\x12K\n" +
-	"#price_per_million_read_requests_usd\x18\x04 \x01(\tR\x1epricePerMillionReadRequestsUsd\"\xae\x02\n" +
+	"#price_per_million_read_requests_usd\x18\x04 \x01(\tR\x1epricePerMillionReadRequestsUsd\x12\x1a\n" +
+	"\bcurrency\x18\x05 \x01(\tR\bcurrency\"\xae\x02\n" +
 	"\x12StorageDelinquency\x12H\n" +
 	"\x12balance_zero_since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x10balanceZeroSince\x12F\n" +
 	"\x11writes_blocked_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fwritesBlockedAt\x127\n" +

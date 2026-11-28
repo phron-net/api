@@ -68,6 +68,12 @@ const (
 	// ServerServiceResizeServerProcedure is the fully-qualified name of the ServerService's
 	// ResizeServer RPC.
 	ServerServiceResizeServerProcedure = "/zonhoren.phron.v1.ServerService/ResizeServer"
+	// ServerServiceQuoteServerSeriesChangeProcedure is the fully-qualified name of the ServerService's
+	// QuoteServerSeriesChange RPC.
+	ServerServiceQuoteServerSeriesChangeProcedure = "/zonhoren.phron.v1.ServerService/QuoteServerSeriesChange"
+	// ServerServiceChangeServerSeriesProcedure is the fully-qualified name of the ServerService's
+	// ChangeServerSeries RPC.
+	ServerServiceChangeServerSeriesProcedure = "/zonhoren.phron.v1.ServerService/ChangeServerSeries"
 	// ServerServiceListSshKeysProcedure is the fully-qualified name of the ServerService's ListSshKeys
 	// RPC.
 	ServerServiceListSshKeysProcedure = "/zonhoren.phron.v1.ServerService/ListSshKeys"
@@ -182,8 +188,10 @@ type ServerServiceClient interface {
 	// idempotent. The response carries the Server in state DELETING.
 	DeleteServer(context.Context, *connect.Request[v1.DeleteServerRequest]) (*connect.Response[v1.DeleteServerResponse], error)
 	// StartServer powers a stopped Server on. Idempotent for a Server that is
-	// running; FAILED_PRECONDITION while it is being created or deleted, or
-	// while it is quarantined.
+	// running; FAILED_PRECONDITION while it is being created or deleted, while it
+	// is quarantined, or while the Workspace's balance is not ok (the message says
+	// to add credit; the platform starts the Servers it stopped for the balance
+	// once credit returns).
 	StartServer(context.Context, *connect.Request[v1.StartServerRequest]) (*connect.Response[v1.StartServerResponse], error)
 	// StopServer powers a Server off: gracefully by default, asking the guest to
 	// shut down, or at once when force is set (the same as pulling the power). A
@@ -198,7 +206,14 @@ type ServerServiceClient interface {
 	// QuoteServer does), keeps the Server's tier (a change of tier is
 	// INVALID_ARGUMENT: Shared and Dedicated Servers run on different hosts) and
 	// never shrinks the disk (INVALID_ARGUMENT). A size that needs capacity no
-	// host has free is RESOURCE_EXHAUSTED with a customer sentence. What happens
+	// host has free is RESOURCE_EXHAUSTED with a customer sentence. A resize
+	// stays inside the Server's series; when the refusal is for want of room in
+	// that series the status carries a google.rpc.ErrorInfo with domain
+	// "phron.net/servers", reason "SERVER_SERIES_NO_ROOM" and metadata
+	// "series_codes": the codes, comma separated, of the other series in the
+	// Server's Location that could take the size and the Server's tier (empty
+	// when none can). The sentence names the series change; the caller offers
+	// QuoteServerSeriesChange and ChangeServerSeries. What happens
 	// to the running Server:
 	// - fewer vCPUs or less memory, or Dedicated: it restarts with the new size;
 	// - more vCPUs or memory, Shared: it moves to another host while it runs, or
@@ -212,6 +227,30 @@ type ServerServiceClient interface {
 	// otherwise, and while quarantined). Returns once accepted; the Server's
 	// `size` reads the new size from then on.
 	ResizeServer(context.Context, *connect.Request[v1.ResizeServerRequest]) (*connect.Response[v1.ResizeServerResponse], error)
+	// QuoteServerSeriesChange answers, for each other series in the Server's
+	// Location, whether a series change to it would fit now, for the Server's
+	// current size or for `size` when given. A series with no room is an answer
+	// (has_room false and a reason), not an error. Read-only; it holds nothing,
+	// so a later ChangeServerSeries can still be RESOURCE_EXHAUSTED.
+	// NOT_FOUND for a Server of another Organization.
+	QuoteServerSeriesChange(context.Context, *connect.Request[v1.QuoteServerSeriesChangeRequest]) (*connect.Response[v1.QuoteServerSeriesChangeResponse], error)
+	// ChangeServerSeries moves a Server to a host of another series in the same
+	// Location. A cold move, only on the customer's request: the platform never
+	// does it by itself. The Server is stopped if it is running, moved, and
+	// started again, so it restarts (a Server that was stopped stays stopped);
+	// its disk, address, firewall, Backups and billing are kept. The new boot
+	// sees the new series' processor, so software tied to the old one's
+	// instructions may need checking. `size`, when given, is applied in the same
+	// restart (the same rules as ResizeServer; the tier stays). FAILED_PRECONDITION
+	// when the Server is not RUNNING or STOPPED, is being moved or resized, or is
+	// quarantined; INVALID_ARGUMENT for the Server's own series, a code that is
+	// not a series in its Location, a series that does not allow its tier
+	// (Dedicated on a Shared-only series) or an invalid size; RESOURCE_EXHAUSTED
+	// when the target series has no room. Returns once accepted; the Server
+	// reads its new series_code once the move is done. Idempotent on request_id:
+	// the same request_id with the same fields returns the same answer, with
+	// other fields it is ALREADY_EXISTS.
+	ChangeServerSeries(context.Context, *connect.Request[v1.ChangeServerSeriesRequest]) (*connect.Response[v1.ChangeServerSeriesResponse], error)
 	// ListSshKeys lists the Organization's saved SSH keys.
 	ListSshKeys(context.Context, *connect.Request[v1.ListSshKeysRequest]) (*connect.Response[v1.ListSshKeysResponse], error)
 	// CreateSshKey saves a public key. INVALID_ARGUMENT for a key that is not a
@@ -422,6 +461,18 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(serverServiceMethods.ByName("ResizeServer")),
 			connect.WithClientOptions(opts...),
 		),
+		quoteServerSeriesChange: connect.NewClient[v1.QuoteServerSeriesChangeRequest, v1.QuoteServerSeriesChangeResponse](
+			httpClient,
+			baseURL+ServerServiceQuoteServerSeriesChangeProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("QuoteServerSeriesChange")),
+			connect.WithClientOptions(opts...),
+		),
+		changeServerSeries: connect.NewClient[v1.ChangeServerSeriesRequest, v1.ChangeServerSeriesResponse](
+			httpClient,
+			baseURL+ServerServiceChangeServerSeriesProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("ChangeServerSeries")),
+			connect.WithClientOptions(opts...),
+		),
 		listSshKeys: connect.NewClient[v1.ListSshKeysRequest, v1.ListSshKeysResponse](
 			httpClient,
 			baseURL+ServerServiceListSshKeysProcedure,
@@ -577,6 +628,8 @@ type serverServiceClient struct {
 	stopServer                     *connect.Client[v1.StopServerRequest, v1.StopServerResponse]
 	rebootServer                   *connect.Client[v1.RebootServerRequest, v1.RebootServerResponse]
 	resizeServer                   *connect.Client[v1.ResizeServerRequest, v1.ResizeServerResponse]
+	quoteServerSeriesChange        *connect.Client[v1.QuoteServerSeriesChangeRequest, v1.QuoteServerSeriesChangeResponse]
+	changeServerSeries             *connect.Client[v1.ChangeServerSeriesRequest, v1.ChangeServerSeriesResponse]
 	listSshKeys                    *connect.Client[v1.ListSshKeysRequest, v1.ListSshKeysResponse]
 	createSshKey                   *connect.Client[v1.CreateSshKeyRequest, v1.CreateSshKeyResponse]
 	deleteSshKey                   *connect.Client[v1.DeleteSshKeyRequest, v1.DeleteSshKeyResponse]
@@ -660,6 +713,16 @@ func (c *serverServiceClient) RebootServer(ctx context.Context, req *connect.Req
 // ResizeServer calls zonhoren.phron.v1.ServerService.ResizeServer.
 func (c *serverServiceClient) ResizeServer(ctx context.Context, req *connect.Request[v1.ResizeServerRequest]) (*connect.Response[v1.ResizeServerResponse], error) {
 	return c.resizeServer.CallUnary(ctx, req)
+}
+
+// QuoteServerSeriesChange calls zonhoren.phron.v1.ServerService.QuoteServerSeriesChange.
+func (c *serverServiceClient) QuoteServerSeriesChange(ctx context.Context, req *connect.Request[v1.QuoteServerSeriesChangeRequest]) (*connect.Response[v1.QuoteServerSeriesChangeResponse], error) {
+	return c.quoteServerSeriesChange.CallUnary(ctx, req)
+}
+
+// ChangeServerSeries calls zonhoren.phron.v1.ServerService.ChangeServerSeries.
+func (c *serverServiceClient) ChangeServerSeries(ctx context.Context, req *connect.Request[v1.ChangeServerSeriesRequest]) (*connect.Response[v1.ChangeServerSeriesResponse], error) {
+	return c.changeServerSeries.CallUnary(ctx, req)
 }
 
 // ListSshKeys calls zonhoren.phron.v1.ServerService.ListSshKeys.
@@ -821,8 +884,10 @@ type ServerServiceHandler interface {
 	// idempotent. The response carries the Server in state DELETING.
 	DeleteServer(context.Context, *connect.Request[v1.DeleteServerRequest]) (*connect.Response[v1.DeleteServerResponse], error)
 	// StartServer powers a stopped Server on. Idempotent for a Server that is
-	// running; FAILED_PRECONDITION while it is being created or deleted, or
-	// while it is quarantined.
+	// running; FAILED_PRECONDITION while it is being created or deleted, while it
+	// is quarantined, or while the Workspace's balance is not ok (the message says
+	// to add credit; the platform starts the Servers it stopped for the balance
+	// once credit returns).
 	StartServer(context.Context, *connect.Request[v1.StartServerRequest]) (*connect.Response[v1.StartServerResponse], error)
 	// StopServer powers a Server off: gracefully by default, asking the guest to
 	// shut down, or at once when force is set (the same as pulling the power). A
@@ -837,7 +902,14 @@ type ServerServiceHandler interface {
 	// QuoteServer does), keeps the Server's tier (a change of tier is
 	// INVALID_ARGUMENT: Shared and Dedicated Servers run on different hosts) and
 	// never shrinks the disk (INVALID_ARGUMENT). A size that needs capacity no
-	// host has free is RESOURCE_EXHAUSTED with a customer sentence. What happens
+	// host has free is RESOURCE_EXHAUSTED with a customer sentence. A resize
+	// stays inside the Server's series; when the refusal is for want of room in
+	// that series the status carries a google.rpc.ErrorInfo with domain
+	// "phron.net/servers", reason "SERVER_SERIES_NO_ROOM" and metadata
+	// "series_codes": the codes, comma separated, of the other series in the
+	// Server's Location that could take the size and the Server's tier (empty
+	// when none can). The sentence names the series change; the caller offers
+	// QuoteServerSeriesChange and ChangeServerSeries. What happens
 	// to the running Server:
 	// - fewer vCPUs or less memory, or Dedicated: it restarts with the new size;
 	// - more vCPUs or memory, Shared: it moves to another host while it runs, or
@@ -851,6 +923,30 @@ type ServerServiceHandler interface {
 	// otherwise, and while quarantined). Returns once accepted; the Server's
 	// `size` reads the new size from then on.
 	ResizeServer(context.Context, *connect.Request[v1.ResizeServerRequest]) (*connect.Response[v1.ResizeServerResponse], error)
+	// QuoteServerSeriesChange answers, for each other series in the Server's
+	// Location, whether a series change to it would fit now, for the Server's
+	// current size or for `size` when given. A series with no room is an answer
+	// (has_room false and a reason), not an error. Read-only; it holds nothing,
+	// so a later ChangeServerSeries can still be RESOURCE_EXHAUSTED.
+	// NOT_FOUND for a Server of another Organization.
+	QuoteServerSeriesChange(context.Context, *connect.Request[v1.QuoteServerSeriesChangeRequest]) (*connect.Response[v1.QuoteServerSeriesChangeResponse], error)
+	// ChangeServerSeries moves a Server to a host of another series in the same
+	// Location. A cold move, only on the customer's request: the platform never
+	// does it by itself. The Server is stopped if it is running, moved, and
+	// started again, so it restarts (a Server that was stopped stays stopped);
+	// its disk, address, firewall, Backups and billing are kept. The new boot
+	// sees the new series' processor, so software tied to the old one's
+	// instructions may need checking. `size`, when given, is applied in the same
+	// restart (the same rules as ResizeServer; the tier stays). FAILED_PRECONDITION
+	// when the Server is not RUNNING or STOPPED, is being moved or resized, or is
+	// quarantined; INVALID_ARGUMENT for the Server's own series, a code that is
+	// not a series in its Location, a series that does not allow its tier
+	// (Dedicated on a Shared-only series) or an invalid size; RESOURCE_EXHAUSTED
+	// when the target series has no room. Returns once accepted; the Server
+	// reads its new series_code once the move is done. Idempotent on request_id:
+	// the same request_id with the same fields returns the same answer, with
+	// other fields it is ALREADY_EXISTS.
+	ChangeServerSeries(context.Context, *connect.Request[v1.ChangeServerSeriesRequest]) (*connect.Response[v1.ChangeServerSeriesResponse], error)
 	// ListSshKeys lists the Organization's saved SSH keys.
 	ListSshKeys(context.Context, *connect.Request[v1.ListSshKeysRequest]) (*connect.Response[v1.ListSshKeysResponse], error)
 	// CreateSshKey saves a public key. INVALID_ARGUMENT for a key that is not a
@@ -1057,6 +1153,18 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(serverServiceMethods.ByName("ResizeServer")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serverServiceQuoteServerSeriesChangeHandler := connect.NewUnaryHandler(
+		ServerServiceQuoteServerSeriesChangeProcedure,
+		svc.QuoteServerSeriesChange,
+		connect.WithSchema(serverServiceMethods.ByName("QuoteServerSeriesChange")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceChangeServerSeriesHandler := connect.NewUnaryHandler(
+		ServerServiceChangeServerSeriesProcedure,
+		svc.ChangeServerSeries,
+		connect.WithSchema(serverServiceMethods.ByName("ChangeServerSeries")),
+		connect.WithHandlerOptions(opts...),
+	)
 	serverServiceListSshKeysHandler := connect.NewUnaryHandler(
 		ServerServiceListSshKeysProcedure,
 		svc.ListSshKeys,
@@ -1221,6 +1329,10 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 			serverServiceRebootServerHandler.ServeHTTP(w, r)
 		case ServerServiceResizeServerProcedure:
 			serverServiceResizeServerHandler.ServeHTTP(w, r)
+		case ServerServiceQuoteServerSeriesChangeProcedure:
+			serverServiceQuoteServerSeriesChangeHandler.ServeHTTP(w, r)
+		case ServerServiceChangeServerSeriesProcedure:
+			serverServiceChangeServerSeriesHandler.ServeHTTP(w, r)
 		case ServerServiceListSshKeysProcedure:
 			serverServiceListSshKeysHandler.ServeHTTP(w, r)
 		case ServerServiceCreateSshKeyProcedure:
@@ -1322,6 +1434,14 @@ func (UnimplementedServerServiceHandler) RebootServer(context.Context, *connect.
 
 func (UnimplementedServerServiceHandler) ResizeServer(context.Context, *connect.Request[v1.ResizeServerRequest]) (*connect.Response[v1.ResizeServerResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.ResizeServer is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) QuoteServerSeriesChange(context.Context, *connect.Request[v1.QuoteServerSeriesChangeRequest]) (*connect.Response[v1.QuoteServerSeriesChangeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.QuoteServerSeriesChange is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) ChangeServerSeries(context.Context, *connect.Request[v1.ChangeServerSeriesRequest]) (*connect.Response[v1.ChangeServerSeriesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.ChangeServerSeries is not implemented"))
 }
 
 func (UnimplementedServerServiceHandler) ListSshKeys(context.Context, *connect.Request[v1.ListSshKeysRequest]) (*connect.Response[v1.ListSshKeysResponse], error) {
