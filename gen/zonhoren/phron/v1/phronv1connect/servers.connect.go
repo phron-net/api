@@ -68,6 +68,9 @@ const (
 	// ServerServiceResizeServerProcedure is the fully-qualified name of the ServerService's
 	// ResizeServer RPC.
 	ServerServiceResizeServerProcedure = "/zonhoren.phron.v1.ServerService/ResizeServer"
+	// ServerServiceQuoteServerResizeProcedure is the fully-qualified name of the ServerService's
+	// QuoteServerResize RPC.
+	ServerServiceQuoteServerResizeProcedure = "/zonhoren.phron.v1.ServerService/QuoteServerResize"
 	// ServerServiceQuoteServerSeriesChangeProcedure is the fully-qualified name of the ServerService's
 	// QuoteServerSeriesChange RPC.
 	ServerServiceQuoteServerSeriesChangeProcedure = "/zonhoren.phron.v1.ServerService/QuoteServerSeriesChange"
@@ -227,6 +230,18 @@ type ServerServiceClient interface {
 	// otherwise, and while quarantined). Returns once accepted; the Server's
 	// `size` reads the new size from then on.
 	ResizeServer(context.Context, *connect.Request[v1.ResizeServerRequest]) (*connect.Response[v1.ResizeServerResponse], error)
+	// QuoteServerResize is the dry run of ResizeServer: for the same Server,
+	// `size` and `prefer_restart` it answers whether ResizeServer would be refused
+	// and, if not, what it would do (outcome, restarts). It writes and holds
+	// nothing, so a later ResizeServer can still be refused, for example because
+	// the room was taken in the meantime. These refusals are answers (available
+	// false with a reason or the problems), not errors: no room for the size (with
+	// the series that could take it), a size that breaks the size rules, and a
+	// change ResizeServer rejects (another tier, a smaller disk, another kind of
+	// IPv6 address). FAILED_PRECONDITION for a Server that is not RUNNING or
+	// STOPPED, as ResizeServer; UNAVAILABLE when the answer cannot be determined
+	// right now (retry later). NOT_FOUND for a Server of another Organization.
+	QuoteServerResize(context.Context, *connect.Request[v1.QuoteServerResizeRequest]) (*connect.Response[v1.QuoteServerResizeResponse], error)
 	// QuoteServerSeriesChange answers, for each other series in the Server's
 	// Location, whether a series change to it would fit now, for the Server's
 	// current size or for `size` when given. A series with no room is an answer
@@ -461,6 +476,12 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(serverServiceMethods.ByName("ResizeServer")),
 			connect.WithClientOptions(opts...),
 		),
+		quoteServerResize: connect.NewClient[v1.QuoteServerResizeRequest, v1.QuoteServerResizeResponse](
+			httpClient,
+			baseURL+ServerServiceQuoteServerResizeProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("QuoteServerResize")),
+			connect.WithClientOptions(opts...),
+		),
 		quoteServerSeriesChange: connect.NewClient[v1.QuoteServerSeriesChangeRequest, v1.QuoteServerSeriesChangeResponse](
 			httpClient,
 			baseURL+ServerServiceQuoteServerSeriesChangeProcedure,
@@ -628,6 +649,7 @@ type serverServiceClient struct {
 	stopServer                     *connect.Client[v1.StopServerRequest, v1.StopServerResponse]
 	rebootServer                   *connect.Client[v1.RebootServerRequest, v1.RebootServerResponse]
 	resizeServer                   *connect.Client[v1.ResizeServerRequest, v1.ResizeServerResponse]
+	quoteServerResize              *connect.Client[v1.QuoteServerResizeRequest, v1.QuoteServerResizeResponse]
 	quoteServerSeriesChange        *connect.Client[v1.QuoteServerSeriesChangeRequest, v1.QuoteServerSeriesChangeResponse]
 	changeServerSeries             *connect.Client[v1.ChangeServerSeriesRequest, v1.ChangeServerSeriesResponse]
 	listSshKeys                    *connect.Client[v1.ListSshKeysRequest, v1.ListSshKeysResponse]
@@ -713,6 +735,11 @@ func (c *serverServiceClient) RebootServer(ctx context.Context, req *connect.Req
 // ResizeServer calls zonhoren.phron.v1.ServerService.ResizeServer.
 func (c *serverServiceClient) ResizeServer(ctx context.Context, req *connect.Request[v1.ResizeServerRequest]) (*connect.Response[v1.ResizeServerResponse], error) {
 	return c.resizeServer.CallUnary(ctx, req)
+}
+
+// QuoteServerResize calls zonhoren.phron.v1.ServerService.QuoteServerResize.
+func (c *serverServiceClient) QuoteServerResize(ctx context.Context, req *connect.Request[v1.QuoteServerResizeRequest]) (*connect.Response[v1.QuoteServerResizeResponse], error) {
+	return c.quoteServerResize.CallUnary(ctx, req)
 }
 
 // QuoteServerSeriesChange calls zonhoren.phron.v1.ServerService.QuoteServerSeriesChange.
@@ -923,6 +950,18 @@ type ServerServiceHandler interface {
 	// otherwise, and while quarantined). Returns once accepted; the Server's
 	// `size` reads the new size from then on.
 	ResizeServer(context.Context, *connect.Request[v1.ResizeServerRequest]) (*connect.Response[v1.ResizeServerResponse], error)
+	// QuoteServerResize is the dry run of ResizeServer: for the same Server,
+	// `size` and `prefer_restart` it answers whether ResizeServer would be refused
+	// and, if not, what it would do (outcome, restarts). It writes and holds
+	// nothing, so a later ResizeServer can still be refused, for example because
+	// the room was taken in the meantime. These refusals are answers (available
+	// false with a reason or the problems), not errors: no room for the size (with
+	// the series that could take it), a size that breaks the size rules, and a
+	// change ResizeServer rejects (another tier, a smaller disk, another kind of
+	// IPv6 address). FAILED_PRECONDITION for a Server that is not RUNNING or
+	// STOPPED, as ResizeServer; UNAVAILABLE when the answer cannot be determined
+	// right now (retry later). NOT_FOUND for a Server of another Organization.
+	QuoteServerResize(context.Context, *connect.Request[v1.QuoteServerResizeRequest]) (*connect.Response[v1.QuoteServerResizeResponse], error)
 	// QuoteServerSeriesChange answers, for each other series in the Server's
 	// Location, whether a series change to it would fit now, for the Server's
 	// current size or for `size` when given. A series with no room is an answer
@@ -1153,6 +1192,12 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(serverServiceMethods.ByName("ResizeServer")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serverServiceQuoteServerResizeHandler := connect.NewUnaryHandler(
+		ServerServiceQuoteServerResizeProcedure,
+		svc.QuoteServerResize,
+		connect.WithSchema(serverServiceMethods.ByName("QuoteServerResize")),
+		connect.WithHandlerOptions(opts...),
+	)
 	serverServiceQuoteServerSeriesChangeHandler := connect.NewUnaryHandler(
 		ServerServiceQuoteServerSeriesChangeProcedure,
 		svc.QuoteServerSeriesChange,
@@ -1329,6 +1374,8 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 			serverServiceRebootServerHandler.ServeHTTP(w, r)
 		case ServerServiceResizeServerProcedure:
 			serverServiceResizeServerHandler.ServeHTTP(w, r)
+		case ServerServiceQuoteServerResizeProcedure:
+			serverServiceQuoteServerResizeHandler.ServeHTTP(w, r)
 		case ServerServiceQuoteServerSeriesChangeProcedure:
 			serverServiceQuoteServerSeriesChangeHandler.ServeHTTP(w, r)
 		case ServerServiceChangeServerSeriesProcedure:
@@ -1434,6 +1481,10 @@ func (UnimplementedServerServiceHandler) RebootServer(context.Context, *connect.
 
 func (UnimplementedServerServiceHandler) ResizeServer(context.Context, *connect.Request[v1.ResizeServerRequest]) (*connect.Response[v1.ResizeServerResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.ResizeServer is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) QuoteServerResize(context.Context, *connect.Request[v1.QuoteServerResizeRequest]) (*connect.Response[v1.QuoteServerResizeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.QuoteServerResize is not implemented"))
 }
 
 func (UnimplementedServerServiceHandler) QuoteServerSeriesChange(context.Context, *connect.Request[v1.QuoteServerSeriesChangeRequest]) (*connect.Response[v1.QuoteServerSeriesChangeResponse], error) {
