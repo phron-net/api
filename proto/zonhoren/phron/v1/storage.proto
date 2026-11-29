@@ -138,6 +138,8 @@ message StorageUsage {
 }
 
 message StoragePricing {
+  // The storage rate per GB-month. Kept for clients that read it; show
+  // price_per_gb_hour.
   string price_per_gb_month_usd = 1;
   // The floor under a Tenant's monthly usage charge (not added on top).
   string monthly_minimum_usd = 2;
@@ -151,6 +153,10 @@ message StoragePricing {
   // historical and hold the amount in this currency. The amounts are empty
   // while the Prices in this currency are not available.
   string currency = 5;
+  // The storage rate per GB (1,000,000,000 bytes) per hour, in `currency`, to
+  // two significant figures (for example "0.000011" or "0.000010"). Show every
+  // digit it has, trailing zeros included.
+  string price_per_gb_hour = 6;
 }
 
 // When the balance reached zero, and when each consequence lands. Absent from
