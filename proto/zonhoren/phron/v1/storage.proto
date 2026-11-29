@@ -157,6 +157,10 @@ message StoragePricing {
   // two significant figures (for example "0.000011" or "0.000010"). Show every
   // digit it has, trailing zeros included.
   string price_per_gb_hour = 6;
+  // The rate for data sent from Object Storage to the internet, per TB
+  // (1,000,000,000,000 bytes), in `currency`. Data sent to a Phron Server is
+  // not charged.
+  string price_per_tb_egress_internet = 7;
 }
 
 // When the balance reached zero, and when each consequence lands. Absent from
