@@ -342,8 +342,12 @@ type StoragePricing struct {
 	// two significant figures (for example "0.000011" or "0.000010"). Show every
 	// digit it has, trailing zeros included.
 	PricePerGbHour string `protobuf:"bytes,6,opt,name=price_per_gb_hour,json=pricePerGbHour,proto3" json:"price_per_gb_hour,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The rate for data sent from Object Storage to the internet, per TB
+	// (1,000,000,000,000 bytes), in `currency`. Data sent to a Phron Server is
+	// not charged.
+	PricePerTbEgressInternet string `protobuf:"bytes,7,opt,name=price_per_tb_egress_internet,json=pricePerTbEgressInternet,proto3" json:"price_per_tb_egress_internet,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *StoragePricing) Reset() {
@@ -414,6 +418,13 @@ func (x *StoragePricing) GetCurrency() string {
 func (x *StoragePricing) GetPricePerGbHour() string {
 	if x != nil {
 		return x.PricePerGbHour
+	}
+	return ""
+}
+
+func (x *StoragePricing) GetPricePerTbEgressInternet() string {
+	if x != nil {
+		return x.PricePerTbEgressInternet
 	}
 	return ""
 }
@@ -2842,14 +2853,15 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x0eusage_is_stale\x18\t \x01(\bR\fusageIsStale\x12\x1a\n" +
 	"\bcurrency\x18\n" +
 	" \x01(\tR\bcurrencyB\r\n" +
-	"\v_sampled_at\"\xd7\x02\n" +
+	"\v_sampled_at\"\x97\x03\n" +
 	"\x0eStoragePricing\x122\n" +
 	"\x16price_per_gb_month_usd\x18\x01 \x01(\tR\x12pricePerGbMonthUsd\x12.\n" +
 	"\x13monthly_minimum_usd\x18\x02 \x01(\tR\x11monthlyMinimumUsd\x12M\n" +
 	"$price_per_million_write_requests_usd\x18\x03 \x01(\tR\x1fpricePerMillionWriteRequestsUsd\x12K\n" +
 	"#price_per_million_read_requests_usd\x18\x04 \x01(\tR\x1epricePerMillionReadRequestsUsd\x12\x1a\n" +
 	"\bcurrency\x18\x05 \x01(\tR\bcurrency\x12)\n" +
-	"\x11price_per_gb_hour\x18\x06 \x01(\tR\x0epricePerGbHour\"\xbb\x02\n" +
+	"\x11price_per_gb_hour\x18\x06 \x01(\tR\x0epricePerGbHour\x12>\n" +
+	"\x1cprice_per_tb_egress_internet\x18\a \x01(\tR\x18pricePerTbEgressInternet\"\xbb\x02\n" +
 	"\x12StorageDelinquency\x12H\n" +
 	"\x12balance_zero_since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x10balanceZeroSince\x12F\n" +
 	"\x11writes_blocked_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fwritesBlockedAt\x127\n" +
