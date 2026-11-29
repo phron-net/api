@@ -1466,8 +1466,9 @@ func (x *DeleteStorageBucketResponse) GetName() string {
 // A folder of a bucket that a Storage Access Key is limited to. Such a key
 // reads and writes (or, with the read-only preset, reads) only the objects
 // whose names start with the folder, and lists the bucket only with a prefix
-// inside the folder. It cannot check that the bucket exists (the S3
-// HeadBucket call answers 403) and cannot manage buckets.
+// inside the folder. The usual check that the bucket exists (an S3 HeadBucket,
+// which carries no prefix) is refused with 403, and the key cannot manage
+// buckets.
 type StorageKeyFolder struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// One of the Workspace's buckets, by its full name.
