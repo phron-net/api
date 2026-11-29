@@ -121,6 +121,18 @@ service ServerService {
   // otherwise, and while quarantined). Returns once accepted; the Server's
   // `size` reads the new size from then on.
   rpc ResizeServer(ResizeServerRequest) returns (ResizeServerResponse);
+  // QuoteServerResize is the dry run of ResizeServer: for the same Server,
+  // `size` and `prefer_restart` it answers whether ResizeServer would be refused
+  // and, if not, what it would do (outcome, restarts). It writes and holds
+  // nothing, so a later ResizeServer can still be refused, for example because
+  // the room was taken in the meantime. These refusals are answers (available
+  // false with a reason or the problems), not errors: no room for the size (with
+  // the series that could take it), a size that breaks the size rules, and a
+  // change ResizeServer rejects (another tier, a smaller disk, another kind of
+  // IPv6 address). FAILED_PRECONDITION for a Server that is not RUNNING or
+  // STOPPED, as ResizeServer; UNAVAILABLE when the answer cannot be determined
+  // right now (retry later). NOT_FOUND for a Server of another Organization.
+  rpc QuoteServerResize(QuoteServerResizeRequest) returns (QuoteServerResizeResponse);
   // QuoteServerSeriesChange answers, for each other series in the Server's
   // Location, whether a series change to it would fit now, for the Server's
   // current size or for `size` when given. A series with no room is an answer
@@ -505,6 +517,56 @@ message ResizeServerRequest {
 
 message ResizeServerResponse {
   Server server = 1;
+}
+
+message QuoteServerResizeRequest {
+  string server_id = 1;
+  // The size the Server would have after the resize.
+  ServerSize size = 2;
+  // As ResizeServerRequest.prefer_restart: restart onto the new size instead of
+  // moving live.
+  bool prefer_restart = 3;
+}
+
+// What a resize would do to a Server.
+enum ServerResizeOutcome {
+  SERVER_RESIZE_OUTCOME_UNSPECIFIED = 0;
+  // The size is the Server's own: nothing happens and nothing is billed.
+  SERVER_RESIZE_OUTCOME_NONE = 1;
+  // Only the disk grows: online, no restart, the Server stays where it is.
+  SERVER_RESIZE_OUTCOME_DISK_ONLY = 2;
+  // The Server keeps its host. A running Server restarts there (restarts is
+  // true); a stopped one starts with the new size.
+  SERVER_RESIZE_OUTCOME_STAY = 3;
+  // A running Server moves to another host while it keeps running and keeps its
+  // address; the guest can pause during the hand-over.
+  SERVER_RESIZE_OUTCOME_LIVE_MOVE = 4;
+  // The Server moves to another host with a restart, because its own host
+  // cannot hold the size and a live move does not apply (restarts is true for a
+  // running Server; a stopped one starts there).
+  SERVER_RESIZE_OUTCOME_COLD_MOVE = 5;
+}
+
+message QuoteServerResizeResponse {
+  // Whether ResizeServer would accept the change now.
+  bool available = 1;
+  // When available is false: the reason, in a sentence for the customer that
+  // never names a host. For want of room it is the sentence ResizeServer would
+  // refuse with.
+  string unavailable_reason = 2;
+  // When available: what the resize would do. UNSPECIFIED when not available.
+  ServerResizeOutcome outcome = 3;
+  // Whether the guest restarts: a running Server planned with a restart. False
+  // for a live move, a disk-only change, a stopped Server and a no-op.
+  bool restarts = 4;
+  // The size rules the size breaks, as QuoteServerResponse.problems; then
+  // available is false.
+  repeated ServerSizeProblem problems = 5;
+  // When available is false for want of room: the codes of the other series in
+  // the Server's Location that could take the size and the Server's tier (empty
+  // when none can), as the SERVER_SERIES_NO_ROOM refusal of ResizeServer
+  // carries them.
+  repeated string series_codes = 6;
 }
 
 message QuoteServerSeriesChangeRequest {
