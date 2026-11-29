@@ -164,6 +164,61 @@ func (StoragePermissionPreset) EnumDescriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_storage_common_proto_rawDescGZIP(), []int{1}
 }
 
+// Who owns a Storage Access Key. The member or API client that created it is
+// recorded separately (StorageKeyItem.created_by).
+type StorageKeyOwnerKind int32
+
+const (
+	StorageKeyOwnerKind_STORAGE_KEY_OWNER_KIND_UNSPECIFIED StorageKeyOwnerKind = 0
+	// The Workspace owns the key, for software no one person answers for. It
+	// keeps working when its creator leaves.
+	StorageKeyOwnerKind_STORAGE_KEY_OWNER_KIND_WORKSPACE StorageKeyOwnerKind = 1
+	// One member owns the key, for their own tools. It is suspended when that
+	// member is removed from the Organization.
+	StorageKeyOwnerKind_STORAGE_KEY_OWNER_KIND_PERSONAL StorageKeyOwnerKind = 2
+)
+
+// Enum value maps for StorageKeyOwnerKind.
+var (
+	StorageKeyOwnerKind_name = map[int32]string{
+		0: "STORAGE_KEY_OWNER_KIND_UNSPECIFIED",
+		1: "STORAGE_KEY_OWNER_KIND_WORKSPACE",
+		2: "STORAGE_KEY_OWNER_KIND_PERSONAL",
+	}
+	StorageKeyOwnerKind_value = map[string]int32{
+		"STORAGE_KEY_OWNER_KIND_UNSPECIFIED": 0,
+		"STORAGE_KEY_OWNER_KIND_WORKSPACE":   1,
+		"STORAGE_KEY_OWNER_KIND_PERSONAL":    2,
+	}
+)
+
+func (x StorageKeyOwnerKind) Enum() *StorageKeyOwnerKind {
+	p := new(StorageKeyOwnerKind)
+	*p = x
+	return p
+}
+
+func (x StorageKeyOwnerKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (StorageKeyOwnerKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_zonhoren_phron_v1_storage_common_proto_enumTypes[2].Descriptor()
+}
+
+func (StorageKeyOwnerKind) Type() protoreflect.EnumType {
+	return &file_zonhoren_phron_v1_storage_common_proto_enumTypes[2]
+}
+
+func (x StorageKeyOwnerKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use StorageKeyOwnerKind.Descriptor instead.
+func (StorageKeyOwnerKind) EnumDescriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_common_proto_rawDescGZIP(), []int{2}
+}
+
 type StorageKeyStatus int32
 
 const (
@@ -202,11 +257,11 @@ func (x StorageKeyStatus) String() string {
 }
 
 func (StorageKeyStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_zonhoren_phron_v1_storage_common_proto_enumTypes[2].Descriptor()
+	return file_zonhoren_phron_v1_storage_common_proto_enumTypes[3].Descriptor()
 }
 
 func (StorageKeyStatus) Type() protoreflect.EnumType {
-	return &file_zonhoren_phron_v1_storage_common_proto_enumTypes[2]
+	return &file_zonhoren_phron_v1_storage_common_proto_enumTypes[3]
 }
 
 func (x StorageKeyStatus) Number() protoreflect.EnumNumber {
@@ -215,7 +270,7 @@ func (x StorageKeyStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use StorageKeyStatus.Descriptor instead.
 func (StorageKeyStatus) EnumDescriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_storage_common_proto_rawDescGZIP(), []int{2}
+	return file_zonhoren_phron_v1_storage_common_proto_rawDescGZIP(), []int{3}
 }
 
 // Where a bucket's size limit change stands. A limit reaches the Tenant's
@@ -264,11 +319,11 @@ func (x StorageLimitPhase) String() string {
 }
 
 func (StorageLimitPhase) Descriptor() protoreflect.EnumDescriptor {
-	return file_zonhoren_phron_v1_storage_common_proto_enumTypes[3].Descriptor()
+	return file_zonhoren_phron_v1_storage_common_proto_enumTypes[4].Descriptor()
 }
 
 func (StorageLimitPhase) Type() protoreflect.EnumType {
-	return &file_zonhoren_phron_v1_storage_common_proto_enumTypes[3]
+	return &file_zonhoren_phron_v1_storage_common_proto_enumTypes[4]
 }
 
 func (x StorageLimitPhase) Number() protoreflect.EnumNumber {
@@ -277,7 +332,7 @@ func (x StorageLimitPhase) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use StorageLimitPhase.Descriptor instead.
 func (StorageLimitPhase) EnumDescriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_storage_common_proto_rawDescGZIP(), []int{3}
+	return file_zonhoren_phron_v1_storage_common_proto_rawDescGZIP(), []int{4}
 }
 
 // Whether a Workspace may be served, as the platform reads it when deciding
@@ -326,11 +381,11 @@ func (x WorkspaceSpendState) String() string {
 }
 
 func (WorkspaceSpendState) Descriptor() protoreflect.EnumDescriptor {
-	return file_zonhoren_phron_v1_storage_common_proto_enumTypes[4].Descriptor()
+	return file_zonhoren_phron_v1_storage_common_proto_enumTypes[5].Descriptor()
 }
 
 func (WorkspaceSpendState) Type() protoreflect.EnumType {
-	return &file_zonhoren_phron_v1_storage_common_proto_enumTypes[4]
+	return &file_zonhoren_phron_v1_storage_common_proto_enumTypes[5]
 }
 
 func (x WorkspaceSpendState) Number() protoreflect.EnumNumber {
@@ -339,7 +394,7 @@ func (x WorkspaceSpendState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use WorkspaceSpendState.Descriptor instead.
 func (WorkspaceSpendState) EnumDescriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_storage_common_proto_rawDescGZIP(), []int{4}
+	return file_zonhoren_phron_v1_storage_common_proto_rawDescGZIP(), []int{5}
 }
 
 // How far a bucket's most recent limit change has got.
@@ -430,7 +485,11 @@ const file_zonhoren_phron_v1_storage_common_proto_rawDesc = "" +
 	"%STORAGE_PERMISSION_PRESET_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eSTORAGE_PERMISSION_PRESET_FULL\x10\x01\x120\n" +
 	",STORAGE_PERMISSION_PRESET_READ_WRITE_OBJECTS\x10\x02\x12/\n" +
-	"+STORAGE_PERMISSION_PRESET_READ_ONLY_OBJECTS\x10\x03*\x97\x01\n" +
+	"+STORAGE_PERMISSION_PRESET_READ_ONLY_OBJECTS\x10\x03*\x88\x01\n" +
+	"\x13StorageKeyOwnerKind\x12&\n" +
+	"\"STORAGE_KEY_OWNER_KIND_UNSPECIFIED\x10\x00\x12$\n" +
+	" STORAGE_KEY_OWNER_KIND_WORKSPACE\x10\x01\x12#\n" +
+	"\x1fSTORAGE_KEY_OWNER_KIND_PERSONAL\x10\x02*\x97\x01\n" +
 	"\x10StorageKeyStatus\x12\"\n" +
 	"\x1eSTORAGE_KEY_STATUS_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19STORAGE_KEY_STATUS_ACTIVE\x10\x01\x12 \n" +
@@ -461,18 +520,19 @@ func file_zonhoren_phron_v1_storage_common_proto_rawDescGZIP() []byte {
 	return file_zonhoren_phron_v1_storage_common_proto_rawDescData
 }
 
-var file_zonhoren_phron_v1_storage_common_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_zonhoren_phron_v1_storage_common_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
 var file_zonhoren_phron_v1_storage_common_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_zonhoren_phron_v1_storage_common_proto_goTypes = []any{
 	(StorageTenantState)(0),      // 0: zonhoren.phron.v1.StorageTenantState
 	(StoragePermissionPreset)(0), // 1: zonhoren.phron.v1.StoragePermissionPreset
-	(StorageKeyStatus)(0),        // 2: zonhoren.phron.v1.StorageKeyStatus
-	(StorageLimitPhase)(0),       // 3: zonhoren.phron.v1.StorageLimitPhase
-	(WorkspaceSpendState)(0),     // 4: zonhoren.phron.v1.WorkspaceSpendState
-	(*StorageLimitState)(nil),    // 5: zonhoren.phron.v1.StorageLimitState
+	(StorageKeyOwnerKind)(0),     // 2: zonhoren.phron.v1.StorageKeyOwnerKind
+	(StorageKeyStatus)(0),        // 3: zonhoren.phron.v1.StorageKeyStatus
+	(StorageLimitPhase)(0),       // 4: zonhoren.phron.v1.StorageLimitPhase
+	(WorkspaceSpendState)(0),     // 5: zonhoren.phron.v1.WorkspaceSpendState
+	(*StorageLimitState)(nil),    // 6: zonhoren.phron.v1.StorageLimitState
 }
 var file_zonhoren_phron_v1_storage_common_proto_depIdxs = []int32{
-	3, // 0: zonhoren.phron.v1.StorageLimitState.phase:type_name -> zonhoren.phron.v1.StorageLimitPhase
+	4, // 0: zonhoren.phron.v1.StorageLimitState.phase:type_name -> zonhoren.phron.v1.StorageLimitPhase
 	1, // [1:1] is the sub-list for method output_type
 	1, // [1:1] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
@@ -490,7 +550,7 @@ func file_zonhoren_phron_v1_storage_common_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_zonhoren_phron_v1_storage_common_proto_rawDesc), len(file_zonhoren_phron_v1_storage_common_proto_rawDesc)),
-			NumEnums:      5,
+			NumEnums:      6,
 			NumMessages:   1,
 			NumExtensions: 0,
 			NumServices:   0,

@@ -66,6 +66,9 @@ const (
 	// StorageServiceSuspendStorageKeysByMemberProcedure is the fully-qualified name of the
 	// StorageService's SuspendStorageKeysByMember RPC.
 	StorageServiceSuspendStorageKeysByMemberProcedure = "/zonhoren.phron.v1.StorageService/SuspendStorageKeysByMember"
+	// StorageServiceDismissStorageKeyCreatorNoticeProcedure is the fully-qualified name of the
+	// StorageService's DismissStorageKeyCreatorNotice RPC.
+	StorageServiceDismissStorageKeyCreatorNoticeProcedure = "/zonhoren.phron.v1.StorageService/DismissStorageKeyCreatorNotice"
 	// StorageServiceSetStorageBucketLimitProcedure is the fully-qualified name of the StorageService's
 	// SetStorageBucketLimit RPC.
 	StorageServiceSetStorageBucketLimitProcedure = "/zonhoren.phron.v1.StorageService/SetStorageBucketLimit"
@@ -116,17 +119,23 @@ type StorageServiceClient interface {
 	// creators were recorded).
 	SuspendStorageKey(context.Context, *connect.Request[v1.SuspendStorageKeyRequest]) (*connect.Response[v1.SuspendStorageKeyResponse], error)
 	// ResumeStorageKey re-enables a suspended key. Idempotent; an expired key
-	// cannot be resumed (FAILED_PRECONDITION).
+	// cannot be resumed (FAILED_PRECONDITION). Never changes the key's
+	// created_by. A Personal Key whose owner has left (creator_left_at) comes
+	// back as a Workspace Key when anyone but that owner resumes it.
 	ResumeStorageKey(context.Context, *connect.Request[v1.ResumeStorageKeyRequest]) (*connect.Response[v1.ResumeStorageKeyResponse], error)
 	// DeleteStorageKey removes a key for good. Idempotent. Who may delete which
 	// key is the rule of SuspendStorageKey.
 	DeleteStorageKey(context.Context, *connect.Request[v1.DeleteStorageKeyRequest]) (*connect.Response[v1.DeleteStorageKeyResponse], error)
-	// SuspendStorageKeysByMember suspends every key of the Workspace's storage
-	// that the named member created, in every Location: the offboarding step when a
-	// person leaves. Admin only. Idempotent; a member who created no key suspends
-	// none. Keys made before creators were recorded have no creator and are never
-	// matched.
+	// SuspendStorageKeysByMember suspends every Personal Key of the Workspace's
+	// storage that the named member owns, in every Location: the offboarding step
+	// when a person leaves. Workspace Keys are never matched. Admin only.
+	// Idempotent; a member who owns no key suspends none.
 	SuspendStorageKeysByMember(context.Context, *connect.Request[v1.SuspendStorageKeysByMemberRequest]) (*connect.Response[v1.SuspendStorageKeysByMemberResponse], error)
+	// DismissStorageKeyCreatorNotice marks as handled the notice that a
+	// Workspace Key was created by a member who has since left (creator_left_at).
+	// Admin only. Idempotent, and nothing about the key itself changes.
+	// FAILED_PRECONDITION for a Personal Key.
+	DismissStorageKeyCreatorNotice(context.Context, *connect.Request[v1.DismissStorageKeyCreatorNoticeRequest]) (*connect.Response[v1.DismissStorageKeyCreatorNoticeResponse], error)
 	// SetStorageBucketLimit sets a bucket's optional size limit, a spend guard,
 	// on an existing bucket (NOT_FOUND otherwise). Takes effect without a
 	// restart, but not at once on every server: the response carries a
@@ -217,6 +226,12 @@ func NewStorageServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(storageServiceMethods.ByName("SuspendStorageKeysByMember")),
 			connect.WithClientOptions(opts...),
 		),
+		dismissStorageKeyCreatorNotice: connect.NewClient[v1.DismissStorageKeyCreatorNoticeRequest, v1.DismissStorageKeyCreatorNoticeResponse](
+			httpClient,
+			baseURL+StorageServiceDismissStorageKeyCreatorNoticeProcedure,
+			connect.WithSchema(storageServiceMethods.ByName("DismissStorageKeyCreatorNotice")),
+			connect.WithClientOptions(opts...),
+		),
 		setStorageBucketLimit: connect.NewClient[v1.SetStorageBucketLimitRequest, v1.SetStorageBucketLimitResponse](
 			httpClient,
 			baseURL+StorageServiceSetStorageBucketLimitProcedure,
@@ -240,20 +255,21 @@ func NewStorageServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 
 // storageServiceClient implements StorageServiceClient.
 type storageServiceClient struct {
-	getStorageOverview         *connect.Client[v1.GetStorageOverviewRequest, v1.GetStorageOverviewResponse]
-	getStorageAvailability     *connect.Client[v1.GetStorageAvailabilityRequest, v1.GetStorageAvailabilityResponse]
-	listStorageBuckets         *connect.Client[v1.ListStorageBucketsRequest, v1.ListStorageBucketsResponse]
-	createStorageBucket        *connect.Client[v1.CreateStorageBucketRequest, v1.CreateStorageBucketResponse]
-	deleteStorageBucket        *connect.Client[v1.DeleteStorageBucketRequest, v1.DeleteStorageBucketResponse]
-	createStorageKey           *connect.Client[v1.CreateStorageKeyRequest, v1.CreateStorageKeyResponse]
-	listStorageKeys            *connect.Client[v1.ListStorageKeysRequest, v1.ListStorageKeysResponse]
-	suspendStorageKey          *connect.Client[v1.SuspendStorageKeyRequest, v1.SuspendStorageKeyResponse]
-	resumeStorageKey           *connect.Client[v1.ResumeStorageKeyRequest, v1.ResumeStorageKeyResponse]
-	deleteStorageKey           *connect.Client[v1.DeleteStorageKeyRequest, v1.DeleteStorageKeyResponse]
-	suspendStorageKeysByMember *connect.Client[v1.SuspendStorageKeysByMemberRequest, v1.SuspendStorageKeysByMemberResponse]
-	setStorageBucketLimit      *connect.Client[v1.SetStorageBucketLimitRequest, v1.SetStorageBucketLimitResponse]
-	clearStorageBucketLimit    *connect.Client[v1.ClearStorageBucketLimitRequest, v1.ClearStorageBucketLimitResponse]
-	deleteStorage              *connect.Client[v1.DeleteStorageRequest, v1.DeleteStorageResponse]
+	getStorageOverview             *connect.Client[v1.GetStorageOverviewRequest, v1.GetStorageOverviewResponse]
+	getStorageAvailability         *connect.Client[v1.GetStorageAvailabilityRequest, v1.GetStorageAvailabilityResponse]
+	listStorageBuckets             *connect.Client[v1.ListStorageBucketsRequest, v1.ListStorageBucketsResponse]
+	createStorageBucket            *connect.Client[v1.CreateStorageBucketRequest, v1.CreateStorageBucketResponse]
+	deleteStorageBucket            *connect.Client[v1.DeleteStorageBucketRequest, v1.DeleteStorageBucketResponse]
+	createStorageKey               *connect.Client[v1.CreateStorageKeyRequest, v1.CreateStorageKeyResponse]
+	listStorageKeys                *connect.Client[v1.ListStorageKeysRequest, v1.ListStorageKeysResponse]
+	suspendStorageKey              *connect.Client[v1.SuspendStorageKeyRequest, v1.SuspendStorageKeyResponse]
+	resumeStorageKey               *connect.Client[v1.ResumeStorageKeyRequest, v1.ResumeStorageKeyResponse]
+	deleteStorageKey               *connect.Client[v1.DeleteStorageKeyRequest, v1.DeleteStorageKeyResponse]
+	suspendStorageKeysByMember     *connect.Client[v1.SuspendStorageKeysByMemberRequest, v1.SuspendStorageKeysByMemberResponse]
+	dismissStorageKeyCreatorNotice *connect.Client[v1.DismissStorageKeyCreatorNoticeRequest, v1.DismissStorageKeyCreatorNoticeResponse]
+	setStorageBucketLimit          *connect.Client[v1.SetStorageBucketLimitRequest, v1.SetStorageBucketLimitResponse]
+	clearStorageBucketLimit        *connect.Client[v1.ClearStorageBucketLimitRequest, v1.ClearStorageBucketLimitResponse]
+	deleteStorage                  *connect.Client[v1.DeleteStorageRequest, v1.DeleteStorageResponse]
 }
 
 // GetStorageOverview calls zonhoren.phron.v1.StorageService.GetStorageOverview.
@@ -311,6 +327,12 @@ func (c *storageServiceClient) SuspendStorageKeysByMember(ctx context.Context, r
 	return c.suspendStorageKeysByMember.CallUnary(ctx, req)
 }
 
+// DismissStorageKeyCreatorNotice calls
+// zonhoren.phron.v1.StorageService.DismissStorageKeyCreatorNotice.
+func (c *storageServiceClient) DismissStorageKeyCreatorNotice(ctx context.Context, req *connect.Request[v1.DismissStorageKeyCreatorNoticeRequest]) (*connect.Response[v1.DismissStorageKeyCreatorNoticeResponse], error) {
+	return c.dismissStorageKeyCreatorNotice.CallUnary(ctx, req)
+}
+
 // SetStorageBucketLimit calls zonhoren.phron.v1.StorageService.SetStorageBucketLimit.
 func (c *storageServiceClient) SetStorageBucketLimit(ctx context.Context, req *connect.Request[v1.SetStorageBucketLimitRequest]) (*connect.Response[v1.SetStorageBucketLimitResponse], error) {
 	return c.setStorageBucketLimit.CallUnary(ctx, req)
@@ -365,17 +387,23 @@ type StorageServiceHandler interface {
 	// creators were recorded).
 	SuspendStorageKey(context.Context, *connect.Request[v1.SuspendStorageKeyRequest]) (*connect.Response[v1.SuspendStorageKeyResponse], error)
 	// ResumeStorageKey re-enables a suspended key. Idempotent; an expired key
-	// cannot be resumed (FAILED_PRECONDITION).
+	// cannot be resumed (FAILED_PRECONDITION). Never changes the key's
+	// created_by. A Personal Key whose owner has left (creator_left_at) comes
+	// back as a Workspace Key when anyone but that owner resumes it.
 	ResumeStorageKey(context.Context, *connect.Request[v1.ResumeStorageKeyRequest]) (*connect.Response[v1.ResumeStorageKeyResponse], error)
 	// DeleteStorageKey removes a key for good. Idempotent. Who may delete which
 	// key is the rule of SuspendStorageKey.
 	DeleteStorageKey(context.Context, *connect.Request[v1.DeleteStorageKeyRequest]) (*connect.Response[v1.DeleteStorageKeyResponse], error)
-	// SuspendStorageKeysByMember suspends every key of the Workspace's storage
-	// that the named member created, in every Location: the offboarding step when a
-	// person leaves. Admin only. Idempotent; a member who created no key suspends
-	// none. Keys made before creators were recorded have no creator and are never
-	// matched.
+	// SuspendStorageKeysByMember suspends every Personal Key of the Workspace's
+	// storage that the named member owns, in every Location: the offboarding step
+	// when a person leaves. Workspace Keys are never matched. Admin only.
+	// Idempotent; a member who owns no key suspends none.
 	SuspendStorageKeysByMember(context.Context, *connect.Request[v1.SuspendStorageKeysByMemberRequest]) (*connect.Response[v1.SuspendStorageKeysByMemberResponse], error)
+	// DismissStorageKeyCreatorNotice marks as handled the notice that a
+	// Workspace Key was created by a member who has since left (creator_left_at).
+	// Admin only. Idempotent, and nothing about the key itself changes.
+	// FAILED_PRECONDITION for a Personal Key.
+	DismissStorageKeyCreatorNotice(context.Context, *connect.Request[v1.DismissStorageKeyCreatorNoticeRequest]) (*connect.Response[v1.DismissStorageKeyCreatorNoticeResponse], error)
 	// SetStorageBucketLimit sets a bucket's optional size limit, a spend guard,
 	// on an existing bucket (NOT_FOUND otherwise). Takes effect without a
 	// restart, but not at once on every server: the response carries a
@@ -462,6 +490,12 @@ func NewStorageServiceHandler(svc StorageServiceHandler, opts ...connect.Handler
 		connect.WithSchema(storageServiceMethods.ByName("SuspendStorageKeysByMember")),
 		connect.WithHandlerOptions(opts...),
 	)
+	storageServiceDismissStorageKeyCreatorNoticeHandler := connect.NewUnaryHandler(
+		StorageServiceDismissStorageKeyCreatorNoticeProcedure,
+		svc.DismissStorageKeyCreatorNotice,
+		connect.WithSchema(storageServiceMethods.ByName("DismissStorageKeyCreatorNotice")),
+		connect.WithHandlerOptions(opts...),
+	)
 	storageServiceSetStorageBucketLimitHandler := connect.NewUnaryHandler(
 		StorageServiceSetStorageBucketLimitProcedure,
 		svc.SetStorageBucketLimit,
@@ -504,6 +538,8 @@ func NewStorageServiceHandler(svc StorageServiceHandler, opts ...connect.Handler
 			storageServiceDeleteStorageKeyHandler.ServeHTTP(w, r)
 		case StorageServiceSuspendStorageKeysByMemberProcedure:
 			storageServiceSuspendStorageKeysByMemberHandler.ServeHTTP(w, r)
+		case StorageServiceDismissStorageKeyCreatorNoticeProcedure:
+			storageServiceDismissStorageKeyCreatorNoticeHandler.ServeHTTP(w, r)
 		case StorageServiceSetStorageBucketLimitProcedure:
 			storageServiceSetStorageBucketLimitHandler.ServeHTTP(w, r)
 		case StorageServiceClearStorageBucketLimitProcedure:
@@ -561,6 +597,10 @@ func (UnimplementedStorageServiceHandler) DeleteStorageKey(context.Context, *con
 
 func (UnimplementedStorageServiceHandler) SuspendStorageKeysByMember(context.Context, *connect.Request[v1.SuspendStorageKeysByMemberRequest]) (*connect.Response[v1.SuspendStorageKeysByMemberResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.StorageService.SuspendStorageKeysByMember is not implemented"))
+}
+
+func (UnimplementedStorageServiceHandler) DismissStorageKeyCreatorNotice(context.Context, *connect.Request[v1.DismissStorageKeyCreatorNoticeRequest]) (*connect.Response[v1.DismissStorageKeyCreatorNoticeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.StorageService.DismissStorageKeyCreatorNotice is not implemented"))
 }
 
 func (UnimplementedStorageServiceHandler) SetStorageBucketLimit(context.Context, *connect.Request[v1.SetStorageBucketLimitRequest]) (*connect.Response[v1.SetStorageBucketLimitResponse], error) {
