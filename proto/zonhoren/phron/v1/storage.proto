@@ -376,7 +376,8 @@ message StorageKeyItem {
   // The S3 access key id; public, like the id of any S3 key.
   string access_key_id = 3;
   StoragePermissionPreset preset = 4;
-  // Empty means every bucket.
+  // The buckets the key is limited to. Empty with `folders` empty means every
+  // bucket; always empty for a key limited to folders.
   repeated string bucket_names = 5;
   optional google.protobuf.Timestamp expires_at = 6;
   StorageKeyStatus status = 7;
@@ -393,12 +394,15 @@ message StorageKeyItem {
   // person saw, and is absent once the notice is dismissed. On a Personal Key it
   // says the owner has left: resuming it makes it a Workspace Key.
   optional google.protobuf.Timestamp creator_left_at = 12;
+  // The folders the key is limited to. Empty for a key with no folder limit.
+  repeated StorageKeyFolder folders = 13;
 }
 
 message CreateStorageKeyRequest {
   string name = 1;
   StoragePermissionPreset preset = 2;
-  // Restrict the key to these buckets; empty means every bucket.
+  // Restrict the key to these buckets; empty, with `folders` empty, means every
+  // bucket.
   repeated string bucket_names = 3;
   optional google.protobuf.Timestamp expires_at = 4;
   // The Workspace (its id) this call is about: the Workspace's own
@@ -414,6 +418,11 @@ message CreateStorageKeyRequest {
   // calling this API with an API client can create Workspace Keys only
   // (FAILED_PRECONDITION otherwise).
   StorageKeyOwnerKind owner_kind = 7;
+  // Restrict the key to these folders instead of whole buckets. Not together
+  // with bucket_names, and not with the full preset (INVALID_ARGUMENT). At most
+  // 20; fewer may be accepted when their names are long (INVALID_ARGUMENT, with
+  // the reason).
+  repeated StorageKeyFolder folders = 8;
 }
 
 message CreateStorageKeyResponse {
