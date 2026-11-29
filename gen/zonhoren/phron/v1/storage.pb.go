@@ -322,8 +322,10 @@ func (x *StorageUsage) GetCurrency() string {
 }
 
 type StoragePricing struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	PricePerGbMonthUsd string                 `protobuf:"bytes,1,opt,name=price_per_gb_month_usd,json=pricePerGbMonthUsd,proto3" json:"price_per_gb_month_usd,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The storage rate per GB-month. Kept for clients that read it; show
+	// price_per_gb_hour.
+	PricePerGbMonthUsd string `protobuf:"bytes,1,opt,name=price_per_gb_month_usd,json=pricePerGbMonthUsd,proto3" json:"price_per_gb_month_usd,omitempty"`
 	// The floor under a Tenant's monthly usage charge (not added on top).
 	MonthlyMinimumUsd string `protobuf:"bytes,2,opt,name=monthly_minimum_usd,json=monthlyMinimumUsd,proto3" json:"monthly_minimum_usd,omitempty"`
 	// Per million requests served: writes are PUT, COPY, POST and LIST requests;
@@ -335,9 +337,13 @@ type StoragePricing struct {
 	// pays for the Organization (USD while no Wallet pays). The `_usd` names are
 	// historical and hold the amount in this currency. The amounts are empty
 	// while the Prices in this currency are not available.
-	Currency      string `protobuf:"bytes,5,opt,name=currency,proto3" json:"currency,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Currency string `protobuf:"bytes,5,opt,name=currency,proto3" json:"currency,omitempty"`
+	// The storage rate per GB (1,000,000,000 bytes) per hour, in `currency`, to
+	// two significant figures (for example "0.000011" or "0.000010"). Show every
+	// digit it has, trailing zeros included.
+	PricePerGbHour string `protobuf:"bytes,6,opt,name=price_per_gb_hour,json=pricePerGbHour,proto3" json:"price_per_gb_hour,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *StoragePricing) Reset() {
@@ -401,6 +407,13 @@ func (x *StoragePricing) GetPricePerMillionReadRequestsUsd() string {
 func (x *StoragePricing) GetCurrency() string {
 	if x != nil {
 		return x.Currency
+	}
+	return ""
+}
+
+func (x *StoragePricing) GetPricePerGbHour() string {
+	if x != nil {
+		return x.PricePerGbHour
 	}
 	return ""
 }
@@ -2829,13 +2842,14 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x0eusage_is_stale\x18\t \x01(\bR\fusageIsStale\x12\x1a\n" +
 	"\bcurrency\x18\n" +
 	" \x01(\tR\bcurrencyB\r\n" +
-	"\v_sampled_at\"\xac\x02\n" +
+	"\v_sampled_at\"\xd7\x02\n" +
 	"\x0eStoragePricing\x122\n" +
 	"\x16price_per_gb_month_usd\x18\x01 \x01(\tR\x12pricePerGbMonthUsd\x12.\n" +
 	"\x13monthly_minimum_usd\x18\x02 \x01(\tR\x11monthlyMinimumUsd\x12M\n" +
 	"$price_per_million_write_requests_usd\x18\x03 \x01(\tR\x1fpricePerMillionWriteRequestsUsd\x12K\n" +
 	"#price_per_million_read_requests_usd\x18\x04 \x01(\tR\x1epricePerMillionReadRequestsUsd\x12\x1a\n" +
-	"\bcurrency\x18\x05 \x01(\tR\bcurrency\"\xbb\x02\n" +
+	"\bcurrency\x18\x05 \x01(\tR\bcurrency\x12)\n" +
+	"\x11price_per_gb_hour\x18\x06 \x01(\tR\x0epricePerGbHour\"\xbb\x02\n" +
 	"\x12StorageDelinquency\x12H\n" +
 	"\x12balance_zero_since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x10balanceZeroSince\x12F\n" +
 	"\x11writes_blocked_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fwritesBlockedAt\x127\n" +
