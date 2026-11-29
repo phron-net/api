@@ -369,7 +369,6 @@ message DeleteStorageBucketResponse {
   string name = 1;
 }
 
-// A Storage Access Key as listed. Never carries the secret.
 // A folder of a bucket that a Storage Access Key is limited to. Such a key
 // reads and writes (or, with the read-only preset, reads) only the objects
 // whose names start with the folder, and lists the bucket only with a prefix
@@ -385,6 +384,7 @@ message StorageKeyFolder {
   string prefix = 2;
 }
 
+// A Storage Access Key as listed. Never carries the secret.
 message StorageKeyItem {
   string id = 1;
   string name = 2;
