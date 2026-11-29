@@ -121,7 +121,10 @@ type StorageServiceClient interface {
 	// ResumeStorageKey re-enables a suspended key. Idempotent; an expired key
 	// cannot be resumed (FAILED_PRECONDITION). Never changes the key's
 	// created_by. A Personal Key whose owner has left (creator_left_at) comes
-	// back as a Workspace Key when anyone but that owner resumes it.
+	// back as a Workspace Key when anyone but that owner resumes it; that
+	// owner's own resume is PERMISSION_DENIED. A Personal Key whose owner may no
+	// longer create keys on the Workspace, or is deactivated, is suspended again
+	// within minutes.
 	ResumeStorageKey(context.Context, *connect.Request[v1.ResumeStorageKeyRequest]) (*connect.Response[v1.ResumeStorageKeyResponse], error)
 	// DeleteStorageKey removes a key for good. Idempotent. Who may delete which
 	// key is the rule of SuspendStorageKey.
@@ -389,7 +392,10 @@ type StorageServiceHandler interface {
 	// ResumeStorageKey re-enables a suspended key. Idempotent; an expired key
 	// cannot be resumed (FAILED_PRECONDITION). Never changes the key's
 	// created_by. A Personal Key whose owner has left (creator_left_at) comes
-	// back as a Workspace Key when anyone but that owner resumes it.
+	// back as a Workspace Key when anyone but that owner resumes it; that
+	// owner's own resume is PERMISSION_DENIED. A Personal Key whose owner may no
+	// longer create keys on the Workspace, or is deactivated, is suspended again
+	// within minutes.
 	ResumeStorageKey(context.Context, *connect.Request[v1.ResumeStorageKeyRequest]) (*connect.Response[v1.ResumeStorageKeyResponse], error)
 	// DeleteStorageKey removes a key for good. Idempotent. Who may delete which
 	// key is the rule of SuspendStorageKey.
