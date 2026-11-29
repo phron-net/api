@@ -32,21 +32,20 @@ const (
 	// Being prepared; the first bucket is created once it is ready.
 	StorageTenantState_STORAGE_TENANT_STATE_PROVISIONING StorageTenantState = 2
 	StorageTenantState_STORAGE_TENANT_STATE_ACTIVE       StorageTenantState = 3
-	// Balance at zero for 7 days: writes denied, reads continue.
+	// Balance at zero for 3 days: writes denied, reads continue.
 	StorageTenantState_STORAGE_TENANT_STATE_WRITES_BLOCKED StorageTenantState = 4
-	// Balance at zero for 30 days: all access blocked, data kept.
+	// Balance at zero for 7 days: all access blocked, data kept until the
+	// deletion day (StorageDelinquency.delete_after) if the balance is still
+	// used up then.
 	StorageTenantState_STORAGE_TENANT_STATE_FROZEN StorageTenantState = 5
-	// Balance at zero for 90 days: still frozen, and waiting for a
-	// decision by Phron. Nothing is ever deleted automatically.
-	StorageTenantState_STORAGE_TENANT_STATE_FLAGGED_FOR_REVIEW StorageTenantState = 6
 	// The platform lacks room to grow the storage: writes denied, reads
 	// continue.
 	StorageTenantState_STORAGE_TENANT_STATE_CAPACITY_BLOCKED StorageTenantState = 7
 	// The Organization is suspended by Phron: the same freeze as FROZEN, but
 	// a top-up does not lift it.
 	StorageTenantState_STORAGE_TENANT_STATE_SUSPENDED StorageTenantState = 8
-	// The storage was deleted the storage; the
-	// teardown is in progress.
+	// The customer deleted the storage, or the platform did after the
+	// deletion notice; the teardown is in progress.
 	StorageTenantState_STORAGE_TENANT_STATE_DELETING StorageTenantState = 9
 	// Preparing the Tenant ended without working storage; whatever was
 	// started has been removed. Asking for a bucket again prepares it again.
@@ -62,24 +61,22 @@ var (
 		3:  "STORAGE_TENANT_STATE_ACTIVE",
 		4:  "STORAGE_TENANT_STATE_WRITES_BLOCKED",
 		5:  "STORAGE_TENANT_STATE_FROZEN",
-		6:  "STORAGE_TENANT_STATE_FLAGGED_FOR_REVIEW",
 		7:  "STORAGE_TENANT_STATE_CAPACITY_BLOCKED",
 		8:  "STORAGE_TENANT_STATE_SUSPENDED",
 		9:  "STORAGE_TENANT_STATE_DELETING",
 		10: "STORAGE_TENANT_STATE_FAILED",
 	}
 	StorageTenantState_value = map[string]int32{
-		"STORAGE_TENANT_STATE_UNSPECIFIED":        0,
-		"STORAGE_TENANT_STATE_NOT_CREATED":        1,
-		"STORAGE_TENANT_STATE_PROVISIONING":       2,
-		"STORAGE_TENANT_STATE_ACTIVE":             3,
-		"STORAGE_TENANT_STATE_WRITES_BLOCKED":     4,
-		"STORAGE_TENANT_STATE_FROZEN":             5,
-		"STORAGE_TENANT_STATE_FLAGGED_FOR_REVIEW": 6,
-		"STORAGE_TENANT_STATE_CAPACITY_BLOCKED":   7,
-		"STORAGE_TENANT_STATE_SUSPENDED":          8,
-		"STORAGE_TENANT_STATE_DELETING":           9,
-		"STORAGE_TENANT_STATE_FAILED":             10,
+		"STORAGE_TENANT_STATE_UNSPECIFIED":      0,
+		"STORAGE_TENANT_STATE_NOT_CREATED":      1,
+		"STORAGE_TENANT_STATE_PROVISIONING":     2,
+		"STORAGE_TENANT_STATE_ACTIVE":           3,
+		"STORAGE_TENANT_STATE_WRITES_BLOCKED":   4,
+		"STORAGE_TENANT_STATE_FROZEN":           5,
+		"STORAGE_TENANT_STATE_CAPACITY_BLOCKED": 7,
+		"STORAGE_TENANT_STATE_SUSPENDED":        8,
+		"STORAGE_TENANT_STATE_DELETING":         9,
+		"STORAGE_TENANT_STATE_FAILED":           10,
 	}
 )
 
@@ -416,20 +413,19 @@ const file_zonhoren_phron_v1_storage_common_proto_rawDesc = "" +
 	"\x11StorageLimitState\x12:\n" +
 	"\x05phase\x18\x01 \x01(\x0e2$.zonhoren.phron.v1.StorageLimitPhaseR\x05phase\x12#\n" +
 	"\rservers_ready\x18\x02 \x01(\x05R\fserversReady\x12#\n" +
-	"\rservers_total\x18\x03 \x01(\x05R\fserversTotal*\xb2\x03\n" +
+	"\rservers_total\x18\x03 \x01(\x05R\fserversTotal*\xb4\x03\n" +
 	"\x12StorageTenantState\x12$\n" +
 	" STORAGE_TENANT_STATE_UNSPECIFIED\x10\x00\x12$\n" +
 	" STORAGE_TENANT_STATE_NOT_CREATED\x10\x01\x12%\n" +
 	"!STORAGE_TENANT_STATE_PROVISIONING\x10\x02\x12\x1f\n" +
 	"\x1bSTORAGE_TENANT_STATE_ACTIVE\x10\x03\x12'\n" +
 	"#STORAGE_TENANT_STATE_WRITES_BLOCKED\x10\x04\x12\x1f\n" +
-	"\x1bSTORAGE_TENANT_STATE_FROZEN\x10\x05\x12+\n" +
-	"'STORAGE_TENANT_STATE_FLAGGED_FOR_REVIEW\x10\x06\x12)\n" +
+	"\x1bSTORAGE_TENANT_STATE_FROZEN\x10\x05\x12)\n" +
 	"%STORAGE_TENANT_STATE_CAPACITY_BLOCKED\x10\a\x12\"\n" +
 	"\x1eSTORAGE_TENANT_STATE_SUSPENDED\x10\b\x12!\n" +
 	"\x1dSTORAGE_TENANT_STATE_DELETING\x10\t\x12\x1f\n" +
 	"\x1bSTORAGE_TENANT_STATE_FAILED\x10\n" +
-	"*\xcb\x01\n" +
+	"\"\x04\b\x06\x10\x06*'STORAGE_TENANT_STATE_FLAGGED_FOR_REVIEW*\xcb\x01\n" +
 	"\x17StoragePermissionPreset\x12)\n" +
 	"%STORAGE_PERMISSION_PRESET_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eSTORAGE_PERMISSION_PRESET_FULL\x10\x01\x120\n" +

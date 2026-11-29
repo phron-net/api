@@ -2214,9 +2214,6 @@ type Server struct {
 	// balance_zero_since). Absent once the Server is stopped or while no clock
 	// runs. Dates come from the server, never recomputed.
 	BalanceStopAt *timestamppb.Timestamp `protobuf:"bytes,28,opt,name=balance_stop_at,json=balanceStopAt,proto3,oneof" json:"balance_stop_at,omitempty"`
-	// When Phron will review the Server (thirty days after balance_zero_since).
-	// Absent while no clock runs. Nothing is deleted automatically.
-	BalanceReviewAt *timestamppb.Timestamp `protobuf:"bytes,29,opt,name=balance_review_at,json=balanceReviewAt,proto3,oneof" json:"balance_review_at,omitempty"`
 	// True while the platform stopped this Server for the balance: its disk and
 	// address are kept, it is still billed, and it starts again by itself within
 	// minutes of credit being restored.
@@ -2228,8 +2225,15 @@ type Server struct {
 	// The Private Networks the Server is attached to, with its address on each.
 	// Empty for a Server on none.
 	PrivateNetworks []*ServerPrivateNetwork `protobuf:"bytes,32,rep,name=private_networks,json=privateNetworks,proto3" json:"private_networks,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The day the deletion notice names: 00:00 UTC of the last day before the
+	// platform deletes this stopped Server (with its disks and backups, releasing
+	// its addresses), which it does after that day ends, if the balance is still
+	// used up (at least 7 full days after the notice was mailed). Show it as
+	// "after the end of <day> (UTC)", never as the instant. Absent until that
+	// notice has gone out and after credit returns.
+	BalanceDeleteAfter *timestamppb.Timestamp `protobuf:"bytes,33,opt,name=balance_delete_after,json=balanceDeleteAfter,proto3,oneof" json:"balance_delete_after,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Server) Reset() {
@@ -2444,13 +2448,6 @@ func (x *Server) GetBalanceStopAt() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *Server) GetBalanceReviewAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.BalanceReviewAt
-	}
-	return nil
-}
-
 func (x *Server) GetStoppedForBalance() bool {
 	if x != nil {
 		return x.StoppedForBalance
@@ -2468,6 +2465,13 @@ func (x *Server) GetSeriesCode() string {
 func (x *Server) GetPrivateNetworks() []*ServerPrivateNetwork {
 	if x != nil {
 		return x.PrivateNetworks
+	}
+	return nil
+}
+
+func (x *Server) GetBalanceDeleteAfter() *timestamppb.Timestamp {
+	if x != nil {
+		return x.BalanceDeleteAfter
 	}
 	return nil
 }
@@ -2940,7 +2944,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"public_key\x18\x03 \x01(\tR\tpublicKey\x12 \n" +
 	"\vfingerprint\x18\x04 \x01(\tR\vfingerprint\x129\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xab\f\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xcd\f\n" +
 	"\x06Server\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
@@ -2974,19 +2978,19 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x04lost\x18\x19 \x01(\bR\x04lost\x128\n" +
 	"\alost_at\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampH\x02R\x06lostAt\x88\x01\x01\x12M\n" +
 	"\x12balance_zero_since\x18\x1b \x01(\v2\x1a.google.protobuf.TimestampH\x03R\x10balanceZeroSince\x88\x01\x01\x12G\n" +
-	"\x0fbalance_stop_at\x18\x1c \x01(\v2\x1a.google.protobuf.TimestampH\x04R\rbalanceStopAt\x88\x01\x01\x12K\n" +
-	"\x11balance_review_at\x18\x1d \x01(\v2\x1a.google.protobuf.TimestampH\x05R\x0fbalanceReviewAt\x88\x01\x01\x12.\n" +
+	"\x0fbalance_stop_at\x18\x1c \x01(\v2\x1a.google.protobuf.TimestampH\x04R\rbalanceStopAt\x88\x01\x01\x12.\n" +
 	"\x13stopped_for_balance\x18\x1e \x01(\bR\x11stoppedForBalance\x12\x1f\n" +
 	"\vseries_code\x18\x1f \x01(\tR\n" +
 	"seriesCode\x12R\n" +
-	"\x10private_networks\x18  \x03(\v2'.zonhoren.phron.v1.ServerPrivateNetworkR\x0fprivateNetworksB\r\n" +
+	"\x10private_networks\x18  \x03(\v2'.zonhoren.phron.v1.ServerPrivateNetworkR\x0fprivateNetworks\x12Q\n" +
+	"\x14balance_delete_after\x18! \x01(\v2\x1a.google.protobuf.TimestampH\x05R\x12balanceDeleteAfter\x88\x01\x01B\r\n" +
 	"\v_deleted_atB\x14\n" +
 	"\x12_power_observed_atB\n" +
 	"\n" +
 	"\b_lost_atB\x15\n" +
 	"\x13_balance_zero_sinceB\x12\n" +
-	"\x10_balance_stop_atB\x14\n" +
-	"\x12_balance_review_atJ\x04\b\x05\x10\x06J\x04\b\a\x10\bR\vserver_type\"t\n" +
+	"\x10_balance_stop_atB\x17\n" +
+	"\x15_balance_delete_afterJ\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\x1d\x10\x1eR\vserver_typeR\x11balance_review_at\"t\n" +
 	"\fServerSeries\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12%\n" +
 	"\x0eprocessor_name\x18\x02 \x01(\tR\rprocessorName\x12)\n" +
@@ -3157,8 +3161,8 @@ var file_zonhoren_phron_v1_servers_common_proto_depIdxs = []int32{
 	32, // 29: zonhoren.phron.v1.Server.lost_at:type_name -> google.protobuf.Timestamp
 	32, // 30: zonhoren.phron.v1.Server.balance_zero_since:type_name -> google.protobuf.Timestamp
 	32, // 31: zonhoren.phron.v1.Server.balance_stop_at:type_name -> google.protobuf.Timestamp
-	32, // 32: zonhoren.phron.v1.Server.balance_review_at:type_name -> google.protobuf.Timestamp
-	12, // 33: zonhoren.phron.v1.Server.private_networks:type_name -> zonhoren.phron.v1.ServerPrivateNetwork
+	12, // 32: zonhoren.phron.v1.Server.private_networks:type_name -> zonhoren.phron.v1.ServerPrivateNetwork
+	32, // 33: zonhoren.phron.v1.Server.balance_delete_after:type_name -> google.protobuf.Timestamp
 	6,  // 34: zonhoren.phron.v1.ServerBackup.kind:type_name -> zonhoren.phron.v1.ServerBackupKind
 	7,  // 35: zonhoren.phron.v1.ServerBackup.state:type_name -> zonhoren.phron.v1.ServerBackupState
 	32, // 36: zonhoren.phron.v1.ServerBackup.created_at:type_name -> google.protobuf.Timestamp

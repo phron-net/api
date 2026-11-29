@@ -408,13 +408,18 @@ func (x *StoragePricing) GetCurrency() string {
 // When the balance reached zero, and when each consequence lands. Absent from
 // the overview while the balance is positive.
 type StorageDelinquency struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	BalanceZeroSince   *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=balance_zero_since,json=balanceZeroSince,proto3" json:"balance_zero_since,omitempty"`
-	WritesBlockedAt    *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=writes_blocked_at,json=writesBlockedAt,proto3" json:"writes_blocked_at,omitempty"`
-	FrozenAt           *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=frozen_at,json=frozenAt,proto3" json:"frozen_at,omitempty"`
-	FlaggedForReviewAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=flagged_for_review_at,json=flaggedForReviewAt,proto3" json:"flagged_for_review_at,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	BalanceZeroSince *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=balance_zero_since,json=balanceZeroSince,proto3" json:"balance_zero_since,omitempty"`
+	WritesBlockedAt  *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=writes_blocked_at,json=writesBlockedAt,proto3" json:"writes_blocked_at,omitempty"`
+	FrozenAt         *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=frozen_at,json=frozenAt,proto3" json:"frozen_at,omitempty"`
+	// The day the deletion notice names: 00:00 UTC of the last day before the
+	// platform deletes the storage, which it does after that day ends, if the
+	// balance is still used up (at least 7 full days after the notice was
+	// mailed). Present only once that notice has gone out (the storage has been
+	// frozen). Show it as "after the end of <day> (UTC)", never as the instant.
+	DeleteAfter   *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=delete_after,json=deleteAfter,proto3" json:"delete_after,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *StorageDelinquency) Reset() {
@@ -468,9 +473,9 @@ func (x *StorageDelinquency) GetFrozenAt() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *StorageDelinquency) GetFlaggedForReviewAt() *timestamppb.Timestamp {
+func (x *StorageDelinquency) GetDeleteAfter() *timestamppb.Timestamp {
 	if x != nil {
-		return x.FlaggedForReviewAt
+		return x.DeleteAfter
 	}
 	return nil
 }
@@ -2603,12 +2608,12 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x13monthly_minimum_usd\x18\x02 \x01(\tR\x11monthlyMinimumUsd\x12M\n" +
 	"$price_per_million_write_requests_usd\x18\x03 \x01(\tR\x1fpricePerMillionWriteRequestsUsd\x12K\n" +
 	"#price_per_million_read_requests_usd\x18\x04 \x01(\tR\x1epricePerMillionReadRequestsUsd\x12\x1a\n" +
-	"\bcurrency\x18\x05 \x01(\tR\bcurrency\"\xae\x02\n" +
+	"\bcurrency\x18\x05 \x01(\tR\bcurrency\"\xbb\x02\n" +
 	"\x12StorageDelinquency\x12H\n" +
 	"\x12balance_zero_since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x10balanceZeroSince\x12F\n" +
 	"\x11writes_blocked_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fwritesBlockedAt\x127\n" +
-	"\tfrozen_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bfrozenAt\x12M\n" +
-	"\x15flagged_for_review_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x12flaggedForReviewAt\"\xbf\x06\n" +
+	"\tfrozen_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bfrozenAt\x12=\n" +
+	"\fdelete_after\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\vdeleteAfterJ\x04\b\x04\x10\x05R\x15flagged_for_review_at\"\xbf\x06\n" +
 	"\x1aGetStorageOverviewResponse\x12;\n" +
 	"\x05state\x18\x01 \x01(\x0e2%.zonhoren.phron.v1.StorageTenantStateR\x05state\x12!\n" +
 	"\fendpoint_url\x18\x02 \x01(\tR\vendpointUrl\x12\x16\n" +
@@ -2870,7 +2875,7 @@ var file_zonhoren_phron_v1_storage_proto_depIdxs = []int32{
 	37, // 2: zonhoren.phron.v1.StorageDelinquency.balance_zero_since:type_name -> google.protobuf.Timestamp
 	37, // 3: zonhoren.phron.v1.StorageDelinquency.writes_blocked_at:type_name -> google.protobuf.Timestamp
 	37, // 4: zonhoren.phron.v1.StorageDelinquency.frozen_at:type_name -> google.protobuf.Timestamp
-	37, // 5: zonhoren.phron.v1.StorageDelinquency.flagged_for_review_at:type_name -> google.protobuf.Timestamp
+	37, // 5: zonhoren.phron.v1.StorageDelinquency.delete_after:type_name -> google.protobuf.Timestamp
 	38, // 6: zonhoren.phron.v1.GetStorageOverviewResponse.state:type_name -> zonhoren.phron.v1.StorageTenantState
 	2,  // 7: zonhoren.phron.v1.GetStorageOverviewResponse.provisioning:type_name -> zonhoren.phron.v1.StorageProvisioningProgress
 	3,  // 8: zonhoren.phron.v1.GetStorageOverviewResponse.usage:type_name -> zonhoren.phron.v1.StorageUsage
