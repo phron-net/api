@@ -53,6 +53,18 @@ enum StoragePermissionPreset {
   STORAGE_PERMISSION_PRESET_READ_ONLY_OBJECTS = 3;
 }
 
+// Who owns a Storage Access Key. The member or API client that created it is
+// recorded separately (StorageKeyItem.created_by).
+enum StorageKeyOwnerKind {
+  STORAGE_KEY_OWNER_KIND_UNSPECIFIED = 0;
+  // The Workspace owns the key, for software no one person answers for. It
+  // keeps working when its creator leaves.
+  STORAGE_KEY_OWNER_KIND_WORKSPACE = 1;
+  // One member owns the key, for their own tools. It is suspended when that
+  // member is removed from the Organization.
+  STORAGE_KEY_OWNER_KIND_PERSONAL = 2;
+}
+
 enum StorageKeyStatus {
   STORAGE_KEY_STATUS_UNSPECIFIED = 0;
   STORAGE_KEY_STATUS_ACTIVE = 1;

@@ -58,17 +58,24 @@ service StorageService {
   // creators were recorded).
   rpc SuspendStorageKey(SuspendStorageKeyRequest) returns (SuspendStorageKeyResponse);
   // ResumeStorageKey re-enables a suspended key. Idempotent; an expired key
-  // cannot be resumed (FAILED_PRECONDITION).
+  // cannot be resumed (FAILED_PRECONDITION). Never changes the key's
+  // created_by. A Personal Key whose owner has left (creator_left_at) comes
+  // back as a Workspace Key when anyone but that owner resumes it.
   rpc ResumeStorageKey(ResumeStorageKeyRequest) returns (ResumeStorageKeyResponse);
   // DeleteStorageKey removes a key for good. Idempotent. Who may delete which
   // key is the rule of SuspendStorageKey.
   rpc DeleteStorageKey(DeleteStorageKeyRequest) returns (DeleteStorageKeyResponse);
-  // SuspendStorageKeysByMember suspends every key of the Workspace's storage
-  // that the named member created, in every Location: the offboarding step when a
-  // person leaves. Admin only. Idempotent; a member who created no key suspends
-  // none. Keys made before creators were recorded have no creator and are never
-  // matched.
+  // SuspendStorageKeysByMember suspends every Personal Key of the Workspace's
+  // storage that the named member owns, in every Location: the offboarding step
+  // when a person leaves. Workspace Keys are never matched. Admin only.
+  // Idempotent; a member who owns no key suspends none.
   rpc SuspendStorageKeysByMember(SuspendStorageKeysByMemberRequest) returns (SuspendStorageKeysByMemberResponse);
+
+  // DismissStorageKeyCreatorNotice marks as handled the notice that a
+  // Workspace Key was created by a member who has since left (creator_left_at).
+  // Admin only. Idempotent, and nothing about the key itself changes.
+  // FAILED_PRECONDITION for a Personal Key.
+  rpc DismissStorageKeyCreatorNotice(DismissStorageKeyCreatorNoticeRequest) returns (DismissStorageKeyCreatorNoticeResponse);
 
   // SetStorageBucketLimit sets a bucket's optional size limit, a spend guard,
   // on an existing bucket (NOT_FOUND otherwise). Takes effect without a
@@ -371,9 +378,18 @@ message StorageKeyItem {
   optional google.protobuf.Timestamp expires_at = 6;
   StorageKeyStatus status = 7;
   google.protobuf.Timestamp created_at = 8;
-  // The member who created the key: their sign-in subject (user id). Empty for a key made before creators were
-  // recorded.
+  // The member or API client that created the key: their sign-in subject (user
+  // id). Never changes. Empty for a key made before creators were recorded.
   string created_by = 9;
+  StorageKeyOwnerKind owner_kind = 10;
+  // The member who owns a Personal Key (a user id, as created_by). Empty for a
+  // Workspace Key.
+  string owner = 11;
+  // Set when the member who created the key has been removed from the
+  // Organization. On a Workspace Key it asks an Admin to replace a secret that
+  // person saw, and is absent once the notice is dismissed. On a Personal Key it
+  // says the owner has left: resuming it makes it a Workspace Key.
+  optional google.protobuf.Timestamp creator_left_at = 12;
 }
 
 message CreateStorageKeyRequest {
@@ -391,6 +407,10 @@ message CreateStorageKeyRequest {
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
   string location = 6;
+  // Who owns the key. Required (INVALID_ARGUMENT when unspecified). A program
+  // calling this API with an API client can create Workspace Keys only
+  // (FAILED_PRECONDITION otherwise).
+  StorageKeyOwnerKind owner_kind = 7;
 }
 
 message CreateStorageKeyResponse {
@@ -410,7 +430,8 @@ message ListStorageKeysRequest {
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
   string location = 2;
-  // Only the keys this member created (a created_by value). Empty lists them all.
+  // Only the keys this member or API client created (a created_by value). Empty
+  // lists them all.
   string created_by = 3;
 }
 
@@ -455,7 +476,7 @@ message DeleteStorageKeyResponse {
 }
 
 message SuspendStorageKeysByMemberRequest {
-  // The member whose keys are suspended: StorageKeyItem.created_by. Required.
+  // The member whose Personal Keys are suspended: StorageKeyItem.owner. Required.
   string created_by = 1;
   // The Workspace (its id) this call is about: the Workspace's own
   // storage. Empty means the Organization's default Workspace. A Workspace of
@@ -467,6 +488,18 @@ message SuspendStorageKeysByMemberResponse {
   // The keys this call suspended, each as it is now (keys that were already
   // suspended or expired are not listed).
   repeated StorageKeyItem keys = 1;
+}
+
+message DismissStorageKeyCreatorNoticeRequest {
+  string key_id = 1;
+  // The Workspace (its id) this call is about: the Workspace's own
+  // storage. Empty means the Organization's default Workspace. A Workspace of
+  // another Organization answers NOT_FOUND.
+  string workspace_id = 2;
+}
+
+message DismissStorageKeyCreatorNoticeResponse {
+  StorageKeyItem key = 1;
 }
 
 message SetStorageBucketLimitRequest {
