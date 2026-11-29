@@ -149,7 +149,14 @@ message StorageDelinquency {
   google.protobuf.Timestamp balance_zero_since = 1;
   google.protobuf.Timestamp writes_blocked_at = 2;
   google.protobuf.Timestamp frozen_at = 3;
-  google.protobuf.Timestamp flagged_for_review_at = 4;
+  reserved 4;
+  reserved "flagged_for_review_at";
+  // The day the deletion notice names: 00:00 UTC of the last day before the
+  // platform deletes the storage, which it does after that day ends, if the
+  // balance is still used up (at least 7 full days after the notice was
+  // mailed). Present only once that notice has gone out (the storage has been
+  // frozen). Show it as "after the end of <day> (UTC)", never as the instant.
+  google.protobuf.Timestamp delete_after = 5;
 }
 
 message GetStorageOverviewResponse {

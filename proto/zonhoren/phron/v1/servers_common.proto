@@ -527,9 +527,8 @@ message Server {
   // balance_zero_since). Absent once the Server is stopped or while no clock
   // runs. Dates come from the server, never recomputed.
   optional google.protobuf.Timestamp balance_stop_at = 28;
-  // When Phron will review the Server (thirty days after balance_zero_since).
-  // Absent while no clock runs. Nothing is deleted automatically.
-  optional google.protobuf.Timestamp balance_review_at = 29;
+  reserved 29;
+  reserved "balance_review_at";
   // True while the platform stopped this Server for the balance: its disk and
   // address are kept, it is still billed, and it starts again by itself within
   // minutes of credit being restored.
@@ -541,6 +540,13 @@ message Server {
   // The Private Networks the Server is attached to, with its address on each.
   // Empty for a Server on none.
   repeated ServerPrivateNetwork private_networks = 32;
+  // The day the deletion notice names: 00:00 UTC of the last day before the
+  // platform deletes this stopped Server (with its disks and backups, releasing
+  // its addresses), which it does after that day ends, if the balance is still
+  // used up (at least 7 full days after the notice was mailed). Show it as
+  // "after the end of <day> (UTC)", never as the instant. Absent until that
+  // notice has gone out and after credit returns.
+  optional google.protobuf.Timestamp balance_delete_after = 33;
 }
 
 // A Server series: a group of the platform's hosts with the same processor
