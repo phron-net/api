@@ -328,10 +328,11 @@ message QuoteServerRequest {
   // answered and available is false, asking for a Location. INVALID_ARGUMENT
   // for an id that is not a Location.
   string location = 3;
-  // The Server series (ServerSeries.code) the availability is answered for:
-  // `available` then says whether a host of that series has room. Needs a
-  // location. Empty: any series. INVALID_ARGUMENT for a code that is not a
-  // series in the Location, or one that does not allow the size's tier.
+  // The Server series (ServerSeries.code) the price and the availability are
+  // answered for: `available` says whether a host of that series has room
+  // (which needs a location). Empty: the standard series, "I-SPR", as
+  // CreateServer takes it. INVALID_ARGUMENT for a code that is not a series in
+  // the Location, or one that does not allow the size's tier.
   string series_code = 4;
   // The Workspace (Workspace.id) the Server would belong to: the price is in
   // the currency of the Wallet that pays for it. Empty means the
@@ -440,13 +441,13 @@ message CreateServerRequest {
   string custom_operating_system_id = 11;
   // The Server series (ServerSeries.code, as QuoteServerResponse.series lists
   // them) the Server is created in and stays in until ChangeServerSeries. The
-  // platform places it on a host of that series only: it never substitutes
-  // another. Empty: the platform picks a series with room. INVALID_ARGUMENT for
-  // a code that is not a series in the Location, or one that does not allow the
-  // size's tier (Dedicated on a Shared-only series); RESOURCE_EXHAUSTED when the
-  // series has no room for the size. Part of what an idempotent retry must
-  // repeat: the same request_id naming another series than the Server's is
-  // ALREADY_EXISTS.
+  // series sets the vCPU price. The platform places it on a host of that series
+  // only: it never substitutes another. Empty: the standard series, "I-SPR",
+  // never a dearer one. INVALID_ARGUMENT for a code that is not a series in the
+  // Location, or one that does not allow the size's tier (Dedicated on a
+  // Shared-only series); RESOURCE_EXHAUSTED when the series has no room for the
+  // size. Part of what an idempotent retry must repeat: the same request_id
+  // naming another series than the Server's is ALREADY_EXISTS.
   string series_code = 12;
   // Private Networks (PrivateNetwork.id) to attach the Server to at creation,
   // at most 4. Each must be READY, in the Server's Workspace and Location
@@ -621,6 +622,7 @@ message QuoteServerResizeLimitResponse {
   // the third is: the problems, as QuoteServerResizeResponse.problems.
   repeated ServerSizeProblem problems = 8;
   reserved 9;
+  reserved "add_on_could_raise";
 }
 
 message QuoteServerSeriesChangeRequest {
@@ -640,6 +642,9 @@ message ServerSeriesChangeOption {
   // When has_room is false: the reason, in a sentence for the customer that
   // never names a host.
   string no_room_reason = 4;
+  // What the Server would cost an hour in this series, at the size asked.
+  // Absent when the tier is not allowed or no price is in effect.
+  optional ServerSizePrice price = 5;
 }
 
 message QuoteServerSeriesChangeResponse {

@@ -287,8 +287,10 @@ message ServerUnitRate {
 // units (its address, the overhead of the machine that runs it) is in these
 // rates: there is never a per-Server fee.
 message ServerPrice {
-  ServerUnitRate shared_vcpu = 1;
-  ServerUnitRate dedicated_vcpu = 2;
+  // vCPUs are priced per Server series (series_rates). The other units cost the
+  // same in every series.
+  reserved 1, 2;
+  reserved "shared_vcpu", "dedicated_vcpu";
   ServerUnitRate memory_gib = 3;
   ServerUnitRate disk_gib = 4;
   // Daily backups: a fourth unit, priced per GiB of the Server's DISK (not of
@@ -309,6 +311,18 @@ message ServerPrice {
   // Outbound traffic included per Server per UTC calendar month, in decimal GB
   // (1000 is 1 TB).
   int32 traffic_allowance_gb = 8;
+  // The vCPU rates of every Server series, in a fixed order, the standard
+  // series ("I-SPR") first.
+  repeated ServerSeriesRate series_rates = 9;
+}
+
+// The vCPU rates of one Server series.
+message ServerSeriesRate {
+  // The series code (ServerSeries.code).
+  string series_code = 1;
+  ServerUnitRate shared_vcpu = 2;
+  // Absent for a series that offers Shared vCPUs only.
+  optional ServerUnitRate dedicated_vcpu = 3;
 }
 
 // The limits a ServerSize must keep. They can change over time, so read them
@@ -560,6 +574,9 @@ message ServerSeries {
   // Whether a Dedicated vCPU Server can run in this series. False for a series
   // that offers Shared only.
   bool allows_dedicated = 3;
+  // True for a series with a small pool of machines: it may have no room when
+  // you create, resize or change series.
+  bool limited_availability = 4;
 }
 
 // The limits on a Server's saved copies.
