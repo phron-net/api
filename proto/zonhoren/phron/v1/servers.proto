@@ -133,6 +133,17 @@ service ServerService {
   // STOPPED, as ResizeServer; UNAVAILABLE when the answer cannot be determined
   // right now (retry later). NOT_FOUND for a Server of another Organization.
   rpc QuoteServerResize(QuoteServerResizeRequest) returns (QuoteServerResizeResponse);
+  // QuoteServerResizeLimit takes two of vCPUs, memory and disk and answers the
+  // smallest and the largest value of the third that ResizeServer would accept
+  // now for this Server, in its series and Location, under the size rules, with
+  // its own allocation counted as free. The disk's smallest value is never
+  // below the Server's own (a disk only grows). It plans every value as
+  // ResizeServer does and writes nothing, so nothing is held. No value fitting
+  // is an answer (fits false and a reason), not an error, as is a Server still
+  // moving. FAILED_PRECONDITION for a Server that is not RUNNING or STOPPED;
+  // UNAVAILABLE when an answer cannot be given right now. NOT_FOUND for a
+  // Server of another Organization.
+  rpc QuoteServerResizeLimit(QuoteServerResizeLimitRequest) returns (QuoteServerResizeLimitResponse);
   // QuoteServerSeriesChange answers, for each other series in the Server's
   // Location, whether a series change to it would fit now, for the Server's
   // current size or for `size` when given. A series with no room is an answer
@@ -567,6 +578,49 @@ message QuoteServerResizeResponse {
   // when none can), as the SERVER_SERIES_NO_ROOM refusal of ResizeServer
   // carries them.
   repeated string series_codes = 6;
+}
+
+message QuoteServerResizeLimitRequest {
+  string server_id = 1;
+  // Exactly two of the three are set, to the values the Server would have after
+  // the resize; the one left unset is solved for. INVALID_ARGUMENT otherwise.
+  optional int32 vcpus = 2;
+  optional int32 memory_gib = 3;
+  optional int32 disk_gib = 4;
+}
+
+// One of the three amounts of a Server's size.
+enum ServerResizeDimension {
+  SERVER_RESIZE_DIMENSION_UNSPECIFIED = 0;
+  SERVER_RESIZE_DIMENSION_VCPUS = 1;
+  SERVER_RESIZE_DIMENSION_MEMORY_GIB = 2;
+  SERVER_RESIZE_DIMENSION_DISK_GIB = 3;
+}
+
+message QuoteServerResizeLimitResponse {
+  // The dimension the request left unset.
+  ServerResizeDimension solved = 1;
+  // Whether any value of it can be resized to now, with the other two as asked.
+  bool fits = 2;
+  // When fits: the smallest and the largest value that can be resized to now,
+  // in the dimension's unit (vCPUs, or GiB). Not every value between them need
+  // be accepted (the size rules and the available capacity leave gaps), so
+  // quote the exact size with QuoteServerResize before resizing. Both are 0
+  // when not fits.
+  int32 smallest = 3;
+  int32 largest = 4;
+  // When fits: what a resize to `largest` would do, without prefer_restart.
+  // NONE when `largest` with the other two is the Server's own size.
+  // UNSPECIFIED when not fits.
+  ServerResizeOutcome outcome = 5;
+  // Whether the guest would restart at `largest`.
+  bool restarts = 6;
+  // When not fits: why, in a sentence you can show to a user.
+  string unavailable_reason = 7;
+  // When not fits because the two values asked for break a size rule whatever
+  // the third is: the problems, as QuoteServerResizeResponse.problems.
+  repeated ServerSizeProblem problems = 8;
+  reserved 9;
 }
 
 message QuoteServerSeriesChangeRequest {
