@@ -625,6 +625,10 @@ message ServerDiskBackup {
   // How far it has got, only while state is CREATING and data is being saved.
   // Absent before that starts.
   optional ServerDiskBackupProgress progress = 10;
+  // How many bytes of the disk held data when it was backed up, once known.
+  // Use it to estimate how long saving or restoring the disk backup takes. Not
+  // charged.
+  optional int64 data_bytes = 11;
 }
 
 // One hour of a Server's network traffic. "In" is traffic the Server received
