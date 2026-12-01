@@ -2757,7 +2757,11 @@ type ServerDiskBackup struct {
 	DiskGib int32 `protobuf:"varint,9,opt,name=disk_gib,json=diskGib,proto3" json:"disk_gib,omitempty"`
 	// How far it has got, only while state is CREATING and data is being saved.
 	// Absent before that starts.
-	Progress      *ServerDiskBackupProgress `protobuf:"bytes,10,opt,name=progress,proto3,oneof" json:"progress,omitempty"`
+	Progress *ServerDiskBackupProgress `protobuf:"bytes,10,opt,name=progress,proto3,oneof" json:"progress,omitempty"`
+	// How many bytes of the disk held data when it was backed up, once known.
+	// Use it to estimate how long saving or restoring the disk backup takes. Not
+	// charged.
+	DataBytes     *int64 `protobuf:"varint,11,opt,name=data_bytes,json=dataBytes,proto3,oneof" json:"data_bytes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2860,6 +2864,13 @@ func (x *ServerDiskBackup) GetProgress() *ServerDiskBackupProgress {
 		return x.Progress
 	}
 	return nil
+}
+
+func (x *ServerDiskBackup) GetDataBytes() int64 {
+	if x != nil && x.DataBytes != nil {
+		return *x.DataBytes
+	}
+	return 0
 }
 
 // One hour of a Server's network traffic. "In" is traffic the Server received
@@ -3146,7 +3157,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\n" +
 	"bytes_done\x18\x01 \x01(\x03R\tbytesDone\x12\x1f\n" +
 	"\vbytes_total\x18\x02 \x01(\x03R\n" +
-	"bytesTotal\"\x83\x04\n" +
+	"bytesTotal\"\xb6\x04\n" +
 	"\x10ServerDiskBackup\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tserver_id\x18\x02 \x01(\tR\bserverId\x12;\n" +
@@ -3161,10 +3172,13 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"expires_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampH\x01R\texpiresAt\x88\x01\x01\x12\x19\n" +
 	"\bdisk_gib\x18\t \x01(\x05R\adiskGib\x12L\n" +
 	"\bprogress\x18\n" +
-	" \x01(\v2+.zonhoren.phron.v1.ServerDiskBackupProgressH\x02R\bprogress\x88\x01\x01B\r\n" +
+	" \x01(\v2+.zonhoren.phron.v1.ServerDiskBackupProgressH\x02R\bprogress\x88\x01\x01\x12\"\n" +
+	"\n" +
+	"data_bytes\x18\v \x01(\x03H\x03R\tdataBytes\x88\x01\x01B\r\n" +
 	"\v_size_bytesB\r\n" +
 	"\v_expires_atB\v\n" +
-	"\t_progress\"\xc8\x01\n" +
+	"\t_progressB\r\n" +
+	"\v_data_bytes\"\xc8\x01\n" +
 	"\x13ServerTrafficBucket\x129\n" +
 	"\n" +
 	"hour_start\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\thourStart\x12\x19\n" +
