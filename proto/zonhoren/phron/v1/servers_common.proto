@@ -590,6 +590,15 @@ message ServerBackupLimits {
   int32 days_kept_after_deletion = 3;
 }
 
+// How far a copy that is being saved has got. Both figures are positions in
+// the disk: bytes_done / bytes_total is the share of the work already done,
+// not the amount of data saved.
+message ServerBackupProgress {
+  int64 bytes_done = 1;
+  // Greater than zero.
+  int64 bytes_total = 2;
+}
+
 // A saved copy of a Server's disk: a daily Backup or an on-demand Snapshot.
 message ServerBackup {
   string id = 1;
@@ -608,6 +617,9 @@ message ServerBackup {
   // The size of the disk the copy holds, in GiB: the smallest disk a Server
   // started from it can have. Zero when not known.
   int32 disk_gib = 9;
+  // How far the copy has got. Present only while state is
+  // SERVER_BACKUP_STATE_CREATING and its data is being saved.
+  optional ServerBackupProgress progress = 10;
 }
 
 // One hour of a Server's network traffic. "In" is traffic the Server received
