@@ -207,9 +207,6 @@ type StorageUsage struct {
 	EgressBytesThisMonth int64 `protobuf:"varint,5,opt,name=egress_bytes_this_month,json=egressBytesThisMonth,proto3" json:"egress_bytes_this_month,omitempty"`
 	// Storage charges so far this calendar month.
 	MonthToDateCostUsd string `protobuf:"bytes,6,opt,name=month_to_date_cost_usd,json=monthToDateCostUsd,proto3" json:"month_to_date_cost_usd,omitempty"`
-	// True when the month's charges are being lifted to the monthly minimum, so
-	// a client can explain the floor next to the number.
-	MinimumChargeApplies bool `protobuf:"varint,7,opt,name=minimum_charge_applies,json=minimumChargeApplies,proto3" json:"minimum_charge_applies,omitempty"`
 	// When the figures were last measured. A figure carried forward from an
 	// older sample is flagged with usage_is_stale.
 	SampledAt    *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=sampled_at,json=sampledAt,proto3,oneof" json:"sampled_at,omitempty"`
@@ -293,13 +290,6 @@ func (x *StorageUsage) GetMonthToDateCostUsd() string {
 	return ""
 }
 
-func (x *StorageUsage) GetMinimumChargeApplies() bool {
-	if x != nil {
-		return x.MinimumChargeApplies
-	}
-	return false
-}
-
 func (x *StorageUsage) GetSampledAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.SampledAt
@@ -326,8 +316,6 @@ type StoragePricing struct {
 	// The storage rate per GB-month. Kept for clients that read it; show
 	// price_per_gb_hour.
 	PricePerGbMonthUsd string `protobuf:"bytes,1,opt,name=price_per_gb_month_usd,json=pricePerGbMonthUsd,proto3" json:"price_per_gb_month_usd,omitempty"`
-	// The floor under a Tenant's monthly usage charge (not added on top).
-	MonthlyMinimumUsd string `protobuf:"bytes,2,opt,name=monthly_minimum_usd,json=monthlyMinimumUsd,proto3" json:"monthly_minimum_usd,omitempty"`
 	// Per million requests served: writes are PUT, COPY, POST and LIST requests;
 	// reads are every other billed request. DELETE and CANCEL requests are free.
 	// Only requests the server answered with a 2xx or 3xx are billed.
@@ -383,13 +371,6 @@ func (*StoragePricing) Descriptor() ([]byte, []int) {
 func (x *StoragePricing) GetPricePerGbMonthUsd() string {
 	if x != nil {
 		return x.PricePerGbMonthUsd
-	}
-	return ""
-}
-
-func (x *StoragePricing) GetMonthlyMinimumUsd() string {
-	if x != nil {
-		return x.MonthlyMinimumUsd
 	}
 	return ""
 }
@@ -2839,29 +2820,27 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x05phase\x18\x01 \x01(\tR\x05phase\x12\x18\n" +
 	"\apercent\x18\x02 \x01(\x05R\apercent\x12M\n" +
 	"\x12estimated_ready_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\x10estimatedReadyAt\x88\x01\x01B\x15\n" +
-	"\x13_estimated_ready_at\"\xc6\x03\n" +
+	"\x13_estimated_ready_at\"\xae\x03\n" +
 	"\fStorageUsage\x12!\n" +
 	"\fstored_bytes\x18\x01 \x01(\x03R\vstoredBytes\x12!\n" +
 	"\fobject_count\x18\x02 \x01(\x03R\vobjectCount\x12!\n" +
 	"\fbucket_count\x18\x03 \x01(\x05R\vbucketCount\x12\x1b\n" +
 	"\tkey_count\x18\x04 \x01(\x05R\bkeyCount\x125\n" +
 	"\x17egress_bytes_this_month\x18\x05 \x01(\x03R\x14egressBytesThisMonth\x122\n" +
-	"\x16month_to_date_cost_usd\x18\x06 \x01(\tR\x12monthToDateCostUsd\x124\n" +
-	"\x16minimum_charge_applies\x18\a \x01(\bR\x14minimumChargeApplies\x12>\n" +
+	"\x16month_to_date_cost_usd\x18\x06 \x01(\tR\x12monthToDateCostUsd\x12>\n" +
 	"\n" +
 	"sampled_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampH\x00R\tsampledAt\x88\x01\x01\x12$\n" +
 	"\x0eusage_is_stale\x18\t \x01(\bR\fusageIsStale\x12\x1a\n" +
 	"\bcurrency\x18\n" +
 	" \x01(\tR\bcurrencyB\r\n" +
-	"\v_sampled_at\"\x97\x03\n" +
+	"\v_sampled_atJ\x04\b\a\x10\bR\x16minimum_charge_applies\"\x82\x03\n" +
 	"\x0eStoragePricing\x122\n" +
-	"\x16price_per_gb_month_usd\x18\x01 \x01(\tR\x12pricePerGbMonthUsd\x12.\n" +
-	"\x13monthly_minimum_usd\x18\x02 \x01(\tR\x11monthlyMinimumUsd\x12M\n" +
+	"\x16price_per_gb_month_usd\x18\x01 \x01(\tR\x12pricePerGbMonthUsd\x12M\n" +
 	"$price_per_million_write_requests_usd\x18\x03 \x01(\tR\x1fpricePerMillionWriteRequestsUsd\x12K\n" +
 	"#price_per_million_read_requests_usd\x18\x04 \x01(\tR\x1epricePerMillionReadRequestsUsd\x12\x1a\n" +
 	"\bcurrency\x18\x05 \x01(\tR\bcurrency\x12)\n" +
 	"\x11price_per_gb_hour\x18\x06 \x01(\tR\x0epricePerGbHour\x12>\n" +
-	"\x1cprice_per_tb_egress_internet\x18\a \x01(\tR\x18pricePerTbEgressInternet\"\xbb\x02\n" +
+	"\x1cprice_per_tb_egress_internet\x18\a \x01(\tR\x18pricePerTbEgressInternetJ\x04\b\x02\x10\x03R\x13monthly_minimum_usd\"\xbb\x02\n" +
 	"\x12StorageDelinquency\x12H\n" +
 	"\x12balance_zero_since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x10balanceZeroSince\x12F\n" +
 	"\x11writes_blocked_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fwritesBlockedAt\x127\n" +
