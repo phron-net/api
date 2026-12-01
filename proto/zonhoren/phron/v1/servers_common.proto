@@ -111,35 +111,36 @@ enum ServerMailPorts {
   SERVER_MAIL_PORTS_OPEN = 3;
 }
 
-// The kinds of saved copy of a Server's disk.
-enum ServerBackupKind {
-  SERVER_BACKUP_KIND_UNSPECIFIED = 0;
+// The kinds of a Server's disk backups: copies of the disk alone, kept apart
+// from it.
+enum ServerDiskBackupKind {
+  SERVER_DISK_BACKUP_KIND_UNSPECIFIED = 0;
   // Taken automatically every day; the most recent seven are kept and older
   // ones expire. The customer cannot delete one.
-  SERVER_BACKUP_KIND_BACKUP = 1;
+  SERVER_DISK_BACKUP_KIND_SCHEDULED = 1;
   // Taken on demand by the customer, and kept until the customer deletes it.
-  SERVER_BACKUP_KIND_SNAPSHOT = 2;
-  // Taken by RestoreServer, of the disk it is about to replace, so a restore
-  // can be undone. It does not count toward the three-Snapshot cap, expires
+  SERVER_DISK_BACKUP_KIND_ON_DEMAND = 2;
+  // Taken by RestoreServerDisk, of the disk it is about to replace, so a
+  // restore can be undone. It does not count toward the on-demand cap, expires
   // seven days after it is taken (expires_at is set), and can be restored or
-  // deleted like a Snapshot. Its name is "Before restore".
-  SERVER_BACKUP_KIND_PRE_RESTORE = 3;
+  // deleted like an on-demand disk backup. Its name is "Before restore".
+  SERVER_DISK_BACKUP_KIND_PRE_RESTORE = 3;
 }
 
-enum ServerBackupState {
-  SERVER_BACKUP_STATE_UNSPECIFIED = 0;
+enum ServerDiskBackupState {
+  SERVER_DISK_BACKUP_STATE_UNSPECIFIED = 0;
   // Being taken; it cannot be restored yet.
-  SERVER_BACKUP_STATE_CREATING = 1;
-  SERVER_BACKUP_STATE_READY = 2;
-  // Taking it ended without a usable copy; nothing is kept. A Snapshot can be
-  // taken again.
-  SERVER_BACKUP_STATE_FAILED = 3;
+  SERVER_DISK_BACKUP_STATE_CREATING = 1;
+  SERVER_DISK_BACKUP_STATE_READY = 2;
+  // Taking it ended without a usable copy; nothing is kept. An on-demand disk
+  // backup can be taken again.
+  SERVER_DISK_BACKUP_STATE_FAILED = 3;
 }
 
 // The states of a Custom Operating System.
 enum CustomOperatingSystemState {
   CUSTOM_OPERATING_SYSTEM_STATE_UNSPECIFIED = 0;
-  // The disk is being copied from its source (a Snapshot, an object in a
+  // The disk is being copied from its source (a disk backup, an object in a
   // bucket, or another Custom Operating System). A Server cannot be created
   // from it yet.
   CUSTOM_OPERATING_SYSTEM_STATE_IMPORTING = 1;
@@ -208,14 +209,14 @@ message ServerPrivateNetwork {
   string mac_address = 5;
 }
 
-// A Snapshot as the source of a Custom Operating System.
-message CustomOperatingSystemSnapshotSource {
-  // The Server the Snapshot was taken of. The Server may be DELETED while its
-  // copies are still kept (seven days).
+// A disk backup as the source of a Custom Operating System.
+message CustomOperatingSystemDiskBackupSource {
+  // The Server the disk backup was taken of. The Server may be DELETED while
+  // its disk backups are still kept (seven days).
   string server_id = 1;
-  // The id of a ServerBackup of that Server whose kind is SNAPSHOT and whose
-  // state is READY.
-  string snapshot_id = 2;
+  // The id of a ServerDiskBackup of that Server whose kind is ON_DEMAND and
+  // whose state is READY.
+  string disk_backup_id = 2;
 }
 
 // An object in one of the Organization's own Object Storage buckets as the
@@ -231,7 +232,7 @@ message CustomOperatingSystemBucketSource {
 // A bootable disk the customer brought or saved, in one Location of one
 // Workspace, that Servers of that Workspace can be created from next to the
 // platform's Operating Systems. It is billed by its stored GiB for as long as
-// it exists, at the Snapshot rate.
+// it exists, at the on-demand disk backup rate.
 message CustomOperatingSystem {
   // The Custom Operating System's id; pass it back in
   // CreateServerRequest.custom_operating_system_id.
@@ -245,7 +246,7 @@ message CustomOperatingSystem {
   string failure_reason = 6;
   // Where the disk came from. Exactly one is set.
   oneof source {
-    CustomOperatingSystemSnapshotSource snapshot = 7;
+    CustomOperatingSystemDiskBackupSource disk_backup = 7;
     CustomOperatingSystemBucketSource bucket_object = 8;
     // The id of the Custom Operating System this one is a copy of.
     string custom_operating_system_id = 9;
@@ -293,17 +294,18 @@ message ServerPrice {
   reserved "shared_vcpu", "dedicated_vcpu";
   ServerUnitRate memory_gib = 3;
   ServerUnitRate disk_gib = 4;
-  // Daily backups: a fourth unit, priced per GiB of the Server's DISK (not of
-  // what the copies hold), with an hourly rate like the other
-  // units. It is part of ServerSizePrice and of every hour's Server Debit, so a
-  // Server's price includes its daily backups.
-  ServerUnitRate backup_gib = 5;
-  // Snapshots and Before-restore copies: the price of one GiB (2^30 bytes) of
-  // their logical size held for a month (an hour is charged 1/730 of it), as a
-  // decimal string. Charged hourly in arrears as its own line, by the copies'
-  // logical size; the seven days after a Server is deleted
-  // are free. Not part of ServerSizePrice (it depends on what the customer keeps).
-  string snapshot_gib_monthly_usd = 6;
+  // Scheduled disk backups: a fourth unit, priced per GiB of the Server's DISK
+  // (not of what the copies hold), with an hourly rate like the other units. It
+  // is part of ServerSizePrice and of every hour's Server Debit, so a Server's
+  // price includes its scheduled disk backups.
+  ServerUnitRate scheduled_disk_backup_gib = 5;
+  // On-demand disk backups and "Before restore" copies: the price of one GiB
+  // (2^30 bytes) of their logical size held for a month (an hour is charged
+  // 1/730 of it), as a decimal string. Charged hourly in arrears as its own
+  // line, by the copies' logical size; the seven days after a Server is deleted
+  // are free. Not part of ServerSizePrice (it depends on what the customer
+  // keeps).
+  string on_demand_disk_backup_gib_monthly_usd = 6;
   // Outbound traffic above the allowance: the price of one decimal GB (10^9
   // bytes), as a decimal string. Inbound traffic is free. Charged hourly in
   // arrears as its own line. Not part of ServerSizePrice.
@@ -354,10 +356,10 @@ message ServerSizeRules {
 // What one size costs under one Server Price: the sum of its units' rates.
 message ServerSizePrice {
   string hourly_usd = 1;
-  // The daily backups' part of hourly_usd (the Server's disk GiB times the
-  // backup unit's rate). The rest is compute, memory and disk. It is 0 under a
-  // Server Price that does not charge backups.
-  string backup_hourly_usd = 3;
+  // The scheduled disk backups' part of hourly_usd (the Server's disk GiB times
+  // that unit's rate). The rest is compute, memory and disk. It is 0 under a
+  // Server Price that does not charge them.
+  string scheduled_disk_backup_hourly_usd = 3;
   reserved 2, 4;  // monthly_cap_usd and backup_monthly_cap_usd: removed (hourly billing only)
   // The ISO 4217 code both amounts are in: the currency of the Wallet that
   // pays for the Workspace (USD while no Wallet pays). The `_usd` names are
@@ -527,7 +529,7 @@ message Server {
   // True when the Server's disk is no longer there and the platform marked the
   // Server lost: it has no power and cannot be started, charging stopped at
   // lost_at (nothing earned before it is changed), and the customer can delete
-  // it or restore a saved copy. state stays RUNNING or STOPPED.
+  // it or start a new Server from a disk backup. state stays RUNNING or STOPPED.
   bool lost = 25;
   // When the platform found the disk gone. Set exactly when lost is true.
   optional google.protobuf.Timestamp lost_at = 26;
@@ -555,7 +557,7 @@ message Server {
   // Empty for a Server on none.
   repeated ServerPrivateNetwork private_networks = 32;
   // The day the deletion notice names: 00:00 UTC of the last day before the
-  // platform deletes this stopped Server (with its disks and backups, releasing
+  // platform deletes this stopped Server (with its disks and disk backups, releasing
   // its addresses), which it does after that day ends, if the balance is still
   // used up (at least 7 full days after the notice was mailed). Show it as
   // "after the end of <day> (UTC)", never as the instant. Absent until that
@@ -579,47 +581,50 @@ message ServerSeries {
   bool limited_availability = 4;
 }
 
-// The limits on a Server's saved copies.
-message ServerBackupLimits {
-  // How many daily Backups are kept: the most recent ones; older ones expire.
-  int32 daily_backups_kept = 1;
-  // Most Snapshots a Server may hold at once. A "Before restore" copy does
-  // not count toward it.
-  int32 max_snapshots = 2;
-  // Days a deleted Server's copies, and a "Before restore" copy, are kept.
+// The limits on a Server's disk backups.
+message ServerDiskBackupLimits {
+  // How many scheduled disk backups are kept: the most recent ones; older ones
+  // expire.
+  int32 scheduled_disk_backups_kept = 1;
+  // Most on-demand disk backups a Server may hold at once. A "Before restore"
+  // copy does not count toward it.
+  int32 max_on_demand_disk_backups = 2;
+  // Days a deleted Server's disk backups, and a "Before restore" copy, are kept.
   int32 days_kept_after_deletion = 3;
 }
 
-// How far a copy that is being saved has got. Both figures are positions in
-// the disk: bytes_done / bytes_total is the share of the work already done,
-// not the amount of data saved.
-message ServerBackupProgress {
+// How far a disk backup that is being saved has got. Both figures are positions
+// in the disk, so bytes_done / bytes_total is the share of the work that is
+// behind it; it is not the amount of data saved.
+message ServerDiskBackupProgress {
   int64 bytes_done = 1;
   // Greater than zero.
   int64 bytes_total = 2;
 }
 
-// A saved copy of a Server's disk: a daily Backup or an on-demand Snapshot.
-message ServerBackup {
+// A backup of a Server's disk, kept apart from the disk: scheduled, on demand or
+// taken before a restore. It holds the disk alone, not the Server's size,
+// addresses, firewall or settings.
+message ServerDiskBackup {
   string id = 1;
   string server_id = 2;
-  ServerBackupKind kind = 3;
-  ServerBackupState state = 4;
-  // The customer's name for a Snapshot; empty for a Backup.
+  ServerDiskBackupKind kind = 3;
+  ServerDiskBackupState state = 4;
+  // The customer's name for an on-demand disk backup; empty for a scheduled one.
   string name = 5;
   // Stored size, once known. Recorded for the customer to see; not charged.
   optional int64 size_bytes = 6;
   google.protobuf.Timestamp created_at = 7;
-  // When a Backup expires, in line with the seven kept; absent for a Snapshot
-  // of a Server that exists, which does not expire. A Snapshot of a DELETED
-  // Server has one too (seven days after the deletion).
+  // When a scheduled disk backup expires, in line with the seven kept; absent
+  // for an on-demand one of a Server that exists, which does not expire. One of
+  // a DELETED Server has one too (seven days after the deletion).
   optional google.protobuf.Timestamp expires_at = 8;
-  // The size of the disk the copy holds, in GiB: the smallest disk a Server
+  // The size of the disk the backup holds, in GiB: the smallest disk a Server
   // started from it can have. Zero when not known.
   int32 disk_gib = 9;
-  // How far the copy has got. Present only while state is
-  // SERVER_BACKUP_STATE_CREATING and its data is being saved.
-  optional ServerBackupProgress progress = 10;
+  // How far it has got, only while state is CREATING and data is being saved.
+  // Absent before that starts.
+  optional ServerDiskBackupProgress progress = 10;
 }
 
 // One hour of a Server's network traffic. "In" is traffic the Server received

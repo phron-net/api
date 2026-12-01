@@ -14,7 +14,7 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // hourly from the Organization's balance.
 //
 // Every call acts on the caller's own Organization (resolved from the verified
-// sign-in, never from a request field). A Server, SSH key or backup of
+// sign-in, never from a request field). A Server, SSH key or disk backup of
 // another Organization is NOT_FOUND, never PERMISSION_DENIED, so ids cannot be
 // probed. Customers reach their Server over the network on its own /64, never
 // through this service.
@@ -34,7 +34,7 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 //
 // A quarantined Server (Server.quarantined) is read-only to its customer:
 // every call here that would change it (the power actions, delete, the
-// firewall, Snapshots, restore, the mail-port request) is FAILED_PRECONDITION
+// firewall, disk backups, disk restore, the mail-port request) is FAILED_PRECONDITION
 // until Phron releases it. Reading it is not affected.
 //
 // Money is a decimal string in USD; memory and disk are in GiB.
@@ -75,7 +75,7 @@ service ServerService {
   // ListServers lists the Organization's Servers, newest first.
   rpc ListServers(ListServersRequest) returns (ListServersResponse);
   rpc GetServer(GetServerRequest) returns (GetServerResponse);
-  // DeleteServer deletes a Server, its disk and its backups, and releases its
+  // DeleteServer deletes a Server, its disk and its disk backups, and releases its
   // /64, for good. Billing stops when the Server is gone. Works at any balance
   // and in any state but DELETED, unless the Server is quarantined;
   // idempotent. The response carries the Server in state DELETING.
@@ -155,7 +155,7 @@ service ServerService {
   // Location. A cold move, only on the customer's request: the platform never
   // does it by itself. The Server is stopped if it is running, moved, and
   // started again, so it restarts (a Server that was stopped stays stopped);
-  // its disk, address, firewall, Backups and billing are kept. The new boot
+  // its disk, address, firewall, disk backups and billing are kept. The new boot
   // sees the new series' processor, so software tied to the old one's
   // instructions may need checking. `size`, when given, is applied in the same
   // restart (the same rules as ResizeServer; the tier stays). FAILED_PRECONDITION
@@ -196,43 +196,46 @@ service ServerService {
   // is FAILED, DELETING or DELETED.
   rpc RequestServerMailPorts(RequestServerMailPortsRequest) returns (RequestServerMailPortsResponse);
 
-  // ListServerBackups lists a Server's saved copies, both kinds: the daily
-  // Backups and the on-demand Snapshots, told apart by ServerBackup.kind.
-  // Newest first. Only copies that have not expired. server_id may name a
-  // DELETED Server of the Organization (ListServers with include_deleted
-  // finds it): its Backups and Snapshots stay listed for seven days after its
-  // deletion and can start a new Server (CreateServerRequest.restore_from_backup_id).
-  rpc ListServerBackups(ListServerBackupsRequest) returns (ListServerBackupsResponse);
-  // CreateServerSnapshot takes an on-demand Snapshot of a running or stopped
-  // Server's disk. The response carries it in state CREATING.
-  // FAILED_PRECONDITION when the Server already has three Snapshots (delete
-  // one first), or is not running or stopped.
-  rpc CreateServerSnapshot(CreateServerSnapshotRequest) returns (CreateServerSnapshotResponse);
-  // DeleteServerSnapshot deletes a Snapshot. FAILED_PRECONDITION for a Backup:
-  // those expire by themselves. Idempotent.
-  rpc DeleteServerSnapshot(DeleteServerSnapshotRequest) returns (DeleteServerSnapshotResponse);
-  // RestoreServer replaces a live Server's disk with the contents of one of its
-  // own Backups or Snapshots. The Server keeps its /64 and its size,
-  // and the backup itself is kept. The call returns once the restore has
-  // started. First a copy of the disk as it is now is taken and waited for (a
-  // ServerBackup of kind PRE_RESTORE: outside the Snapshot cap, kept seven days;
-  // minutes, by disk size), so a restore can be undone; the Server runs while
-  // that is taken. If the copy cannot be taken the restore does not go on and
-  // the Server is left as it was. Then the Server is stopped while its disk is
-  // replaced and started again afterwards if it was running. The Server reads
-  // PROVISIONING for the whole of it. The disk is replaced, not kept: a
-  // restore that fails leaves the Server stopped with no usable disk, and the
-  // customer asks again (the copy is kept). A deleted Server is not restored
-  // in place: its copies start a new Server
-  // (CreateServerRequest.restore_from_backup_id).
-  // FAILED_PRECONDITION unless the backup is READY and the Server is running
-  // or stopped.
-  rpc RestoreServer(RestoreServerRequest) returns (RestoreServerResponse);
+  // ListServerDiskBackups lists a Server's disk backups: the scheduled ones, the
+  // on-demand ones and the "Before restore" copies, told apart by
+  // ServerDiskBackup.kind. Newest first. Only copies that have not expired.
+  // server_id may name a DELETED Server of the Organization (ListServers with
+  // include_deleted finds it): its disk backups stay listed for seven days
+  // after its deletion and can start a new Server
+  // (CreateServerRequest.restore_from_disk_backup_id).
+  rpc ListServerDiskBackups(ListServerDiskBackupsRequest) returns (ListServerDiskBackupsResponse);
+  // CreateServerDiskBackup takes an on-demand disk backup of a running or
+  // stopped Server. The response carries it in state CREATING.
+  // FAILED_PRECONDITION when the Server already holds
+  // ServerDiskBackupLimits.max_on_demand_disk_backups (delete one first), is not
+  // running or stopped, or its Workspace has no credit left.
+  rpc CreateServerDiskBackup(CreateServerDiskBackupRequest) returns (CreateServerDiskBackupResponse);
+  // DeleteServerDiskBackup deletes an on-demand disk backup or a "Before
+  // restore" copy. FAILED_PRECONDITION for a scheduled disk backup: those expire
+  // by themselves. Idempotent.
+  rpc DeleteServerDiskBackup(DeleteServerDiskBackupRequest) returns (DeleteServerDiskBackupResponse);
+  // RestoreServerDisk replaces a live Server's disk with the contents of one of
+  // its own disk backups. Only the disk is restored: the Server keeps its
+  // addresses, its size, its firewall and its settings, and the disk backup
+  // itself is kept. The call returns once the restore has started. First a copy
+  // of the disk as it is now is taken and waited for (a ServerDiskBackup of kind
+  // PRE_RESTORE: outside the on-demand cap, kept seven days; minutes, by disk
+  // size), so a restore can be undone; the Server runs while that is taken. If
+  // the copy cannot be taken the restore does not go on and the Server is left
+  // as it was. Then the Server is stopped while its disk is replaced and started
+  // again afterwards if it was running. The Server reads PROVISIONING for the
+  // whole of it. The disk is replaced, not kept: a restore that fails leaves the
+  // Server stopped with no usable disk, and the customer asks again (the copy is
+  // kept). A deleted Server is not restored in place: its disk backups start a
+  // new Server (CreateServerRequest.restore_from_disk_backup_id).
+  // FAILED_PRECONDITION unless the disk backup is READY and the Server is
+  // running or stopped.
+  rpc RestoreServerDisk(RestoreServerDiskRequest) returns (RestoreServerDiskResponse);
 
   // CreateCustomOperatingSystem starts saving a disk as a Custom Operating
   // System of a Workspace and returns it in state IMPORTING; read it again with
   // GetCustomOperatingSystem until it is READY or FAILED. The source is a
-  // Snapshot of a Server of this Organization (the Location is the Server's),
+  // disk backup of a Server of this Organization (the Location is the Server's),
   // an object in one of the Organization's own Object Storage buckets (the
   // caller needs read access to that bucket; the object's size is read before
   // the import starts and a size over the platform's limit is
@@ -241,7 +244,7 @@ service ServerService {
   // another Location). It is billed from the moment it is accepted.
   // NOT_FOUND for a source, Workspace, bucket or object that is not the
   // caller's. FAILED_PRECONDITION when the balance is not positive, when the
-  // Snapshot is not READY, or when its Server is quarantined. Idempotent on
+  // disk backup is not READY, or when its Server is quarantined. Idempotent on
   // request_id: the same request_id and fields return the same record; other
   // fields are ALREADY_EXISTS.
   rpc CreateCustomOperatingSystem(CreateCustomOperatingSystemRequest) returns (CreateCustomOperatingSystemResponse);
@@ -390,25 +393,25 @@ message CreateServerRequest {
   // otherwise, naming the problems as QuoteServer does). The Server is billed
   // under the Server Price in effect at creation.
   ServerSize size = 6;
-  // Start the new Server from a saved copy: the id of a ServerBackup (a
-  // Backup or a Snapshot) of a DELETED Server of this same Organization
-  // (ListServers with include_deleted finds it; its copies stay for seven days
-  // after the deletion). The new Server is built as usual (its own address, its
-  // own SSH keys, the size above) and takes the copy's disk, so its files are
-  // the copy's and its address is new; it has the Operating System of the
-  // Server the copy came from (this request's operating_system_id is then
-  // ignored). The size's disk must be at least the copy's disk_gib
-  // (INVALID_ARGUMENT otherwise). FAILED_PRECONDITION when the copy's Server
-  // still exists (restore it in place with RestoreServer), when the copy is not
-  // READY, or when a Server made from that Server's copies already exists
+  // Start the new Server from a disk backup: the id of a ServerDiskBackup (of
+  // any kind) of a DELETED Server of this same Organization (ListServers with
+  // include_deleted finds it; its disk backups stay for seven days after the
+  // deletion). The new Server is built as usual (its own address, its own SSH
+  // keys, the size above) and takes the backed-up disk, so its files are the
+  // backup's and its address is new; it has the Operating System of the Server
+  // the backup came from (this request's operating_system_id is then ignored).
+  // The size's disk must be at least the backup's disk_gib (INVALID_ARGUMENT
+  // otherwise). FAILED_PRECONDITION when the backup's Server still exists
+  // (restore its disk in place with RestoreServerDisk), when the backup is not
+  // READY, or when a Server made from that Server's disk backups already exists
   // (delete it first: a Server's disk can be brought back once at a time).
   // Empty: a Server from an Operating System, as before.
-  string restore_from_backup_id = 7;
+  string restore_from_disk_backup_id = 7;
   // The Location (Location.id) the Server lives in, for good: it is never
   // moved to another Location, and its disk and host stay there. Required,
   // and INVALID_ARGUMENT when it is not a Location or not offered now
-  // (ListServerLocations). With restore_from_backup_id, empty means the
-  // Location of the Server the copy came from.
+  // (ListServerLocations). With restore_from_disk_backup_id, empty means the
+  // Location of the Server the disk backup came from.
   string location = 8;
   // The Workspace (its id) the new Server belongs to, for good: it is fixed
   // at creation. Empty means the Organization's default Workspace. A Workspace
@@ -437,7 +440,7 @@ message CreateServerRequest {
   // FAILED_PRECONDITION when it is not READY. The platform's first-boot part of
   // the cloud-init user data is applied when the Custom Operating System says
   // cloud_init; the Server's login_user is the Custom Operating System's.
-  // Exclusive with restore_from_backup_id.
+  // Exclusive with restore_from_disk_backup_id.
   string custom_operating_system_id = 11;
   // The Server series (ServerSeries.code, as QuoteServerResponse.series lists
   // them) the Server is created in and stays in until ChangeServerSeries. The
@@ -727,45 +730,46 @@ message RequestServerMailPortsResponse {
   Server server = 1;
 }
 
-message ListServerBackupsRequest {
+message ListServerDiskBackupsRequest {
   string server_id = 1;
 }
 
-message ListServerBackupsResponse {
-  repeated ServerBackup backups = 1;
-  // The limits the platform applies to a Server's copies, so a page says the
-  // same numbers the platform keeps.
-  ServerBackupLimits limits = 2;
+message ListServerDiskBackupsResponse {
+  repeated ServerDiskBackup disk_backups = 1;
+  // The limits the platform applies to a Server's disk backups, so a page says
+  // the same numbers the platform keeps.
+  ServerDiskBackupLimits limits = 2;
 }
 
-message CreateServerSnapshotRequest {
+message CreateServerDiskBackupRequest {
   string server_id = 1;
-  // The customer's name for the Snapshot, at most 63 characters. Empty: the
-  // platform names it by the time it is taken ("Snapshot 2026-11-19 15:04 UTC").
+  // The customer's name for the disk backup, at most 63 characters. Empty: the
+  // platform names it by the time it is taken ("Disk backup 2026-11-19 15:04
+  // UTC").
   string name = 2;
 }
 
-message CreateServerSnapshotResponse {
-  ServerBackup snapshot = 1;
+message CreateServerDiskBackupResponse {
+  ServerDiskBackup disk_backup = 1;
 }
 
-message DeleteServerSnapshotRequest {
+message DeleteServerDiskBackupRequest {
   string server_id = 1;
-  // The id of a ServerBackup whose kind is SNAPSHOT.
-  string snapshot_id = 2;
+  // The id of a ServerDiskBackup whose kind is ON_DEMAND or PRE_RESTORE.
+  string disk_backup_id = 2;
 }
 
-message DeleteServerSnapshotResponse {
-  string snapshot_id = 1;
+message DeleteServerDiskBackupResponse {
+  string disk_backup_id = 1;
 }
 
-message RestoreServerRequest {
+message RestoreServerDiskRequest {
   string server_id = 1;
-  // The id of a ServerBackup of this same Server, of either kind.
-  string backup_id = 2;
+  // The id of a ServerDiskBackup of this same Server, of any kind.
+  string disk_backup_id = 2;
 }
 
-message RestoreServerResponse {
+message RestoreServerDiskResponse {
   Server server = 1;
 }
 
@@ -780,15 +784,15 @@ message CreateCustomOperatingSystemRequest {
   string workspace_id = 4;
   // Exactly one source.
   oneof source {
-    CustomOperatingSystemSnapshotSource snapshot = 5;
+    CustomOperatingSystemDiskBackupSource disk_backup = 5;
     CustomOperatingSystemBucketSource bucket_object = 6;
     // A copy of this Custom Operating System (it must be READY).
     string custom_operating_system_id = 7;
   }
-  // The Location to store it in. Empty means the source's Location (a Snapshot's
-  // Server's, a Custom Operating System's own). An object in a bucket needs
+  // The Location to store it in. Empty means the source's Location (a disk
+  // backup's Server's, a Custom Operating System's own). An object in a bucket needs
   // one (the bucket's Location is not used: the disk is copied inside the platform).
-  // A Snapshot cannot be saved to another Location (INVALID_ARGUMENT): copy
+  // A disk backup cannot be saved to another Location (INVALID_ARGUMENT): copy
   // the Custom Operating System instead.
   string location = 8;
   // The system runs cloud-init (see CustomOperatingSystem.cloud_init).
