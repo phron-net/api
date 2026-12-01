@@ -395,14 +395,18 @@ type ServerServiceClient interface {
 	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
 	// quarantined: attaching changes the Server's hardware, which only a stopped
 	// Server takes (stop it, attach, start it). Idempotent for a Server already
-	// attached. The platform's first-boot network setup runs once, at the
-	// Server's first boot: a Server attached after that must configure the new
-	// interface itself, from the address and MAC the response gives.
+	// attached. The Server's next start configures the new interface in the
+	// guest: cloud-init applies the platform's network settings at every boot,
+	// rewriting its own network settings file, so keep your own network settings
+	// in a separate file. A Server of a Custom Operating System that does not run
+	// cloud-init configures the interface itself, from the address and MAC the
+	// response gives.
 	AttachServerToPrivateNetwork(context.Context, *connect.Request[v1.AttachServerToPrivateNetworkRequest]) (*connect.Response[v1.AttachServerToPrivateNetworkResponse], error)
 	// DetachServerFromPrivateNetwork removes the Server's interface on a
 	// Private Network and frees its address. FAILED_PRECONDITION unless the
 	// Server is STOPPED, and while it is quarantined. Idempotent for a Server
-	// that is not attached.
+	// that is not attached. The Server's next start removes the interface's
+	// settings from the guest, where cloud-init configured it.
 	DetachServerFromPrivateNetwork(context.Context, *connect.Request[v1.DetachServerFromPrivateNetworkRequest]) (*connect.Response[v1.DetachServerFromPrivateNetworkResponse], error)
 	// GetServerTraffic returns a Server's network traffic in hourly buckets
 	// over a time range. An hour with no measurement has no bucket, which is not
@@ -1141,14 +1145,18 @@ type ServerServiceHandler interface {
 	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
 	// quarantined: attaching changes the Server's hardware, which only a stopped
 	// Server takes (stop it, attach, start it). Idempotent for a Server already
-	// attached. The platform's first-boot network setup runs once, at the
-	// Server's first boot: a Server attached after that must configure the new
-	// interface itself, from the address and MAC the response gives.
+	// attached. The Server's next start configures the new interface in the
+	// guest: cloud-init applies the platform's network settings at every boot,
+	// rewriting its own network settings file, so keep your own network settings
+	// in a separate file. A Server of a Custom Operating System that does not run
+	// cloud-init configures the interface itself, from the address and MAC the
+	// response gives.
 	AttachServerToPrivateNetwork(context.Context, *connect.Request[v1.AttachServerToPrivateNetworkRequest]) (*connect.Response[v1.AttachServerToPrivateNetworkResponse], error)
 	// DetachServerFromPrivateNetwork removes the Server's interface on a
 	// Private Network and frees its address. FAILED_PRECONDITION unless the
 	// Server is STOPPED, and while it is quarantined. Idempotent for a Server
-	// that is not attached.
+	// that is not attached. The Server's next start removes the interface's
+	// settings from the guest, where cloud-init configured it.
 	DetachServerFromPrivateNetwork(context.Context, *connect.Request[v1.DetachServerFromPrivateNetworkRequest]) (*connect.Response[v1.DetachServerFromPrivateNetworkResponse], error)
 	// GetServerTraffic returns a Server's network traffic in hourly buckets
 	// over a time range. An hour with no measurement has no bucket, which is not

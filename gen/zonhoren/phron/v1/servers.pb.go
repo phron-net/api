@@ -684,8 +684,8 @@ type CreateServerRequest struct {
 	// Private Networks (PrivateNetwork.id) to attach the Server to at creation,
 	// at most 4. Each must be READY, in the Server's Workspace and Location
 	// (NOT_FOUND for one that is not the caller's, INVALID_ARGUMENT for another
-	// Workspace or Location). The platform configures the Server's second
-	// interface at first boot. Part of what an idempotent retry must repeat.
+	// Workspace or Location). The platform configures the Server's interfaces
+	// on them when it boots. Part of what an idempotent retry must repeat.
 	PrivateNetworkIds []string `protobuf:"bytes,13,rep,name=private_network_ids,json=privateNetworkIds,proto3" json:"private_network_ids,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
