@@ -98,18 +98,18 @@ const (
 	// ServerServiceRequestServerMailPortsProcedure is the fully-qualified name of the ServerService's
 	// RequestServerMailPorts RPC.
 	ServerServiceRequestServerMailPortsProcedure = "/zonhoren.phron.v1.ServerService/RequestServerMailPorts"
-	// ServerServiceListServerBackupsProcedure is the fully-qualified name of the ServerService's
-	// ListServerBackups RPC.
-	ServerServiceListServerBackupsProcedure = "/zonhoren.phron.v1.ServerService/ListServerBackups"
-	// ServerServiceCreateServerSnapshotProcedure is the fully-qualified name of the ServerService's
-	// CreateServerSnapshot RPC.
-	ServerServiceCreateServerSnapshotProcedure = "/zonhoren.phron.v1.ServerService/CreateServerSnapshot"
-	// ServerServiceDeleteServerSnapshotProcedure is the fully-qualified name of the ServerService's
-	// DeleteServerSnapshot RPC.
-	ServerServiceDeleteServerSnapshotProcedure = "/zonhoren.phron.v1.ServerService/DeleteServerSnapshot"
-	// ServerServiceRestoreServerProcedure is the fully-qualified name of the ServerService's
-	// RestoreServer RPC.
-	ServerServiceRestoreServerProcedure = "/zonhoren.phron.v1.ServerService/RestoreServer"
+	// ServerServiceListServerDiskBackupsProcedure is the fully-qualified name of the ServerService's
+	// ListServerDiskBackups RPC.
+	ServerServiceListServerDiskBackupsProcedure = "/zonhoren.phron.v1.ServerService/ListServerDiskBackups"
+	// ServerServiceCreateServerDiskBackupProcedure is the fully-qualified name of the ServerService's
+	// CreateServerDiskBackup RPC.
+	ServerServiceCreateServerDiskBackupProcedure = "/zonhoren.phron.v1.ServerService/CreateServerDiskBackup"
+	// ServerServiceDeleteServerDiskBackupProcedure is the fully-qualified name of the ServerService's
+	// DeleteServerDiskBackup RPC.
+	ServerServiceDeleteServerDiskBackupProcedure = "/zonhoren.phron.v1.ServerService/DeleteServerDiskBackup"
+	// ServerServiceRestoreServerDiskProcedure is the fully-qualified name of the ServerService's
+	// RestoreServerDisk RPC.
+	ServerServiceRestoreServerDiskProcedure = "/zonhoren.phron.v1.ServerService/RestoreServerDisk"
 	// ServerServiceCreateCustomOperatingSystemProcedure is the fully-qualified name of the
 	// ServerService's CreateCustomOperatingSystem RPC.
 	ServerServiceCreateCustomOperatingSystemProcedure = "/zonhoren.phron.v1.ServerService/CreateCustomOperatingSystem"
@@ -188,7 +188,7 @@ type ServerServiceClient interface {
 	// ListServers lists the Organization's Servers, newest first.
 	ListServers(context.Context, *connect.Request[v1.ListServersRequest]) (*connect.Response[v1.ListServersResponse], error)
 	GetServer(context.Context, *connect.Request[v1.GetServerRequest]) (*connect.Response[v1.GetServerResponse], error)
-	// DeleteServer deletes a Server, its disk and its backups, and releases its
+	// DeleteServer deletes a Server, its disk and its disk backups, and releases its
 	// /64, for good. Billing stops when the Server is gone. Works at any balance
 	// and in any state but DELETED, unless the Server is quarantined;
 	// idempotent. The response carries the Server in state DELETING.
@@ -267,7 +267,7 @@ type ServerServiceClient interface {
 	// Location. A cold move, only on the customer's request: the platform never
 	// does it by itself. The Server is stopped if it is running, moved, and
 	// started again, so it restarts (a Server that was stopped stays stopped);
-	// its disk, address, firewall, Backups and billing are kept. The new boot
+	// its disk, address, firewall, disk backups and billing are kept. The new boot
 	// sees the new series' processor, so software tied to the old one's
 	// instructions may need checking. `size`, when given, is applied in the same
 	// restart (the same rules as ResizeServer; the tier stays). FAILED_PRECONDITION
@@ -304,42 +304,45 @@ type ServerServiceClient interface {
 	// pending; FAILED_PRECONDITION when the ports are already open or the Server
 	// is FAILED, DELETING or DELETED.
 	RequestServerMailPorts(context.Context, *connect.Request[v1.RequestServerMailPortsRequest]) (*connect.Response[v1.RequestServerMailPortsResponse], error)
-	// ListServerBackups lists a Server's saved copies, both kinds: the daily
-	// Backups and the on-demand Snapshots, told apart by ServerBackup.kind.
-	// Newest first. Only copies that have not expired. server_id may name a
-	// DELETED Server of the Organization (ListServers with include_deleted
-	// finds it): its Backups and Snapshots stay listed for seven days after its
-	// deletion and can start a new Server (CreateServerRequest.restore_from_backup_id).
-	ListServerBackups(context.Context, *connect.Request[v1.ListServerBackupsRequest]) (*connect.Response[v1.ListServerBackupsResponse], error)
-	// CreateServerSnapshot takes an on-demand Snapshot of a running or stopped
-	// Server's disk. The response carries it in state CREATING.
-	// FAILED_PRECONDITION when the Server already has three Snapshots (delete
-	// one first), or is not running or stopped.
-	CreateServerSnapshot(context.Context, *connect.Request[v1.CreateServerSnapshotRequest]) (*connect.Response[v1.CreateServerSnapshotResponse], error)
-	// DeleteServerSnapshot deletes a Snapshot. FAILED_PRECONDITION for a Backup:
-	// those expire by themselves. Idempotent.
-	DeleteServerSnapshot(context.Context, *connect.Request[v1.DeleteServerSnapshotRequest]) (*connect.Response[v1.DeleteServerSnapshotResponse], error)
-	// RestoreServer replaces a live Server's disk with the contents of one of its
-	// own Backups or Snapshots. The Server keeps its /64 and its size,
-	// and the backup itself is kept. The call returns once the restore has
-	// started. First a copy of the disk as it is now is taken and waited for (a
-	// ServerBackup of kind PRE_RESTORE: outside the Snapshot cap, kept seven days;
-	// minutes, by disk size), so a restore can be undone; the Server runs while
-	// that is taken. If the copy cannot be taken the restore does not go on and
-	// the Server is left as it was. Then the Server is stopped while its disk is
-	// replaced and started again afterwards if it was running. The Server reads
-	// PROVISIONING for the whole of it. The disk is replaced, not kept: a
-	// restore that fails leaves the Server stopped with no usable disk, and the
-	// customer asks again (the copy is kept). A deleted Server is not restored
-	// in place: its copies start a new Server
-	// (CreateServerRequest.restore_from_backup_id).
-	// FAILED_PRECONDITION unless the backup is READY and the Server is running
-	// or stopped.
-	RestoreServer(context.Context, *connect.Request[v1.RestoreServerRequest]) (*connect.Response[v1.RestoreServerResponse], error)
+	// ListServerDiskBackups lists a Server's disk backups: the scheduled ones, the
+	// on-demand ones and the "Before restore" copies, told apart by
+	// ServerDiskBackup.kind. Newest first. Only copies that have not expired.
+	// server_id may name a DELETED Server of the Organization (ListServers with
+	// include_deleted finds it): its disk backups stay listed for seven days
+	// after its deletion and can start a new Server
+	// (CreateServerRequest.restore_from_disk_backup_id).
+	ListServerDiskBackups(context.Context, *connect.Request[v1.ListServerDiskBackupsRequest]) (*connect.Response[v1.ListServerDiskBackupsResponse], error)
+	// CreateServerDiskBackup takes an on-demand disk backup of a running or
+	// stopped Server. The response carries it in state CREATING.
+	// FAILED_PRECONDITION when the Server already holds
+	// ServerDiskBackupLimits.max_on_demand_disk_backups (delete one first), is not
+	// running or stopped, or its Workspace has no credit left.
+	CreateServerDiskBackup(context.Context, *connect.Request[v1.CreateServerDiskBackupRequest]) (*connect.Response[v1.CreateServerDiskBackupResponse], error)
+	// DeleteServerDiskBackup deletes an on-demand disk backup or a "Before
+	// restore" copy. FAILED_PRECONDITION for a scheduled disk backup: those expire
+	// by themselves. Idempotent.
+	DeleteServerDiskBackup(context.Context, *connect.Request[v1.DeleteServerDiskBackupRequest]) (*connect.Response[v1.DeleteServerDiskBackupResponse], error)
+	// RestoreServerDisk replaces a live Server's disk with the contents of one of
+	// its own disk backups. Only the disk is restored: the Server keeps its
+	// addresses, its size, its firewall and its settings, and the disk backup
+	// itself is kept. The call returns once the restore has started. First a copy
+	// of the disk as it is now is taken and waited for (a ServerDiskBackup of kind
+	// PRE_RESTORE: outside the on-demand cap, kept seven days; minutes, by disk
+	// size), so a restore can be undone; the Server runs while that is taken. If
+	// the copy cannot be taken the restore does not go on and the Server is left
+	// as it was. Then the Server is stopped while its disk is replaced and started
+	// again afterwards if it was running. The Server reads PROVISIONING for the
+	// whole of it. The disk is replaced, not kept: a restore that fails leaves the
+	// Server stopped with no usable disk, and the customer asks again (the copy is
+	// kept). A deleted Server is not restored in place: its disk backups start a
+	// new Server (CreateServerRequest.restore_from_disk_backup_id).
+	// FAILED_PRECONDITION unless the disk backup is READY and the Server is
+	// running or stopped.
+	RestoreServerDisk(context.Context, *connect.Request[v1.RestoreServerDiskRequest]) (*connect.Response[v1.RestoreServerDiskResponse], error)
 	// CreateCustomOperatingSystem starts saving a disk as a Custom Operating
 	// System of a Workspace and returns it in state IMPORTING; read it again with
 	// GetCustomOperatingSystem until it is READY or FAILED. The source is a
-	// Snapshot of a Server of this Organization (the Location is the Server's),
+	// disk backup of a Server of this Organization (the Location is the Server's),
 	// an object in one of the Organization's own Object Storage buckets (the
 	// caller needs read access to that bucket; the object's size is read before
 	// the import starts and a size over the platform's limit is
@@ -348,7 +351,7 @@ type ServerServiceClient interface {
 	// another Location). It is billed from the moment it is accepted.
 	// NOT_FOUND for a source, Workspace, bucket or object that is not the
 	// caller's. FAILED_PRECONDITION when the balance is not positive, when the
-	// Snapshot is not READY, or when its Server is quarantined. Idempotent on
+	// disk backup is not READY, or when its Server is quarantined. Idempotent on
 	// request_id: the same request_id and fields return the same record; other
 	// fields are ALREADY_EXISTS.
 	CreateCustomOperatingSystem(context.Context, *connect.Request[v1.CreateCustomOperatingSystemRequest]) (*connect.Response[v1.CreateCustomOperatingSystemResponse], error)
@@ -550,28 +553,28 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(serverServiceMethods.ByName("RequestServerMailPorts")),
 			connect.WithClientOptions(opts...),
 		),
-		listServerBackups: connect.NewClient[v1.ListServerBackupsRequest, v1.ListServerBackupsResponse](
+		listServerDiskBackups: connect.NewClient[v1.ListServerDiskBackupsRequest, v1.ListServerDiskBackupsResponse](
 			httpClient,
-			baseURL+ServerServiceListServerBackupsProcedure,
-			connect.WithSchema(serverServiceMethods.ByName("ListServerBackups")),
+			baseURL+ServerServiceListServerDiskBackupsProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("ListServerDiskBackups")),
 			connect.WithClientOptions(opts...),
 		),
-		createServerSnapshot: connect.NewClient[v1.CreateServerSnapshotRequest, v1.CreateServerSnapshotResponse](
+		createServerDiskBackup: connect.NewClient[v1.CreateServerDiskBackupRequest, v1.CreateServerDiskBackupResponse](
 			httpClient,
-			baseURL+ServerServiceCreateServerSnapshotProcedure,
-			connect.WithSchema(serverServiceMethods.ByName("CreateServerSnapshot")),
+			baseURL+ServerServiceCreateServerDiskBackupProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("CreateServerDiskBackup")),
 			connect.WithClientOptions(opts...),
 		),
-		deleteServerSnapshot: connect.NewClient[v1.DeleteServerSnapshotRequest, v1.DeleteServerSnapshotResponse](
+		deleteServerDiskBackup: connect.NewClient[v1.DeleteServerDiskBackupRequest, v1.DeleteServerDiskBackupResponse](
 			httpClient,
-			baseURL+ServerServiceDeleteServerSnapshotProcedure,
-			connect.WithSchema(serverServiceMethods.ByName("DeleteServerSnapshot")),
+			baseURL+ServerServiceDeleteServerDiskBackupProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("DeleteServerDiskBackup")),
 			connect.WithClientOptions(opts...),
 		),
-		restoreServer: connect.NewClient[v1.RestoreServerRequest, v1.RestoreServerResponse](
+		restoreServerDisk: connect.NewClient[v1.RestoreServerDiskRequest, v1.RestoreServerDiskResponse](
 			httpClient,
-			baseURL+ServerServiceRestoreServerProcedure,
-			connect.WithSchema(serverServiceMethods.ByName("RestoreServer")),
+			baseURL+ServerServiceRestoreServerDiskProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("RestoreServerDisk")),
 			connect.WithClientOptions(opts...),
 		),
 		createCustomOperatingSystem: connect.NewClient[v1.CreateCustomOperatingSystemRequest, v1.CreateCustomOperatingSystemResponse](
@@ -679,10 +682,10 @@ type serverServiceClient struct {
 	getServerFirewall              *connect.Client[v1.GetServerFirewallRequest, v1.GetServerFirewallResponse]
 	replaceServerFirewall          *connect.Client[v1.ReplaceServerFirewallRequest, v1.ReplaceServerFirewallResponse]
 	requestServerMailPorts         *connect.Client[v1.RequestServerMailPortsRequest, v1.RequestServerMailPortsResponse]
-	listServerBackups              *connect.Client[v1.ListServerBackupsRequest, v1.ListServerBackupsResponse]
-	createServerSnapshot           *connect.Client[v1.CreateServerSnapshotRequest, v1.CreateServerSnapshotResponse]
-	deleteServerSnapshot           *connect.Client[v1.DeleteServerSnapshotRequest, v1.DeleteServerSnapshotResponse]
-	restoreServer                  *connect.Client[v1.RestoreServerRequest, v1.RestoreServerResponse]
+	listServerDiskBackups          *connect.Client[v1.ListServerDiskBackupsRequest, v1.ListServerDiskBackupsResponse]
+	createServerDiskBackup         *connect.Client[v1.CreateServerDiskBackupRequest, v1.CreateServerDiskBackupResponse]
+	deleteServerDiskBackup         *connect.Client[v1.DeleteServerDiskBackupRequest, v1.DeleteServerDiskBackupResponse]
+	restoreServerDisk              *connect.Client[v1.RestoreServerDiskRequest, v1.RestoreServerDiskResponse]
 	createCustomOperatingSystem    *connect.Client[v1.CreateCustomOperatingSystemRequest, v1.CreateCustomOperatingSystemResponse]
 	getCustomOperatingSystem       *connect.Client[v1.GetCustomOperatingSystemRequest, v1.GetCustomOperatingSystemResponse]
 	listCustomOperatingSystems     *connect.Client[v1.ListCustomOperatingSystemsRequest, v1.ListCustomOperatingSystemsResponse]
@@ -808,24 +811,24 @@ func (c *serverServiceClient) RequestServerMailPorts(ctx context.Context, req *c
 	return c.requestServerMailPorts.CallUnary(ctx, req)
 }
 
-// ListServerBackups calls zonhoren.phron.v1.ServerService.ListServerBackups.
-func (c *serverServiceClient) ListServerBackups(ctx context.Context, req *connect.Request[v1.ListServerBackupsRequest]) (*connect.Response[v1.ListServerBackupsResponse], error) {
-	return c.listServerBackups.CallUnary(ctx, req)
+// ListServerDiskBackups calls zonhoren.phron.v1.ServerService.ListServerDiskBackups.
+func (c *serverServiceClient) ListServerDiskBackups(ctx context.Context, req *connect.Request[v1.ListServerDiskBackupsRequest]) (*connect.Response[v1.ListServerDiskBackupsResponse], error) {
+	return c.listServerDiskBackups.CallUnary(ctx, req)
 }
 
-// CreateServerSnapshot calls zonhoren.phron.v1.ServerService.CreateServerSnapshot.
-func (c *serverServiceClient) CreateServerSnapshot(ctx context.Context, req *connect.Request[v1.CreateServerSnapshotRequest]) (*connect.Response[v1.CreateServerSnapshotResponse], error) {
-	return c.createServerSnapshot.CallUnary(ctx, req)
+// CreateServerDiskBackup calls zonhoren.phron.v1.ServerService.CreateServerDiskBackup.
+func (c *serverServiceClient) CreateServerDiskBackup(ctx context.Context, req *connect.Request[v1.CreateServerDiskBackupRequest]) (*connect.Response[v1.CreateServerDiskBackupResponse], error) {
+	return c.createServerDiskBackup.CallUnary(ctx, req)
 }
 
-// DeleteServerSnapshot calls zonhoren.phron.v1.ServerService.DeleteServerSnapshot.
-func (c *serverServiceClient) DeleteServerSnapshot(ctx context.Context, req *connect.Request[v1.DeleteServerSnapshotRequest]) (*connect.Response[v1.DeleteServerSnapshotResponse], error) {
-	return c.deleteServerSnapshot.CallUnary(ctx, req)
+// DeleteServerDiskBackup calls zonhoren.phron.v1.ServerService.DeleteServerDiskBackup.
+func (c *serverServiceClient) DeleteServerDiskBackup(ctx context.Context, req *connect.Request[v1.DeleteServerDiskBackupRequest]) (*connect.Response[v1.DeleteServerDiskBackupResponse], error) {
+	return c.deleteServerDiskBackup.CallUnary(ctx, req)
 }
 
-// RestoreServer calls zonhoren.phron.v1.ServerService.RestoreServer.
-func (c *serverServiceClient) RestoreServer(ctx context.Context, req *connect.Request[v1.RestoreServerRequest]) (*connect.Response[v1.RestoreServerResponse], error) {
-	return c.restoreServer.CallUnary(ctx, req)
+// RestoreServerDisk calls zonhoren.phron.v1.ServerService.RestoreServerDisk.
+func (c *serverServiceClient) RestoreServerDisk(ctx context.Context, req *connect.Request[v1.RestoreServerDiskRequest]) (*connect.Response[v1.RestoreServerDiskResponse], error) {
+	return c.restoreServerDisk.CallUnary(ctx, req)
 }
 
 // CreateCustomOperatingSystem calls zonhoren.phron.v1.ServerService.CreateCustomOperatingSystem.
@@ -931,7 +934,7 @@ type ServerServiceHandler interface {
 	// ListServers lists the Organization's Servers, newest first.
 	ListServers(context.Context, *connect.Request[v1.ListServersRequest]) (*connect.Response[v1.ListServersResponse], error)
 	GetServer(context.Context, *connect.Request[v1.GetServerRequest]) (*connect.Response[v1.GetServerResponse], error)
-	// DeleteServer deletes a Server, its disk and its backups, and releases its
+	// DeleteServer deletes a Server, its disk and its disk backups, and releases its
 	// /64, for good. Billing stops when the Server is gone. Works at any balance
 	// and in any state but DELETED, unless the Server is quarantined;
 	// idempotent. The response carries the Server in state DELETING.
@@ -1010,7 +1013,7 @@ type ServerServiceHandler interface {
 	// Location. A cold move, only on the customer's request: the platform never
 	// does it by itself. The Server is stopped if it is running, moved, and
 	// started again, so it restarts (a Server that was stopped stays stopped);
-	// its disk, address, firewall, Backups and billing are kept. The new boot
+	// its disk, address, firewall, disk backups and billing are kept. The new boot
 	// sees the new series' processor, so software tied to the old one's
 	// instructions may need checking. `size`, when given, is applied in the same
 	// restart (the same rules as ResizeServer; the tier stays). FAILED_PRECONDITION
@@ -1047,42 +1050,45 @@ type ServerServiceHandler interface {
 	// pending; FAILED_PRECONDITION when the ports are already open or the Server
 	// is FAILED, DELETING or DELETED.
 	RequestServerMailPorts(context.Context, *connect.Request[v1.RequestServerMailPortsRequest]) (*connect.Response[v1.RequestServerMailPortsResponse], error)
-	// ListServerBackups lists a Server's saved copies, both kinds: the daily
-	// Backups and the on-demand Snapshots, told apart by ServerBackup.kind.
-	// Newest first. Only copies that have not expired. server_id may name a
-	// DELETED Server of the Organization (ListServers with include_deleted
-	// finds it): its Backups and Snapshots stay listed for seven days after its
-	// deletion and can start a new Server (CreateServerRequest.restore_from_backup_id).
-	ListServerBackups(context.Context, *connect.Request[v1.ListServerBackupsRequest]) (*connect.Response[v1.ListServerBackupsResponse], error)
-	// CreateServerSnapshot takes an on-demand Snapshot of a running or stopped
-	// Server's disk. The response carries it in state CREATING.
-	// FAILED_PRECONDITION when the Server already has three Snapshots (delete
-	// one first), or is not running or stopped.
-	CreateServerSnapshot(context.Context, *connect.Request[v1.CreateServerSnapshotRequest]) (*connect.Response[v1.CreateServerSnapshotResponse], error)
-	// DeleteServerSnapshot deletes a Snapshot. FAILED_PRECONDITION for a Backup:
-	// those expire by themselves. Idempotent.
-	DeleteServerSnapshot(context.Context, *connect.Request[v1.DeleteServerSnapshotRequest]) (*connect.Response[v1.DeleteServerSnapshotResponse], error)
-	// RestoreServer replaces a live Server's disk with the contents of one of its
-	// own Backups or Snapshots. The Server keeps its /64 and its size,
-	// and the backup itself is kept. The call returns once the restore has
-	// started. First a copy of the disk as it is now is taken and waited for (a
-	// ServerBackup of kind PRE_RESTORE: outside the Snapshot cap, kept seven days;
-	// minutes, by disk size), so a restore can be undone; the Server runs while
-	// that is taken. If the copy cannot be taken the restore does not go on and
-	// the Server is left as it was. Then the Server is stopped while its disk is
-	// replaced and started again afterwards if it was running. The Server reads
-	// PROVISIONING for the whole of it. The disk is replaced, not kept: a
-	// restore that fails leaves the Server stopped with no usable disk, and the
-	// customer asks again (the copy is kept). A deleted Server is not restored
-	// in place: its copies start a new Server
-	// (CreateServerRequest.restore_from_backup_id).
-	// FAILED_PRECONDITION unless the backup is READY and the Server is running
-	// or stopped.
-	RestoreServer(context.Context, *connect.Request[v1.RestoreServerRequest]) (*connect.Response[v1.RestoreServerResponse], error)
+	// ListServerDiskBackups lists a Server's disk backups: the scheduled ones, the
+	// on-demand ones and the "Before restore" copies, told apart by
+	// ServerDiskBackup.kind. Newest first. Only copies that have not expired.
+	// server_id may name a DELETED Server of the Organization (ListServers with
+	// include_deleted finds it): its disk backups stay listed for seven days
+	// after its deletion and can start a new Server
+	// (CreateServerRequest.restore_from_disk_backup_id).
+	ListServerDiskBackups(context.Context, *connect.Request[v1.ListServerDiskBackupsRequest]) (*connect.Response[v1.ListServerDiskBackupsResponse], error)
+	// CreateServerDiskBackup takes an on-demand disk backup of a running or
+	// stopped Server. The response carries it in state CREATING.
+	// FAILED_PRECONDITION when the Server already holds
+	// ServerDiskBackupLimits.max_on_demand_disk_backups (delete one first), is not
+	// running or stopped, or its Workspace has no credit left.
+	CreateServerDiskBackup(context.Context, *connect.Request[v1.CreateServerDiskBackupRequest]) (*connect.Response[v1.CreateServerDiskBackupResponse], error)
+	// DeleteServerDiskBackup deletes an on-demand disk backup or a "Before
+	// restore" copy. FAILED_PRECONDITION for a scheduled disk backup: those expire
+	// by themselves. Idempotent.
+	DeleteServerDiskBackup(context.Context, *connect.Request[v1.DeleteServerDiskBackupRequest]) (*connect.Response[v1.DeleteServerDiskBackupResponse], error)
+	// RestoreServerDisk replaces a live Server's disk with the contents of one of
+	// its own disk backups. Only the disk is restored: the Server keeps its
+	// addresses, its size, its firewall and its settings, and the disk backup
+	// itself is kept. The call returns once the restore has started. First a copy
+	// of the disk as it is now is taken and waited for (a ServerDiskBackup of kind
+	// PRE_RESTORE: outside the on-demand cap, kept seven days; minutes, by disk
+	// size), so a restore can be undone; the Server runs while that is taken. If
+	// the copy cannot be taken the restore does not go on and the Server is left
+	// as it was. Then the Server is stopped while its disk is replaced and started
+	// again afterwards if it was running. The Server reads PROVISIONING for the
+	// whole of it. The disk is replaced, not kept: a restore that fails leaves the
+	// Server stopped with no usable disk, and the customer asks again (the copy is
+	// kept). A deleted Server is not restored in place: its disk backups start a
+	// new Server (CreateServerRequest.restore_from_disk_backup_id).
+	// FAILED_PRECONDITION unless the disk backup is READY and the Server is
+	// running or stopped.
+	RestoreServerDisk(context.Context, *connect.Request[v1.RestoreServerDiskRequest]) (*connect.Response[v1.RestoreServerDiskResponse], error)
 	// CreateCustomOperatingSystem starts saving a disk as a Custom Operating
 	// System of a Workspace and returns it in state IMPORTING; read it again with
 	// GetCustomOperatingSystem until it is READY or FAILED. The source is a
-	// Snapshot of a Server of this Organization (the Location is the Server's),
+	// disk backup of a Server of this Organization (the Location is the Server's),
 	// an object in one of the Organization's own Object Storage buckets (the
 	// caller needs read access to that bucket; the object's size is read before
 	// the import starts and a size over the platform's limit is
@@ -1091,7 +1097,7 @@ type ServerServiceHandler interface {
 	// another Location). It is billed from the moment it is accepted.
 	// NOT_FOUND for a source, Workspace, bucket or object that is not the
 	// caller's. FAILED_PRECONDITION when the balance is not positive, when the
-	// Snapshot is not READY, or when its Server is quarantined. Idempotent on
+	// disk backup is not READY, or when its Server is quarantined. Idempotent on
 	// request_id: the same request_id and fields return the same record; other
 	// fields are ALREADY_EXISTS.
 	CreateCustomOperatingSystem(context.Context, *connect.Request[v1.CreateCustomOperatingSystemRequest]) (*connect.Response[v1.CreateCustomOperatingSystemResponse], error)
@@ -1289,28 +1295,28 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(serverServiceMethods.ByName("RequestServerMailPorts")),
 		connect.WithHandlerOptions(opts...),
 	)
-	serverServiceListServerBackupsHandler := connect.NewUnaryHandler(
-		ServerServiceListServerBackupsProcedure,
-		svc.ListServerBackups,
-		connect.WithSchema(serverServiceMethods.ByName("ListServerBackups")),
+	serverServiceListServerDiskBackupsHandler := connect.NewUnaryHandler(
+		ServerServiceListServerDiskBackupsProcedure,
+		svc.ListServerDiskBackups,
+		connect.WithSchema(serverServiceMethods.ByName("ListServerDiskBackups")),
 		connect.WithHandlerOptions(opts...),
 	)
-	serverServiceCreateServerSnapshotHandler := connect.NewUnaryHandler(
-		ServerServiceCreateServerSnapshotProcedure,
-		svc.CreateServerSnapshot,
-		connect.WithSchema(serverServiceMethods.ByName("CreateServerSnapshot")),
+	serverServiceCreateServerDiskBackupHandler := connect.NewUnaryHandler(
+		ServerServiceCreateServerDiskBackupProcedure,
+		svc.CreateServerDiskBackup,
+		connect.WithSchema(serverServiceMethods.ByName("CreateServerDiskBackup")),
 		connect.WithHandlerOptions(opts...),
 	)
-	serverServiceDeleteServerSnapshotHandler := connect.NewUnaryHandler(
-		ServerServiceDeleteServerSnapshotProcedure,
-		svc.DeleteServerSnapshot,
-		connect.WithSchema(serverServiceMethods.ByName("DeleteServerSnapshot")),
+	serverServiceDeleteServerDiskBackupHandler := connect.NewUnaryHandler(
+		ServerServiceDeleteServerDiskBackupProcedure,
+		svc.DeleteServerDiskBackup,
+		connect.WithSchema(serverServiceMethods.ByName("DeleteServerDiskBackup")),
 		connect.WithHandlerOptions(opts...),
 	)
-	serverServiceRestoreServerHandler := connect.NewUnaryHandler(
-		ServerServiceRestoreServerProcedure,
-		svc.RestoreServer,
-		connect.WithSchema(serverServiceMethods.ByName("RestoreServer")),
+	serverServiceRestoreServerDiskHandler := connect.NewUnaryHandler(
+		ServerServiceRestoreServerDiskProcedure,
+		svc.RestoreServerDisk,
+		connect.WithSchema(serverServiceMethods.ByName("RestoreServerDisk")),
 		connect.WithHandlerOptions(opts...),
 	)
 	serverServiceCreateCustomOperatingSystemHandler := connect.NewUnaryHandler(
@@ -1437,14 +1443,14 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 			serverServiceReplaceServerFirewallHandler.ServeHTTP(w, r)
 		case ServerServiceRequestServerMailPortsProcedure:
 			serverServiceRequestServerMailPortsHandler.ServeHTTP(w, r)
-		case ServerServiceListServerBackupsProcedure:
-			serverServiceListServerBackupsHandler.ServeHTTP(w, r)
-		case ServerServiceCreateServerSnapshotProcedure:
-			serverServiceCreateServerSnapshotHandler.ServeHTTP(w, r)
-		case ServerServiceDeleteServerSnapshotProcedure:
-			serverServiceDeleteServerSnapshotHandler.ServeHTTP(w, r)
-		case ServerServiceRestoreServerProcedure:
-			serverServiceRestoreServerHandler.ServeHTTP(w, r)
+		case ServerServiceListServerDiskBackupsProcedure:
+			serverServiceListServerDiskBackupsHandler.ServeHTTP(w, r)
+		case ServerServiceCreateServerDiskBackupProcedure:
+			serverServiceCreateServerDiskBackupHandler.ServeHTTP(w, r)
+		case ServerServiceDeleteServerDiskBackupProcedure:
+			serverServiceDeleteServerDiskBackupHandler.ServeHTTP(w, r)
+		case ServerServiceRestoreServerDiskProcedure:
+			serverServiceRestoreServerDiskHandler.ServeHTTP(w, r)
 		case ServerServiceCreateCustomOperatingSystemProcedure:
 			serverServiceCreateCustomOperatingSystemHandler.ServeHTTP(w, r)
 		case ServerServiceGetCustomOperatingSystemProcedure:
@@ -1568,20 +1574,20 @@ func (UnimplementedServerServiceHandler) RequestServerMailPorts(context.Context,
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.RequestServerMailPorts is not implemented"))
 }
 
-func (UnimplementedServerServiceHandler) ListServerBackups(context.Context, *connect.Request[v1.ListServerBackupsRequest]) (*connect.Response[v1.ListServerBackupsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.ListServerBackups is not implemented"))
+func (UnimplementedServerServiceHandler) ListServerDiskBackups(context.Context, *connect.Request[v1.ListServerDiskBackupsRequest]) (*connect.Response[v1.ListServerDiskBackupsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.ListServerDiskBackups is not implemented"))
 }
 
-func (UnimplementedServerServiceHandler) CreateServerSnapshot(context.Context, *connect.Request[v1.CreateServerSnapshotRequest]) (*connect.Response[v1.CreateServerSnapshotResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.CreateServerSnapshot is not implemented"))
+func (UnimplementedServerServiceHandler) CreateServerDiskBackup(context.Context, *connect.Request[v1.CreateServerDiskBackupRequest]) (*connect.Response[v1.CreateServerDiskBackupResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.CreateServerDiskBackup is not implemented"))
 }
 
-func (UnimplementedServerServiceHandler) DeleteServerSnapshot(context.Context, *connect.Request[v1.DeleteServerSnapshotRequest]) (*connect.Response[v1.DeleteServerSnapshotResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.DeleteServerSnapshot is not implemented"))
+func (UnimplementedServerServiceHandler) DeleteServerDiskBackup(context.Context, *connect.Request[v1.DeleteServerDiskBackupRequest]) (*connect.Response[v1.DeleteServerDiskBackupResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.DeleteServerDiskBackup is not implemented"))
 }
 
-func (UnimplementedServerServiceHandler) RestoreServer(context.Context, *connect.Request[v1.RestoreServerRequest]) (*connect.Response[v1.RestoreServerResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.RestoreServer is not implemented"))
+func (UnimplementedServerServiceHandler) RestoreServerDisk(context.Context, *connect.Request[v1.RestoreServerDiskRequest]) (*connect.Response[v1.RestoreServerDiskResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.RestoreServerDisk is not implemented"))
 }
 
 func (UnimplementedServerServiceHandler) CreateCustomOperatingSystem(context.Context, *connect.Request[v1.CreateCustomOperatingSystemRequest]) (*connect.Response[v1.CreateCustomOperatingSystemResponse], error) {

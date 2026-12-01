@@ -622,25 +622,25 @@ type CreateServerRequest struct {
 	// otherwise, naming the problems as QuoteServer does). The Server is billed
 	// under the Server Price in effect at creation.
 	Size *ServerSize `protobuf:"bytes,6,opt,name=size,proto3" json:"size,omitempty"`
-	// Start the new Server from a saved copy: the id of a ServerBackup (a
-	// Backup or a Snapshot) of a DELETED Server of this same Organization
-	// (ListServers with include_deleted finds it; its copies stay for seven days
-	// after the deletion). The new Server is built as usual (its own address, its
-	// own SSH keys, the size above) and takes the copy's disk, so its files are
-	// the copy's and its address is new; it has the Operating System of the
-	// Server the copy came from (this request's operating_system_id is then
-	// ignored). The size's disk must be at least the copy's disk_gib
-	// (INVALID_ARGUMENT otherwise). FAILED_PRECONDITION when the copy's Server
-	// still exists (restore it in place with RestoreServer), when the copy is not
-	// READY, or when a Server made from that Server's copies already exists
+	// Start the new Server from a disk backup: the id of a ServerDiskBackup (of
+	// any kind) of a DELETED Server of this same Organization (ListServers with
+	// include_deleted finds it; its disk backups stay for seven days after the
+	// deletion). The new Server is built as usual (its own address, its own SSH
+	// keys, the size above) and takes the backed-up disk, so its files are the
+	// backup's and its address is new; it has the Operating System of the Server
+	// the backup came from (this request's operating_system_id is then ignored).
+	// The size's disk must be at least the backup's disk_gib (INVALID_ARGUMENT
+	// otherwise). FAILED_PRECONDITION when the backup's Server still exists
+	// (restore its disk in place with RestoreServerDisk), when the backup is not
+	// READY, or when a Server made from that Server's disk backups already exists
 	// (delete it first: a Server's disk can be brought back once at a time).
 	// Empty: a Server from an Operating System, as before.
-	RestoreFromBackupId string `protobuf:"bytes,7,opt,name=restore_from_backup_id,json=restoreFromBackupId,proto3" json:"restore_from_backup_id,omitempty"`
+	RestoreFromDiskBackupId string `protobuf:"bytes,7,opt,name=restore_from_disk_backup_id,json=restoreFromDiskBackupId,proto3" json:"restore_from_disk_backup_id,omitempty"`
 	// The Location (Location.id) the Server lives in, for good: it is never
 	// moved to another Location, and its disk and host stay there. Required,
 	// and INVALID_ARGUMENT when it is not a Location or not offered now
-	// (ListServerLocations). With restore_from_backup_id, empty means the
-	// Location of the Server the copy came from.
+	// (ListServerLocations). With restore_from_disk_backup_id, empty means the
+	// Location of the Server the disk backup came from.
 	Location string `protobuf:"bytes,8,opt,name=location,proto3" json:"location,omitempty"`
 	// The Workspace (its id) the new Server belongs to, for good: it is fixed
 	// at creation. Empty means the Organization's default Workspace. A Workspace
@@ -669,7 +669,7 @@ type CreateServerRequest struct {
 	// FAILED_PRECONDITION when it is not READY. The platform's first-boot part of
 	// the cloud-init user data is applied when the Custom Operating System says
 	// cloud_init; the Server's login_user is the Custom Operating System's.
-	// Exclusive with restore_from_backup_id.
+	// Exclusive with restore_from_disk_backup_id.
 	CustomOperatingSystemId string `protobuf:"bytes,11,opt,name=custom_operating_system_id,json=customOperatingSystemId,proto3" json:"custom_operating_system_id,omitempty"`
 	// The Server series (ServerSeries.code, as QuoteServerResponse.series lists
 	// them) the Server is created in and stays in until ChangeServerSeries. The
@@ -756,9 +756,9 @@ func (x *CreateServerRequest) GetSize() *ServerSize {
 	return nil
 }
 
-func (x *CreateServerRequest) GetRestoreFromBackupId() string {
+func (x *CreateServerRequest) GetRestoreFromDiskBackupId() string {
 	if x != nil {
-		return x.RestoreFromBackupId
+		return x.RestoreFromDiskBackupId
 	}
 	return ""
 }
@@ -2732,27 +2732,27 @@ func (x *RequestServerMailPortsResponse) GetServer() *Server {
 	return nil
 }
 
-type ListServerBackupsRequest struct {
+type ListServerDiskBackupsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ServerId      string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListServerBackupsRequest) Reset() {
-	*x = ListServerBackupsRequest{}
+func (x *ListServerDiskBackupsRequest) Reset() {
+	*x = ListServerDiskBackupsRequest{}
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListServerBackupsRequest) String() string {
+func (x *ListServerDiskBackupsRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListServerBackupsRequest) ProtoMessage() {}
+func (*ListServerDiskBackupsRequest) ProtoMessage() {}
 
-func (x *ListServerBackupsRequest) ProtoReflect() protoreflect.Message {
+func (x *ListServerDiskBackupsRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2764,42 +2764,42 @@ func (x *ListServerBackupsRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListServerBackupsRequest.ProtoReflect.Descriptor instead.
-func (*ListServerBackupsRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use ListServerDiskBackupsRequest.ProtoReflect.Descriptor instead.
+func (*ListServerDiskBackupsRequest) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{45}
 }
 
-func (x *ListServerBackupsRequest) GetServerId() string {
+func (x *ListServerDiskBackupsRequest) GetServerId() string {
 	if x != nil {
 		return x.ServerId
 	}
 	return ""
 }
 
-type ListServerBackupsResponse struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Backups []*ServerBackup        `protobuf:"bytes,1,rep,name=backups,proto3" json:"backups,omitempty"`
-	// The limits the platform applies to a Server's copies, so a page says the
-	// same numbers the platform keeps.
-	Limits        *ServerBackupLimits `protobuf:"bytes,2,opt,name=limits,proto3" json:"limits,omitempty"`
+type ListServerDiskBackupsResponse struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	DiskBackups []*ServerDiskBackup    `protobuf:"bytes,1,rep,name=disk_backups,json=diskBackups,proto3" json:"disk_backups,omitempty"`
+	// The limits the platform applies to a Server's disk backups, so a page says
+	// the same numbers the platform keeps.
+	Limits        *ServerDiskBackupLimits `protobuf:"bytes,2,opt,name=limits,proto3" json:"limits,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListServerBackupsResponse) Reset() {
-	*x = ListServerBackupsResponse{}
+func (x *ListServerDiskBackupsResponse) Reset() {
+	*x = ListServerDiskBackupsResponse{}
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListServerBackupsResponse) String() string {
+func (x *ListServerDiskBackupsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListServerBackupsResponse) ProtoMessage() {}
+func (*ListServerDiskBackupsResponse) ProtoMessage() {}
 
-func (x *ListServerBackupsResponse) ProtoReflect() protoreflect.Message {
+func (x *ListServerDiskBackupsResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2811,49 +2811,50 @@ func (x *ListServerBackupsResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListServerBackupsResponse.ProtoReflect.Descriptor instead.
-func (*ListServerBackupsResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use ListServerDiskBackupsResponse.ProtoReflect.Descriptor instead.
+func (*ListServerDiskBackupsResponse) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{46}
 }
 
-func (x *ListServerBackupsResponse) GetBackups() []*ServerBackup {
+func (x *ListServerDiskBackupsResponse) GetDiskBackups() []*ServerDiskBackup {
 	if x != nil {
-		return x.Backups
+		return x.DiskBackups
 	}
 	return nil
 }
 
-func (x *ListServerBackupsResponse) GetLimits() *ServerBackupLimits {
+func (x *ListServerDiskBackupsResponse) GetLimits() *ServerDiskBackupLimits {
 	if x != nil {
 		return x.Limits
 	}
 	return nil
 }
 
-type CreateServerSnapshotRequest struct {
+type CreateServerDiskBackupRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	ServerId string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
-	// The customer's name for the Snapshot, at most 63 characters. Empty: the
-	// platform names it by the time it is taken ("Snapshot 2026-11-19 15:04 UTC").
+	// The customer's name for the disk backup, at most 63 characters. Empty: the
+	// platform names it by the time it is taken ("Disk backup 2026-11-19 15:04
+	// UTC").
 	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *CreateServerSnapshotRequest) Reset() {
-	*x = CreateServerSnapshotRequest{}
+func (x *CreateServerDiskBackupRequest) Reset() {
+	*x = CreateServerDiskBackupRequest{}
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *CreateServerSnapshotRequest) String() string {
+func (x *CreateServerDiskBackupRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*CreateServerSnapshotRequest) ProtoMessage() {}
+func (*CreateServerDiskBackupRequest) ProtoMessage() {}
 
-func (x *CreateServerSnapshotRequest) ProtoReflect() protoreflect.Message {
+func (x *CreateServerDiskBackupRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2865,46 +2866,46 @@ func (x *CreateServerSnapshotRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use CreateServerSnapshotRequest.ProtoReflect.Descriptor instead.
-func (*CreateServerSnapshotRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use CreateServerDiskBackupRequest.ProtoReflect.Descriptor instead.
+func (*CreateServerDiskBackupRequest) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{47}
 }
 
-func (x *CreateServerSnapshotRequest) GetServerId() string {
+func (x *CreateServerDiskBackupRequest) GetServerId() string {
 	if x != nil {
 		return x.ServerId
 	}
 	return ""
 }
 
-func (x *CreateServerSnapshotRequest) GetName() string {
+func (x *CreateServerDiskBackupRequest) GetName() string {
 	if x != nil {
 		return x.Name
 	}
 	return ""
 }
 
-type CreateServerSnapshotResponse struct {
+type CreateServerDiskBackupResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Snapshot      *ServerBackup          `protobuf:"bytes,1,opt,name=snapshot,proto3" json:"snapshot,omitempty"`
+	DiskBackup    *ServerDiskBackup      `protobuf:"bytes,1,opt,name=disk_backup,json=diskBackup,proto3" json:"disk_backup,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *CreateServerSnapshotResponse) Reset() {
-	*x = CreateServerSnapshotResponse{}
+func (x *CreateServerDiskBackupResponse) Reset() {
+	*x = CreateServerDiskBackupResponse{}
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *CreateServerSnapshotResponse) String() string {
+func (x *CreateServerDiskBackupResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*CreateServerSnapshotResponse) ProtoMessage() {}
+func (*CreateServerDiskBackupResponse) ProtoMessage() {}
 
-func (x *CreateServerSnapshotResponse) ProtoReflect() protoreflect.Message {
+func (x *CreateServerDiskBackupResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2916,41 +2917,41 @@ func (x *CreateServerSnapshotResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use CreateServerSnapshotResponse.ProtoReflect.Descriptor instead.
-func (*CreateServerSnapshotResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use CreateServerDiskBackupResponse.ProtoReflect.Descriptor instead.
+func (*CreateServerDiskBackupResponse) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{48}
 }
 
-func (x *CreateServerSnapshotResponse) GetSnapshot() *ServerBackup {
+func (x *CreateServerDiskBackupResponse) GetDiskBackup() *ServerDiskBackup {
 	if x != nil {
-		return x.Snapshot
+		return x.DiskBackup
 	}
 	return nil
 }
 
-type DeleteServerSnapshotRequest struct {
+type DeleteServerDiskBackupRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	ServerId string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
-	// The id of a ServerBackup whose kind is SNAPSHOT.
-	SnapshotId    string `protobuf:"bytes,2,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
+	// The id of a ServerDiskBackup whose kind is ON_DEMAND or PRE_RESTORE.
+	DiskBackupId  string `protobuf:"bytes,2,opt,name=disk_backup_id,json=diskBackupId,proto3" json:"disk_backup_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *DeleteServerSnapshotRequest) Reset() {
-	*x = DeleteServerSnapshotRequest{}
+func (x *DeleteServerDiskBackupRequest) Reset() {
+	*x = DeleteServerDiskBackupRequest{}
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *DeleteServerSnapshotRequest) String() string {
+func (x *DeleteServerDiskBackupRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*DeleteServerSnapshotRequest) ProtoMessage() {}
+func (*DeleteServerDiskBackupRequest) ProtoMessage() {}
 
-func (x *DeleteServerSnapshotRequest) ProtoReflect() protoreflect.Message {
+func (x *DeleteServerDiskBackupRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2962,46 +2963,46 @@ func (x *DeleteServerSnapshotRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use DeleteServerSnapshotRequest.ProtoReflect.Descriptor instead.
-func (*DeleteServerSnapshotRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use DeleteServerDiskBackupRequest.ProtoReflect.Descriptor instead.
+func (*DeleteServerDiskBackupRequest) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{49}
 }
 
-func (x *DeleteServerSnapshotRequest) GetServerId() string {
+func (x *DeleteServerDiskBackupRequest) GetServerId() string {
 	if x != nil {
 		return x.ServerId
 	}
 	return ""
 }
 
-func (x *DeleteServerSnapshotRequest) GetSnapshotId() string {
+func (x *DeleteServerDiskBackupRequest) GetDiskBackupId() string {
 	if x != nil {
-		return x.SnapshotId
+		return x.DiskBackupId
 	}
 	return ""
 }
 
-type DeleteServerSnapshotResponse struct {
+type DeleteServerDiskBackupResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	SnapshotId    string                 `protobuf:"bytes,1,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
+	DiskBackupId  string                 `protobuf:"bytes,1,opt,name=disk_backup_id,json=diskBackupId,proto3" json:"disk_backup_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *DeleteServerSnapshotResponse) Reset() {
-	*x = DeleteServerSnapshotResponse{}
+func (x *DeleteServerDiskBackupResponse) Reset() {
+	*x = DeleteServerDiskBackupResponse{}
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *DeleteServerSnapshotResponse) String() string {
+func (x *DeleteServerDiskBackupResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*DeleteServerSnapshotResponse) ProtoMessage() {}
+func (*DeleteServerDiskBackupResponse) ProtoMessage() {}
 
-func (x *DeleteServerSnapshotResponse) ProtoReflect() protoreflect.Message {
+func (x *DeleteServerDiskBackupResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -3013,41 +3014,41 @@ func (x *DeleteServerSnapshotResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use DeleteServerSnapshotResponse.ProtoReflect.Descriptor instead.
-func (*DeleteServerSnapshotResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use DeleteServerDiskBackupResponse.ProtoReflect.Descriptor instead.
+func (*DeleteServerDiskBackupResponse) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{50}
 }
 
-func (x *DeleteServerSnapshotResponse) GetSnapshotId() string {
+func (x *DeleteServerDiskBackupResponse) GetDiskBackupId() string {
 	if x != nil {
-		return x.SnapshotId
+		return x.DiskBackupId
 	}
 	return ""
 }
 
-type RestoreServerRequest struct {
+type RestoreServerDiskRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	ServerId string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
-	// The id of a ServerBackup of this same Server, of either kind.
-	BackupId      string `protobuf:"bytes,2,opt,name=backup_id,json=backupId,proto3" json:"backup_id,omitempty"`
+	// The id of a ServerDiskBackup of this same Server, of any kind.
+	DiskBackupId  string `protobuf:"bytes,2,opt,name=disk_backup_id,json=diskBackupId,proto3" json:"disk_backup_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *RestoreServerRequest) Reset() {
-	*x = RestoreServerRequest{}
+func (x *RestoreServerDiskRequest) Reset() {
+	*x = RestoreServerDiskRequest{}
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *RestoreServerRequest) String() string {
+func (x *RestoreServerDiskRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*RestoreServerRequest) ProtoMessage() {}
+func (*RestoreServerDiskRequest) ProtoMessage() {}
 
-func (x *RestoreServerRequest) ProtoReflect() protoreflect.Message {
+func (x *RestoreServerDiskRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -3059,46 +3060,46 @@ func (x *RestoreServerRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RestoreServerRequest.ProtoReflect.Descriptor instead.
-func (*RestoreServerRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use RestoreServerDiskRequest.ProtoReflect.Descriptor instead.
+func (*RestoreServerDiskRequest) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{51}
 }
 
-func (x *RestoreServerRequest) GetServerId() string {
+func (x *RestoreServerDiskRequest) GetServerId() string {
 	if x != nil {
 		return x.ServerId
 	}
 	return ""
 }
 
-func (x *RestoreServerRequest) GetBackupId() string {
+func (x *RestoreServerDiskRequest) GetDiskBackupId() string {
 	if x != nil {
-		return x.BackupId
+		return x.DiskBackupId
 	}
 	return ""
 }
 
-type RestoreServerResponse struct {
+type RestoreServerDiskResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Server        *Server                `protobuf:"bytes,1,opt,name=server,proto3" json:"server,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *RestoreServerResponse) Reset() {
-	*x = RestoreServerResponse{}
+func (x *RestoreServerDiskResponse) Reset() {
+	*x = RestoreServerDiskResponse{}
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *RestoreServerResponse) String() string {
+func (x *RestoreServerDiskResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*RestoreServerResponse) ProtoMessage() {}
+func (*RestoreServerDiskResponse) ProtoMessage() {}
 
-func (x *RestoreServerResponse) ProtoReflect() protoreflect.Message {
+func (x *RestoreServerDiskResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -3110,12 +3111,12 @@ func (x *RestoreServerResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RestoreServerResponse.ProtoReflect.Descriptor instead.
-func (*RestoreServerResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use RestoreServerDiskResponse.ProtoReflect.Descriptor instead.
+func (*RestoreServerDiskResponse) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{52}
 }
 
-func (x *RestoreServerResponse) GetServer() *Server {
+func (x *RestoreServerDiskResponse) GetServer() *Server {
 	if x != nil {
 		return x.Server
 	}
@@ -3136,14 +3137,14 @@ type CreateCustomOperatingSystemRequest struct {
 	//
 	// Types that are valid to be assigned to Source:
 	//
-	//	*CreateCustomOperatingSystemRequest_Snapshot
+	//	*CreateCustomOperatingSystemRequest_DiskBackup
 	//	*CreateCustomOperatingSystemRequest_BucketObject
 	//	*CreateCustomOperatingSystemRequest_CustomOperatingSystemId
 	Source isCreateCustomOperatingSystemRequest_Source `protobuf_oneof:"source"`
-	// The Location to store it in. Empty means the source's Location (a Snapshot's
-	// Server's, a Custom Operating System's own). An object in a bucket needs
+	// The Location to store it in. Empty means the source's Location (a disk
+	// backup's Server's, a Custom Operating System's own). An object in a bucket needs
 	// one (the bucket's Location is not used: the disk is copied inside the platform).
-	// A Snapshot cannot be saved to another Location (INVALID_ARGUMENT): copy
+	// A disk backup cannot be saved to another Location (INVALID_ARGUMENT): copy
 	// the Custom Operating System instead.
 	Location string `protobuf:"bytes,8,opt,name=location,proto3" json:"location,omitempty"`
 	// The system runs cloud-init (see CustomOperatingSystem.cloud_init).
@@ -3220,10 +3221,10 @@ func (x *CreateCustomOperatingSystemRequest) GetSource() isCreateCustomOperating
 	return nil
 }
 
-func (x *CreateCustomOperatingSystemRequest) GetSnapshot() *CustomOperatingSystemSnapshotSource {
+func (x *CreateCustomOperatingSystemRequest) GetDiskBackup() *CustomOperatingSystemDiskBackupSource {
 	if x != nil {
-		if x, ok := x.Source.(*CreateCustomOperatingSystemRequest_Snapshot); ok {
-			return x.Snapshot
+		if x, ok := x.Source.(*CreateCustomOperatingSystemRequest_DiskBackup); ok {
+			return x.DiskBackup
 		}
 	}
 	return nil
@@ -3272,8 +3273,8 @@ type isCreateCustomOperatingSystemRequest_Source interface {
 	isCreateCustomOperatingSystemRequest_Source()
 }
 
-type CreateCustomOperatingSystemRequest_Snapshot struct {
-	Snapshot *CustomOperatingSystemSnapshotSource `protobuf:"bytes,5,opt,name=snapshot,proto3,oneof"`
+type CreateCustomOperatingSystemRequest_DiskBackup struct {
+	DiskBackup *CustomOperatingSystemDiskBackupSource `protobuf:"bytes,5,opt,name=disk_backup,json=diskBackup,proto3,oneof"`
 }
 
 type CreateCustomOperatingSystemRequest_BucketObject struct {
@@ -3285,7 +3286,7 @@ type CreateCustomOperatingSystemRequest_CustomOperatingSystemId struct {
 	CustomOperatingSystemId string `protobuf:"bytes,7,opt,name=custom_operating_system_id,json=customOperatingSystemId,proto3,oneof"`
 }
 
-func (*CreateCustomOperatingSystemRequest_Snapshot) isCreateCustomOperatingSystemRequest_Source() {}
+func (*CreateCustomOperatingSystemRequest_DiskBackup) isCreateCustomOperatingSystemRequest_Source() {}
 
 func (*CreateCustomOperatingSystemRequest_BucketObject) isCreateCustomOperatingSystemRequest_Source() {
 }
@@ -4568,15 +4569,15 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x11operating_systems\x18\x01 \x03(\v2\".zonhoren.phron.v1.OperatingSystemR\x10operatingSystems\"\x1c\n" +
 	"\x1aListServerLocationsRequest\"X\n" +
 	"\x1bListServerLocationsResponse\x129\n" +
-	"\tlocations\x18\x01 \x03(\v2\x1b.zonhoren.phron.v1.LocationR\tlocations\"\x80\x04\n" +
+	"\tlocations\x18\x01 \x03(\v2\x1b.zonhoren.phron.v1.LocationR\tlocations\"\x89\x04\n" +
 	"\x13CreateServerRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12.\n" +
 	"\x13operating_system_id\x18\x03 \x01(\tR\x11operatingSystemId\x12\x1e\n" +
 	"\vssh_key_ids\x18\x04 \x03(\tR\tsshKeyIds\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x05 \x01(\tR\trequestId\x121\n" +
-	"\x04size\x18\x06 \x01(\v2\x1d.zonhoren.phron.v1.ServerSizeR\x04size\x123\n" +
-	"\x16restore_from_backup_id\x18\a \x01(\tR\x13restoreFromBackupId\x12\x1a\n" +
+	"\x04size\x18\x06 \x01(\v2\x1d.zonhoren.phron.v1.ServerSizeR\x04size\x12<\n" +
+	"\x1brestore_from_disk_backup_id\x18\a \x01(\tR\x17restoreFromDiskBackupId\x12\x1a\n" +
 	"\blocation\x18\b \x01(\tR\blocation\x12!\n" +
 	"\fworkspace_id\x18\t \x01(\tR\vworkspaceId\x12\x1b\n" +
 	"\tuser_data\x18\n" +
@@ -4705,36 +4706,36 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"S\n" +
 	"\x1eRequestServerMailPortsResponse\x121\n" +
-	"\x06server\x18\x01 \x01(\v2\x19.zonhoren.phron.v1.ServerR\x06server\"7\n" +
-	"\x18ListServerBackupsRequest\x12\x1b\n" +
-	"\tserver_id\x18\x01 \x01(\tR\bserverId\"\x95\x01\n" +
-	"\x19ListServerBackupsResponse\x129\n" +
-	"\abackups\x18\x01 \x03(\v2\x1f.zonhoren.phron.v1.ServerBackupR\abackups\x12=\n" +
-	"\x06limits\x18\x02 \x01(\v2%.zonhoren.phron.v1.ServerBackupLimitsR\x06limits\"N\n" +
-	"\x1bCreateServerSnapshotRequest\x12\x1b\n" +
+	"\x06server\x18\x01 \x01(\v2\x19.zonhoren.phron.v1.ServerR\x06server\";\n" +
+	"\x1cListServerDiskBackupsRequest\x12\x1b\n" +
+	"\tserver_id\x18\x01 \x01(\tR\bserverId\"\xaa\x01\n" +
+	"\x1dListServerDiskBackupsResponse\x12F\n" +
+	"\fdisk_backups\x18\x01 \x03(\v2#.zonhoren.phron.v1.ServerDiskBackupR\vdiskBackups\x12A\n" +
+	"\x06limits\x18\x02 \x01(\v2).zonhoren.phron.v1.ServerDiskBackupLimitsR\x06limits\"P\n" +
+	"\x1dCreateServerDiskBackupRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"[\n" +
-	"\x1cCreateServerSnapshotResponse\x12;\n" +
-	"\bsnapshot\x18\x01 \x01(\v2\x1f.zonhoren.phron.v1.ServerBackupR\bsnapshot\"[\n" +
-	"\x1bDeleteServerSnapshotRequest\x12\x1b\n" +
-	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12\x1f\n" +
-	"\vsnapshot_id\x18\x02 \x01(\tR\n" +
-	"snapshotId\"?\n" +
-	"\x1cDeleteServerSnapshotResponse\x12\x1f\n" +
-	"\vsnapshot_id\x18\x01 \x01(\tR\n" +
-	"snapshotId\"P\n" +
-	"\x14RestoreServerRequest\x12\x1b\n" +
-	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12\x1b\n" +
-	"\tbackup_id\x18\x02 \x01(\tR\bbackupId\"J\n" +
-	"\x15RestoreServerResponse\x121\n" +
-	"\x06server\x18\x01 \x01(\v2\x19.zonhoren.phron.v1.ServerR\x06server\"\xf2\x03\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"f\n" +
+	"\x1eCreateServerDiskBackupResponse\x12D\n" +
+	"\vdisk_backup\x18\x01 \x01(\v2#.zonhoren.phron.v1.ServerDiskBackupR\n" +
+	"diskBackup\"b\n" +
+	"\x1dDeleteServerDiskBackupRequest\x12\x1b\n" +
+	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12$\n" +
+	"\x0edisk_backup_id\x18\x02 \x01(\tR\fdiskBackupId\"F\n" +
+	"\x1eDeleteServerDiskBackupResponse\x12$\n" +
+	"\x0edisk_backup_id\x18\x01 \x01(\tR\fdiskBackupId\"]\n" +
+	"\x18RestoreServerDiskRequest\x12\x1b\n" +
+	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12$\n" +
+	"\x0edisk_backup_id\x18\x02 \x01(\tR\fdiskBackupId\"N\n" +
+	"\x19RestoreServerDiskResponse\x121\n" +
+	"\x06server\x18\x01 \x01(\v2\x19.zonhoren.phron.v1.ServerR\x06server\"\xf9\x03\n" +
 	"\"CreateCustomOperatingSystemRequest\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12!\n" +
-	"\fworkspace_id\x18\x04 \x01(\tR\vworkspaceId\x12T\n" +
-	"\bsnapshot\x18\x05 \x01(\v26.zonhoren.phron.v1.CustomOperatingSystemSnapshotSourceH\x00R\bsnapshot\x12[\n" +
+	"\fworkspace_id\x18\x04 \x01(\tR\vworkspaceId\x12[\n" +
+	"\vdisk_backup\x18\x05 \x01(\v28.zonhoren.phron.v1.CustomOperatingSystemDiskBackupSourceH\x00R\n" +
+	"diskBackup\x12[\n" +
 	"\rbucket_object\x18\x06 \x01(\v24.zonhoren.phron.v1.CustomOperatingSystemBucketSourceH\x00R\fbucketObject\x12=\n" +
 	"\x1acustom_operating_system_id\x18\a \x01(\tH\x00R\x17customOperatingSystemId\x12\x1a\n" +
 	"\blocation\x18\b \x01(\tR\blocation\x12\x1d\n" +
@@ -4828,7 +4829,7 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"#SERVER_RESIZE_DIMENSION_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dSERVER_RESIZE_DIMENSION_VCPUS\x10\x01\x12&\n" +
 	"\"SERVER_RESIZE_DIMENSION_MEMORY_GIB\x10\x02\x12$\n" +
-	" SERVER_RESIZE_DIMENSION_DISK_GIB\x10\x032\x99#\n" +
+	" SERVER_RESIZE_DIMENSION_DISK_GIB\x10\x032\xbd#\n" +
 	"\rServerService\x12k\n" +
 	"\x10GetServerPricing\x12*.zonhoren.phron.v1.GetServerPricingRequest\x1a+.zonhoren.phron.v1.GetServerPricingResponse\x12\\\n" +
 	"\vQuoteServer\x12%.zonhoren.phron.v1.QuoteServerRequest\x1a&.zonhoren.phron.v1.QuoteServerResponse\x12w\n" +
@@ -4852,11 +4853,11 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\fDeleteSshKey\x12&.zonhoren.phron.v1.DeleteSshKeyRequest\x1a'.zonhoren.phron.v1.DeleteSshKeyResponse\x12n\n" +
 	"\x11GetServerFirewall\x12+.zonhoren.phron.v1.GetServerFirewallRequest\x1a,.zonhoren.phron.v1.GetServerFirewallResponse\x12z\n" +
 	"\x15ReplaceServerFirewall\x12/.zonhoren.phron.v1.ReplaceServerFirewallRequest\x1a0.zonhoren.phron.v1.ReplaceServerFirewallResponse\x12}\n" +
-	"\x16RequestServerMailPorts\x120.zonhoren.phron.v1.RequestServerMailPortsRequest\x1a1.zonhoren.phron.v1.RequestServerMailPortsResponse\x12n\n" +
-	"\x11ListServerBackups\x12+.zonhoren.phron.v1.ListServerBackupsRequest\x1a,.zonhoren.phron.v1.ListServerBackupsResponse\x12w\n" +
-	"\x14CreateServerSnapshot\x12..zonhoren.phron.v1.CreateServerSnapshotRequest\x1a/.zonhoren.phron.v1.CreateServerSnapshotResponse\x12w\n" +
-	"\x14DeleteServerSnapshot\x12..zonhoren.phron.v1.DeleteServerSnapshotRequest\x1a/.zonhoren.phron.v1.DeleteServerSnapshotResponse\x12b\n" +
-	"\rRestoreServer\x12'.zonhoren.phron.v1.RestoreServerRequest\x1a(.zonhoren.phron.v1.RestoreServerResponse\x12\x8c\x01\n" +
+	"\x16RequestServerMailPorts\x120.zonhoren.phron.v1.RequestServerMailPortsRequest\x1a1.zonhoren.phron.v1.RequestServerMailPortsResponse\x12z\n" +
+	"\x15ListServerDiskBackups\x12/.zonhoren.phron.v1.ListServerDiskBackupsRequest\x1a0.zonhoren.phron.v1.ListServerDiskBackupsResponse\x12}\n" +
+	"\x16CreateServerDiskBackup\x120.zonhoren.phron.v1.CreateServerDiskBackupRequest\x1a1.zonhoren.phron.v1.CreateServerDiskBackupResponse\x12}\n" +
+	"\x16DeleteServerDiskBackup\x120.zonhoren.phron.v1.DeleteServerDiskBackupRequest\x1a1.zonhoren.phron.v1.DeleteServerDiskBackupResponse\x12n\n" +
+	"\x11RestoreServerDisk\x12+.zonhoren.phron.v1.RestoreServerDiskRequest\x1a,.zonhoren.phron.v1.RestoreServerDiskResponse\x12\x8c\x01\n" +
 	"\x1bCreateCustomOperatingSystem\x125.zonhoren.phron.v1.CreateCustomOperatingSystemRequest\x1a6.zonhoren.phron.v1.CreateCustomOperatingSystemResponse\x12\x83\x01\n" +
 	"\x18GetCustomOperatingSystem\x122.zonhoren.phron.v1.GetCustomOperatingSystemRequest\x1a3.zonhoren.phron.v1.GetCustomOperatingSystemResponse\x12\x89\x01\n" +
 	"\x1aListCustomOperatingSystems\x124.zonhoren.phron.v1.ListCustomOperatingSystemsRequest\x1a5.zonhoren.phron.v1.ListCustomOperatingSystemsResponse\x12\x8c\x01\n" +
@@ -4933,14 +4934,14 @@ var file_zonhoren_phron_v1_servers_proto_goTypes = []any{
 	(*ReplaceServerFirewallResponse)(nil),          // 44: zonhoren.phron.v1.ReplaceServerFirewallResponse
 	(*RequestServerMailPortsRequest)(nil),          // 45: zonhoren.phron.v1.RequestServerMailPortsRequest
 	(*RequestServerMailPortsResponse)(nil),         // 46: zonhoren.phron.v1.RequestServerMailPortsResponse
-	(*ListServerBackupsRequest)(nil),               // 47: zonhoren.phron.v1.ListServerBackupsRequest
-	(*ListServerBackupsResponse)(nil),              // 48: zonhoren.phron.v1.ListServerBackupsResponse
-	(*CreateServerSnapshotRequest)(nil),            // 49: zonhoren.phron.v1.CreateServerSnapshotRequest
-	(*CreateServerSnapshotResponse)(nil),           // 50: zonhoren.phron.v1.CreateServerSnapshotResponse
-	(*DeleteServerSnapshotRequest)(nil),            // 51: zonhoren.phron.v1.DeleteServerSnapshotRequest
-	(*DeleteServerSnapshotResponse)(nil),           // 52: zonhoren.phron.v1.DeleteServerSnapshotResponse
-	(*RestoreServerRequest)(nil),                   // 53: zonhoren.phron.v1.RestoreServerRequest
-	(*RestoreServerResponse)(nil),                  // 54: zonhoren.phron.v1.RestoreServerResponse
+	(*ListServerDiskBackupsRequest)(nil),           // 47: zonhoren.phron.v1.ListServerDiskBackupsRequest
+	(*ListServerDiskBackupsResponse)(nil),          // 48: zonhoren.phron.v1.ListServerDiskBackupsResponse
+	(*CreateServerDiskBackupRequest)(nil),          // 49: zonhoren.phron.v1.CreateServerDiskBackupRequest
+	(*CreateServerDiskBackupResponse)(nil),         // 50: zonhoren.phron.v1.CreateServerDiskBackupResponse
+	(*DeleteServerDiskBackupRequest)(nil),          // 51: zonhoren.phron.v1.DeleteServerDiskBackupRequest
+	(*DeleteServerDiskBackupResponse)(nil),         // 52: zonhoren.phron.v1.DeleteServerDiskBackupResponse
+	(*RestoreServerDiskRequest)(nil),               // 53: zonhoren.phron.v1.RestoreServerDiskRequest
+	(*RestoreServerDiskResponse)(nil),              // 54: zonhoren.phron.v1.RestoreServerDiskResponse
 	(*CreateCustomOperatingSystemRequest)(nil),     // 55: zonhoren.phron.v1.CreateCustomOperatingSystemRequest
 	(*CreateCustomOperatingSystemResponse)(nil),    // 56: zonhoren.phron.v1.CreateCustomOperatingSystemResponse
 	(*GetCustomOperatingSystemRequest)(nil),        // 57: zonhoren.phron.v1.GetCustomOperatingSystemRequest
@@ -4980,9 +4981,9 @@ var file_zonhoren_phron_v1_servers_proto_goTypes = []any{
 	(*ServerFirewall)(nil),                         // 91: zonhoren.phron.v1.ServerFirewall
 	(*ServerFirewallRule)(nil),                     // 92: zonhoren.phron.v1.ServerFirewallRule
 	(ServerFirewallAction)(0),                      // 93: zonhoren.phron.v1.ServerFirewallAction
-	(*ServerBackup)(nil),                           // 94: zonhoren.phron.v1.ServerBackup
-	(*ServerBackupLimits)(nil),                     // 95: zonhoren.phron.v1.ServerBackupLimits
-	(*CustomOperatingSystemSnapshotSource)(nil),    // 96: zonhoren.phron.v1.CustomOperatingSystemSnapshotSource
+	(*ServerDiskBackup)(nil),                       // 94: zonhoren.phron.v1.ServerDiskBackup
+	(*ServerDiskBackupLimits)(nil),                 // 95: zonhoren.phron.v1.ServerDiskBackupLimits
+	(*CustomOperatingSystemDiskBackupSource)(nil),  // 96: zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
 	(*CustomOperatingSystemBucketSource)(nil),      // 97: zonhoren.phron.v1.CustomOperatingSystemBucketSource
 	(*CustomOperatingSystem)(nil),                  // 98: zonhoren.phron.v1.CustomOperatingSystem
 	(*PrivateNetwork)(nil),                         // 99: zonhoren.phron.v1.PrivateNetwork
@@ -5030,11 +5031,11 @@ var file_zonhoren_phron_v1_servers_proto_depIdxs = []int32{
 	93,  // 36: zonhoren.phron.v1.ReplaceServerFirewallRequest.default_outbound_action:type_name -> zonhoren.phron.v1.ServerFirewallAction
 	91,  // 37: zonhoren.phron.v1.ReplaceServerFirewallResponse.firewall:type_name -> zonhoren.phron.v1.ServerFirewall
 	89,  // 38: zonhoren.phron.v1.RequestServerMailPortsResponse.server:type_name -> zonhoren.phron.v1.Server
-	94,  // 39: zonhoren.phron.v1.ListServerBackupsResponse.backups:type_name -> zonhoren.phron.v1.ServerBackup
-	95,  // 40: zonhoren.phron.v1.ListServerBackupsResponse.limits:type_name -> zonhoren.phron.v1.ServerBackupLimits
-	94,  // 41: zonhoren.phron.v1.CreateServerSnapshotResponse.snapshot:type_name -> zonhoren.phron.v1.ServerBackup
-	89,  // 42: zonhoren.phron.v1.RestoreServerResponse.server:type_name -> zonhoren.phron.v1.Server
-	96,  // 43: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.snapshot:type_name -> zonhoren.phron.v1.CustomOperatingSystemSnapshotSource
+	94,  // 39: zonhoren.phron.v1.ListServerDiskBackupsResponse.disk_backups:type_name -> zonhoren.phron.v1.ServerDiskBackup
+	95,  // 40: zonhoren.phron.v1.ListServerDiskBackupsResponse.limits:type_name -> zonhoren.phron.v1.ServerDiskBackupLimits
+	94,  // 41: zonhoren.phron.v1.CreateServerDiskBackupResponse.disk_backup:type_name -> zonhoren.phron.v1.ServerDiskBackup
+	89,  // 42: zonhoren.phron.v1.RestoreServerDiskResponse.server:type_name -> zonhoren.phron.v1.Server
+	96,  // 43: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.disk_backup:type_name -> zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
 	97,  // 44: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.bucket_object:type_name -> zonhoren.phron.v1.CustomOperatingSystemBucketSource
 	98,  // 45: zonhoren.phron.v1.CreateCustomOperatingSystemResponse.custom_operating_system:type_name -> zonhoren.phron.v1.CustomOperatingSystem
 	98,  // 46: zonhoren.phron.v1.GetCustomOperatingSystemResponse.custom_operating_system:type_name -> zonhoren.phron.v1.CustomOperatingSystem
@@ -5072,10 +5073,10 @@ var file_zonhoren_phron_v1_servers_proto_depIdxs = []int32{
 	41,  // 78: zonhoren.phron.v1.ServerService.GetServerFirewall:input_type -> zonhoren.phron.v1.GetServerFirewallRequest
 	43,  // 79: zonhoren.phron.v1.ServerService.ReplaceServerFirewall:input_type -> zonhoren.phron.v1.ReplaceServerFirewallRequest
 	45,  // 80: zonhoren.phron.v1.ServerService.RequestServerMailPorts:input_type -> zonhoren.phron.v1.RequestServerMailPortsRequest
-	47,  // 81: zonhoren.phron.v1.ServerService.ListServerBackups:input_type -> zonhoren.phron.v1.ListServerBackupsRequest
-	49,  // 82: zonhoren.phron.v1.ServerService.CreateServerSnapshot:input_type -> zonhoren.phron.v1.CreateServerSnapshotRequest
-	51,  // 83: zonhoren.phron.v1.ServerService.DeleteServerSnapshot:input_type -> zonhoren.phron.v1.DeleteServerSnapshotRequest
-	53,  // 84: zonhoren.phron.v1.ServerService.RestoreServer:input_type -> zonhoren.phron.v1.RestoreServerRequest
+	47,  // 81: zonhoren.phron.v1.ServerService.ListServerDiskBackups:input_type -> zonhoren.phron.v1.ListServerDiskBackupsRequest
+	49,  // 82: zonhoren.phron.v1.ServerService.CreateServerDiskBackup:input_type -> zonhoren.phron.v1.CreateServerDiskBackupRequest
+	51,  // 83: zonhoren.phron.v1.ServerService.DeleteServerDiskBackup:input_type -> zonhoren.phron.v1.DeleteServerDiskBackupRequest
+	53,  // 84: zonhoren.phron.v1.ServerService.RestoreServerDisk:input_type -> zonhoren.phron.v1.RestoreServerDiskRequest
 	55,  // 85: zonhoren.phron.v1.ServerService.CreateCustomOperatingSystem:input_type -> zonhoren.phron.v1.CreateCustomOperatingSystemRequest
 	57,  // 86: zonhoren.phron.v1.ServerService.GetCustomOperatingSystem:input_type -> zonhoren.phron.v1.GetCustomOperatingSystemRequest
 	59,  // 87: zonhoren.phron.v1.ServerService.ListCustomOperatingSystems:input_type -> zonhoren.phron.v1.ListCustomOperatingSystemsRequest
@@ -5111,10 +5112,10 @@ var file_zonhoren_phron_v1_servers_proto_depIdxs = []int32{
 	42,  // 117: zonhoren.phron.v1.ServerService.GetServerFirewall:output_type -> zonhoren.phron.v1.GetServerFirewallResponse
 	44,  // 118: zonhoren.phron.v1.ServerService.ReplaceServerFirewall:output_type -> zonhoren.phron.v1.ReplaceServerFirewallResponse
 	46,  // 119: zonhoren.phron.v1.ServerService.RequestServerMailPorts:output_type -> zonhoren.phron.v1.RequestServerMailPortsResponse
-	48,  // 120: zonhoren.phron.v1.ServerService.ListServerBackups:output_type -> zonhoren.phron.v1.ListServerBackupsResponse
-	50,  // 121: zonhoren.phron.v1.ServerService.CreateServerSnapshot:output_type -> zonhoren.phron.v1.CreateServerSnapshotResponse
-	52,  // 122: zonhoren.phron.v1.ServerService.DeleteServerSnapshot:output_type -> zonhoren.phron.v1.DeleteServerSnapshotResponse
-	54,  // 123: zonhoren.phron.v1.ServerService.RestoreServer:output_type -> zonhoren.phron.v1.RestoreServerResponse
+	48,  // 120: zonhoren.phron.v1.ServerService.ListServerDiskBackups:output_type -> zonhoren.phron.v1.ListServerDiskBackupsResponse
+	50,  // 121: zonhoren.phron.v1.ServerService.CreateServerDiskBackup:output_type -> zonhoren.phron.v1.CreateServerDiskBackupResponse
+	52,  // 122: zonhoren.phron.v1.ServerService.DeleteServerDiskBackup:output_type -> zonhoren.phron.v1.DeleteServerDiskBackupResponse
+	54,  // 123: zonhoren.phron.v1.ServerService.RestoreServerDisk:output_type -> zonhoren.phron.v1.RestoreServerDiskResponse
 	56,  // 124: zonhoren.phron.v1.ServerService.CreateCustomOperatingSystem:output_type -> zonhoren.phron.v1.CreateCustomOperatingSystemResponse
 	58,  // 125: zonhoren.phron.v1.ServerService.GetCustomOperatingSystem:output_type -> zonhoren.phron.v1.GetCustomOperatingSystemResponse
 	60,  // 126: zonhoren.phron.v1.ServerService.ListCustomOperatingSystems:output_type -> zonhoren.phron.v1.ListCustomOperatingSystemsResponse
@@ -5150,7 +5151,7 @@ func file_zonhoren_phron_v1_servers_proto_init() {
 	file_zonhoren_phron_v1_servers_proto_msgTypes[29].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_servers_proto_msgTypes[31].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_servers_proto_msgTypes[53].OneofWrappers = []any{
-		(*CreateCustomOperatingSystemRequest_Snapshot)(nil),
+		(*CreateCustomOperatingSystemRequest_DiskBackup)(nil),
 		(*CreateCustomOperatingSystemRequest_BucketObject)(nil),
 		(*CreateCustomOperatingSystemRequest_CustomOperatingSystemId)(nil),
 	}

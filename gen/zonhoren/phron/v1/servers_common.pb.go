@@ -393,118 +393,119 @@ func (ServerMailPorts) EnumDescriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{5}
 }
 
-// The kinds of saved copy of a Server's disk.
-type ServerBackupKind int32
+// The kinds of a Server's disk backups: copies of the disk alone, kept apart
+// from it.
+type ServerDiskBackupKind int32
 
 const (
-	ServerBackupKind_SERVER_BACKUP_KIND_UNSPECIFIED ServerBackupKind = 0
+	ServerDiskBackupKind_SERVER_DISK_BACKUP_KIND_UNSPECIFIED ServerDiskBackupKind = 0
 	// Taken automatically every day; the most recent seven are kept and older
 	// ones expire. The customer cannot delete one.
-	ServerBackupKind_SERVER_BACKUP_KIND_BACKUP ServerBackupKind = 1
+	ServerDiskBackupKind_SERVER_DISK_BACKUP_KIND_SCHEDULED ServerDiskBackupKind = 1
 	// Taken on demand by the customer, and kept until the customer deletes it.
-	ServerBackupKind_SERVER_BACKUP_KIND_SNAPSHOT ServerBackupKind = 2
-	// Taken by RestoreServer, of the disk it is about to replace, so a restore
-	// can be undone. It does not count toward the three-Snapshot cap, expires
+	ServerDiskBackupKind_SERVER_DISK_BACKUP_KIND_ON_DEMAND ServerDiskBackupKind = 2
+	// Taken by RestoreServerDisk, of the disk it is about to replace, so a
+	// restore can be undone. It does not count toward the on-demand cap, expires
 	// seven days after it is taken (expires_at is set), and can be restored or
-	// deleted like a Snapshot. Its name is "Before restore".
-	ServerBackupKind_SERVER_BACKUP_KIND_PRE_RESTORE ServerBackupKind = 3
+	// deleted like an on-demand disk backup. Its name is "Before restore".
+	ServerDiskBackupKind_SERVER_DISK_BACKUP_KIND_PRE_RESTORE ServerDiskBackupKind = 3
 )
 
-// Enum value maps for ServerBackupKind.
+// Enum value maps for ServerDiskBackupKind.
 var (
-	ServerBackupKind_name = map[int32]string{
-		0: "SERVER_BACKUP_KIND_UNSPECIFIED",
-		1: "SERVER_BACKUP_KIND_BACKUP",
-		2: "SERVER_BACKUP_KIND_SNAPSHOT",
-		3: "SERVER_BACKUP_KIND_PRE_RESTORE",
+	ServerDiskBackupKind_name = map[int32]string{
+		0: "SERVER_DISK_BACKUP_KIND_UNSPECIFIED",
+		1: "SERVER_DISK_BACKUP_KIND_SCHEDULED",
+		2: "SERVER_DISK_BACKUP_KIND_ON_DEMAND",
+		3: "SERVER_DISK_BACKUP_KIND_PRE_RESTORE",
 	}
-	ServerBackupKind_value = map[string]int32{
-		"SERVER_BACKUP_KIND_UNSPECIFIED": 0,
-		"SERVER_BACKUP_KIND_BACKUP":      1,
-		"SERVER_BACKUP_KIND_SNAPSHOT":    2,
-		"SERVER_BACKUP_KIND_PRE_RESTORE": 3,
+	ServerDiskBackupKind_value = map[string]int32{
+		"SERVER_DISK_BACKUP_KIND_UNSPECIFIED": 0,
+		"SERVER_DISK_BACKUP_KIND_SCHEDULED":   1,
+		"SERVER_DISK_BACKUP_KIND_ON_DEMAND":   2,
+		"SERVER_DISK_BACKUP_KIND_PRE_RESTORE": 3,
 	}
 )
 
-func (x ServerBackupKind) Enum() *ServerBackupKind {
-	p := new(ServerBackupKind)
+func (x ServerDiskBackupKind) Enum() *ServerDiskBackupKind {
+	p := new(ServerDiskBackupKind)
 	*p = x
 	return p
 }
 
-func (x ServerBackupKind) String() string {
+func (x ServerDiskBackupKind) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (ServerBackupKind) Descriptor() protoreflect.EnumDescriptor {
+func (ServerDiskBackupKind) Descriptor() protoreflect.EnumDescriptor {
 	return file_zonhoren_phron_v1_servers_common_proto_enumTypes[6].Descriptor()
 }
 
-func (ServerBackupKind) Type() protoreflect.EnumType {
+func (ServerDiskBackupKind) Type() protoreflect.EnumType {
 	return &file_zonhoren_phron_v1_servers_common_proto_enumTypes[6]
 }
 
-func (x ServerBackupKind) Number() protoreflect.EnumNumber {
+func (x ServerDiskBackupKind) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use ServerBackupKind.Descriptor instead.
-func (ServerBackupKind) EnumDescriptor() ([]byte, []int) {
+// Deprecated: Use ServerDiskBackupKind.Descriptor instead.
+func (ServerDiskBackupKind) EnumDescriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{6}
 }
 
-type ServerBackupState int32
+type ServerDiskBackupState int32
 
 const (
-	ServerBackupState_SERVER_BACKUP_STATE_UNSPECIFIED ServerBackupState = 0
+	ServerDiskBackupState_SERVER_DISK_BACKUP_STATE_UNSPECIFIED ServerDiskBackupState = 0
 	// Being taken; it cannot be restored yet.
-	ServerBackupState_SERVER_BACKUP_STATE_CREATING ServerBackupState = 1
-	ServerBackupState_SERVER_BACKUP_STATE_READY    ServerBackupState = 2
-	// Taking it ended without a usable copy; nothing is kept. A Snapshot can be
-	// taken again.
-	ServerBackupState_SERVER_BACKUP_STATE_FAILED ServerBackupState = 3
+	ServerDiskBackupState_SERVER_DISK_BACKUP_STATE_CREATING ServerDiskBackupState = 1
+	ServerDiskBackupState_SERVER_DISK_BACKUP_STATE_READY    ServerDiskBackupState = 2
+	// Taking it ended without a usable copy; nothing is kept. An on-demand disk
+	// backup can be taken again.
+	ServerDiskBackupState_SERVER_DISK_BACKUP_STATE_FAILED ServerDiskBackupState = 3
 )
 
-// Enum value maps for ServerBackupState.
+// Enum value maps for ServerDiskBackupState.
 var (
-	ServerBackupState_name = map[int32]string{
-		0: "SERVER_BACKUP_STATE_UNSPECIFIED",
-		1: "SERVER_BACKUP_STATE_CREATING",
-		2: "SERVER_BACKUP_STATE_READY",
-		3: "SERVER_BACKUP_STATE_FAILED",
+	ServerDiskBackupState_name = map[int32]string{
+		0: "SERVER_DISK_BACKUP_STATE_UNSPECIFIED",
+		1: "SERVER_DISK_BACKUP_STATE_CREATING",
+		2: "SERVER_DISK_BACKUP_STATE_READY",
+		3: "SERVER_DISK_BACKUP_STATE_FAILED",
 	}
-	ServerBackupState_value = map[string]int32{
-		"SERVER_BACKUP_STATE_UNSPECIFIED": 0,
-		"SERVER_BACKUP_STATE_CREATING":    1,
-		"SERVER_BACKUP_STATE_READY":       2,
-		"SERVER_BACKUP_STATE_FAILED":      3,
+	ServerDiskBackupState_value = map[string]int32{
+		"SERVER_DISK_BACKUP_STATE_UNSPECIFIED": 0,
+		"SERVER_DISK_BACKUP_STATE_CREATING":    1,
+		"SERVER_DISK_BACKUP_STATE_READY":       2,
+		"SERVER_DISK_BACKUP_STATE_FAILED":      3,
 	}
 )
 
-func (x ServerBackupState) Enum() *ServerBackupState {
-	p := new(ServerBackupState)
+func (x ServerDiskBackupState) Enum() *ServerDiskBackupState {
+	p := new(ServerDiskBackupState)
 	*p = x
 	return p
 }
 
-func (x ServerBackupState) String() string {
+func (x ServerDiskBackupState) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (ServerBackupState) Descriptor() protoreflect.EnumDescriptor {
+func (ServerDiskBackupState) Descriptor() protoreflect.EnumDescriptor {
 	return file_zonhoren_phron_v1_servers_common_proto_enumTypes[7].Descriptor()
 }
 
-func (ServerBackupState) Type() protoreflect.EnumType {
+func (ServerDiskBackupState) Type() protoreflect.EnumType {
 	return &file_zonhoren_phron_v1_servers_common_proto_enumTypes[7]
 }
 
-func (x ServerBackupState) Number() protoreflect.EnumNumber {
+func (x ServerDiskBackupState) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use ServerBackupState.Descriptor instead.
-func (ServerBackupState) EnumDescriptor() ([]byte, []int) {
+// Deprecated: Use ServerDiskBackupState.Descriptor instead.
+func (ServerDiskBackupState) EnumDescriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{7}
 }
 
@@ -513,7 +514,7 @@ type CustomOperatingSystemState int32
 
 const (
 	CustomOperatingSystemState_CUSTOM_OPERATING_SYSTEM_STATE_UNSPECIFIED CustomOperatingSystemState = 0
-	// The disk is being copied from its source (a Snapshot, an object in a
+	// The disk is being copied from its source (a disk backup, an object in a
 	// bucket, or another Custom Operating System). A Server cannot be created
 	// from it yet.
 	CustomOperatingSystemState_CUSTOM_OPERATING_SYSTEM_STATE_IMPORTING CustomOperatingSystemState = 1
@@ -895,33 +896,33 @@ func (x *ServerPrivateNetwork) GetMacAddress() string {
 	return ""
 }
 
-// A Snapshot as the source of a Custom Operating System.
-type CustomOperatingSystemSnapshotSource struct {
+// A disk backup as the source of a Custom Operating System.
+type CustomOperatingSystemDiskBackupSource struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The Server the Snapshot was taken of. The Server may be DELETED while its
-	// copies are still kept (seven days).
+	// The Server the disk backup was taken of. The Server may be DELETED while
+	// its disk backups are still kept (seven days).
 	ServerId string `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
-	// The id of a ServerBackup of that Server whose kind is SNAPSHOT and whose
-	// state is READY.
-	SnapshotId    string `protobuf:"bytes,2,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
+	// The id of a ServerDiskBackup of that Server whose kind is ON_DEMAND and
+	// whose state is READY.
+	DiskBackupId  string `protobuf:"bytes,2,opt,name=disk_backup_id,json=diskBackupId,proto3" json:"disk_backup_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *CustomOperatingSystemSnapshotSource) Reset() {
-	*x = CustomOperatingSystemSnapshotSource{}
+func (x *CustomOperatingSystemDiskBackupSource) Reset() {
+	*x = CustomOperatingSystemDiskBackupSource{}
 	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *CustomOperatingSystemSnapshotSource) String() string {
+func (x *CustomOperatingSystemDiskBackupSource) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*CustomOperatingSystemSnapshotSource) ProtoMessage() {}
+func (*CustomOperatingSystemDiskBackupSource) ProtoMessage() {}
 
-func (x *CustomOperatingSystemSnapshotSource) ProtoReflect() protoreflect.Message {
+func (x *CustomOperatingSystemDiskBackupSource) ProtoReflect() protoreflect.Message {
 	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -933,21 +934,21 @@ func (x *CustomOperatingSystemSnapshotSource) ProtoReflect() protoreflect.Messag
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use CustomOperatingSystemSnapshotSource.ProtoReflect.Descriptor instead.
-func (*CustomOperatingSystemSnapshotSource) Descriptor() ([]byte, []int) {
+// Deprecated: Use CustomOperatingSystemDiskBackupSource.ProtoReflect.Descriptor instead.
+func (*CustomOperatingSystemDiskBackupSource) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *CustomOperatingSystemSnapshotSource) GetServerId() string {
+func (x *CustomOperatingSystemDiskBackupSource) GetServerId() string {
 	if x != nil {
 		return x.ServerId
 	}
 	return ""
 }
 
-func (x *CustomOperatingSystemSnapshotSource) GetSnapshotId() string {
+func (x *CustomOperatingSystemDiskBackupSource) GetDiskBackupId() string {
 	if x != nil {
-		return x.SnapshotId
+		return x.DiskBackupId
 	}
 	return ""
 }
@@ -1012,7 +1013,7 @@ func (x *CustomOperatingSystemBucketSource) GetObjectKey() string {
 // A bootable disk the customer brought or saved, in one Location of one
 // Workspace, that Servers of that Workspace can be created from next to the
 // platform's Operating Systems. It is billed by its stored GiB for as long as
-// it exists, at the Snapshot rate.
+// it exists, at the on-demand disk backup rate.
 type CustomOperatingSystem struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The Custom Operating System's id; pass it back in
@@ -1029,7 +1030,7 @@ type CustomOperatingSystem struct {
 	//
 	// Types that are valid to be assigned to Source:
 	//
-	//	*CustomOperatingSystem_Snapshot
+	//	*CustomOperatingSystem_DiskBackup
 	//	*CustomOperatingSystem_BucketObject
 	//	*CustomOperatingSystem_CustomOperatingSystemId
 	Source isCustomOperatingSystem_Source `protobuf_oneof:"source"`
@@ -1132,10 +1133,10 @@ func (x *CustomOperatingSystem) GetSource() isCustomOperatingSystem_Source {
 	return nil
 }
 
-func (x *CustomOperatingSystem) GetSnapshot() *CustomOperatingSystemSnapshotSource {
+func (x *CustomOperatingSystem) GetDiskBackup() *CustomOperatingSystemDiskBackupSource {
 	if x != nil {
-		if x, ok := x.Source.(*CustomOperatingSystem_Snapshot); ok {
-			return x.Snapshot
+		if x, ok := x.Source.(*CustomOperatingSystem_DiskBackup); ok {
+			return x.DiskBackup
 		}
 	}
 	return nil
@@ -1205,8 +1206,8 @@ type isCustomOperatingSystem_Source interface {
 	isCustomOperatingSystem_Source()
 }
 
-type CustomOperatingSystem_Snapshot struct {
-	Snapshot *CustomOperatingSystemSnapshotSource `protobuf:"bytes,7,opt,name=snapshot,proto3,oneof"`
+type CustomOperatingSystem_DiskBackup struct {
+	DiskBackup *CustomOperatingSystemDiskBackupSource `protobuf:"bytes,7,opt,name=disk_backup,json=diskBackup,proto3,oneof"`
 }
 
 type CustomOperatingSystem_BucketObject struct {
@@ -1218,7 +1219,7 @@ type CustomOperatingSystem_CustomOperatingSystemId struct {
 	CustomOperatingSystemId string `protobuf:"bytes,9,opt,name=custom_operating_system_id,json=customOperatingSystemId,proto3,oneof"`
 }
 
-func (*CustomOperatingSystem_Snapshot) isCustomOperatingSystem_Source() {}
+func (*CustomOperatingSystem_DiskBackup) isCustomOperatingSystem_Source() {}
 
 func (*CustomOperatingSystem_BucketObject) isCustomOperatingSystem_Source() {}
 
@@ -1346,17 +1347,18 @@ type ServerPrice struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	MemoryGib *ServerUnitRate        `protobuf:"bytes,3,opt,name=memory_gib,json=memoryGib,proto3" json:"memory_gib,omitempty"`
 	DiskGib   *ServerUnitRate        `protobuf:"bytes,4,opt,name=disk_gib,json=diskGib,proto3" json:"disk_gib,omitempty"`
-	// Daily backups: a fourth unit, priced per GiB of the Server's DISK (not of
-	// what the copies hold), with an hourly rate like the other
-	// units. It is part of ServerSizePrice and of every hour's Server Debit, so a
-	// Server's price includes its daily backups.
-	BackupGib *ServerUnitRate `protobuf:"bytes,5,opt,name=backup_gib,json=backupGib,proto3" json:"backup_gib,omitempty"`
-	// Snapshots and Before-restore copies: the price of one GiB (2^30 bytes) of
-	// their logical size held for a month (an hour is charged 1/730 of it), as a
-	// decimal string. Charged hourly in arrears as its own line, by the copies'
-	// logical size; the seven days after a Server is deleted
-	// are free. Not part of ServerSizePrice (it depends on what the customer keeps).
-	SnapshotGibMonthlyUsd string `protobuf:"bytes,6,opt,name=snapshot_gib_monthly_usd,json=snapshotGibMonthlyUsd,proto3" json:"snapshot_gib_monthly_usd,omitempty"`
+	// Scheduled disk backups: a fourth unit, priced per GiB of the Server's DISK
+	// (not of what the copies hold), with an hourly rate like the other units. It
+	// is part of ServerSizePrice and of every hour's Server Debit, so a Server's
+	// price includes its scheduled disk backups.
+	ScheduledDiskBackupGib *ServerUnitRate `protobuf:"bytes,5,opt,name=scheduled_disk_backup_gib,json=scheduledDiskBackupGib,proto3" json:"scheduled_disk_backup_gib,omitempty"`
+	// On-demand disk backups and "Before restore" copies: the price of one GiB
+	// (2^30 bytes) of their logical size held for a month (an hour is charged
+	// 1/730 of it), as a decimal string. Charged hourly in arrears as its own
+	// line, by the copies' logical size; the seven days after a Server is deleted
+	// are free. Not part of ServerSizePrice (it depends on what the customer
+	// keeps).
+	OnDemandDiskBackupGibMonthlyUsd string `protobuf:"bytes,6,opt,name=on_demand_disk_backup_gib_monthly_usd,json=onDemandDiskBackupGibMonthlyUsd,proto3" json:"on_demand_disk_backup_gib_monthly_usd,omitempty"`
 	// Outbound traffic above the allowance: the price of one decimal GB (10^9
 	// bytes), as a decimal string. Inbound traffic is free. Charged hourly in
 	// arrears as its own line. Not part of ServerSizePrice.
@@ -1415,16 +1417,16 @@ func (x *ServerPrice) GetDiskGib() *ServerUnitRate {
 	return nil
 }
 
-func (x *ServerPrice) GetBackupGib() *ServerUnitRate {
+func (x *ServerPrice) GetScheduledDiskBackupGib() *ServerUnitRate {
 	if x != nil {
-		return x.BackupGib
+		return x.ScheduledDiskBackupGib
 	}
 	return nil
 }
 
-func (x *ServerPrice) GetSnapshotGibMonthlyUsd() string {
+func (x *ServerPrice) GetOnDemandDiskBackupGibMonthlyUsd() string {
 	if x != nil {
-		return x.SnapshotGibMonthlyUsd
+		return x.OnDemandDiskBackupGibMonthlyUsd
 	}
 	return ""
 }
@@ -1667,10 +1669,10 @@ func (x *ServerSizeRules) GetSharedVcpusPerThread() string {
 type ServerSizePrice struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	HourlyUsd string                 `protobuf:"bytes,1,opt,name=hourly_usd,json=hourlyUsd,proto3" json:"hourly_usd,omitempty"`
-	// The daily backups' part of hourly_usd (the Server's disk GiB times the
-	// backup unit's rate). The rest is compute, memory and disk. It is 0 under a
-	// Server Price that does not charge backups.
-	BackupHourlyUsd string `protobuf:"bytes,3,opt,name=backup_hourly_usd,json=backupHourlyUsd,proto3" json:"backup_hourly_usd,omitempty"`
+	// The scheduled disk backups' part of hourly_usd (the Server's disk GiB times
+	// that unit's rate). The rest is compute, memory and disk. It is 0 under a
+	// Server Price that does not charge them.
+	ScheduledDiskBackupHourlyUsd string `protobuf:"bytes,3,opt,name=scheduled_disk_backup_hourly_usd,json=scheduledDiskBackupHourlyUsd,proto3" json:"scheduled_disk_backup_hourly_usd,omitempty"`
 	// The ISO 4217 code both amounts are in: the currency of the Wallet that
 	// pays for the Workspace (USD while no Wallet pays). The `_usd` names are
 	// historical and hold the amount in this currency.
@@ -1716,9 +1718,9 @@ func (x *ServerSizePrice) GetHourlyUsd() string {
 	return ""
 }
 
-func (x *ServerSizePrice) GetBackupHourlyUsd() string {
+func (x *ServerSizePrice) GetScheduledDiskBackupHourlyUsd() string {
 	if x != nil {
-		return x.BackupHourlyUsd
+		return x.ScheduledDiskBackupHourlyUsd
 	}
 	return ""
 }
@@ -2257,7 +2259,7 @@ type Server struct {
 	// True when the Server's disk is no longer there and the platform marked the
 	// Server lost: it has no power and cannot be started, charging stopped at
 	// lost_at (nothing earned before it is changed), and the customer can delete
-	// it or restore a saved copy. state stays RUNNING or STOPPED.
+	// it or start a new Server from a disk backup. state stays RUNNING or STOPPED.
 	Lost bool `protobuf:"varint,25,opt,name=lost,proto3" json:"lost,omitempty"`
 	// When the platform found the disk gone. Set exactly when lost is true.
 	LostAt *timestamppb.Timestamp `protobuf:"bytes,26,opt,name=lost_at,json=lostAt,proto3,oneof" json:"lost_at,omitempty"`
@@ -2283,7 +2285,7 @@ type Server struct {
 	// Empty for a Server on none.
 	PrivateNetworks []*ServerPrivateNetwork `protobuf:"bytes,32,rep,name=private_networks,json=privateNetworks,proto3" json:"private_networks,omitempty"`
 	// The day the deletion notice names: 00:00 UTC of the last day before the
-	// platform deletes this stopped Server (with its disks and backups, releasing
+	// platform deletes this stopped Server (with its disks and disk backups, releasing
 	// its addresses), which it does after that day ends, if the balance is still
 	// used up (at least 7 full days after the notice was mailed). Show it as
 	// "after the end of <day> (UTC)", never as the instant. Absent until that
@@ -2610,34 +2612,35 @@ func (x *ServerSeries) GetLimitedAvailability() bool {
 	return false
 }
 
-// The limits on a Server's saved copies.
-type ServerBackupLimits struct {
+// The limits on a Server's disk backups.
+type ServerDiskBackupLimits struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// How many daily Backups are kept: the most recent ones; older ones expire.
-	DailyBackupsKept int32 `protobuf:"varint,1,opt,name=daily_backups_kept,json=dailyBackupsKept,proto3" json:"daily_backups_kept,omitempty"`
-	// Most Snapshots a Server may hold at once. A "Before restore" copy does
-	// not count toward it.
-	MaxSnapshots int32 `protobuf:"varint,2,opt,name=max_snapshots,json=maxSnapshots,proto3" json:"max_snapshots,omitempty"`
-	// Days a deleted Server's copies, and a "Before restore" copy, are kept.
+	// How many scheduled disk backups are kept: the most recent ones; older ones
+	// expire.
+	ScheduledDiskBackupsKept int32 `protobuf:"varint,1,opt,name=scheduled_disk_backups_kept,json=scheduledDiskBackupsKept,proto3" json:"scheduled_disk_backups_kept,omitempty"`
+	// Most on-demand disk backups a Server may hold at once. A "Before restore"
+	// copy does not count toward it.
+	MaxOnDemandDiskBackups int32 `protobuf:"varint,2,opt,name=max_on_demand_disk_backups,json=maxOnDemandDiskBackups,proto3" json:"max_on_demand_disk_backups,omitempty"`
+	// Days a deleted Server's disk backups, and a "Before restore" copy, are kept.
 	DaysKeptAfterDeletion int32 `protobuf:"varint,3,opt,name=days_kept_after_deletion,json=daysKeptAfterDeletion,proto3" json:"days_kept_after_deletion,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
 
-func (x *ServerBackupLimits) Reset() {
-	*x = ServerBackupLimits{}
+func (x *ServerDiskBackupLimits) Reset() {
+	*x = ServerDiskBackupLimits{}
 	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ServerBackupLimits) String() string {
+func (x *ServerDiskBackupLimits) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ServerBackupLimits) ProtoMessage() {}
+func (*ServerDiskBackupLimits) ProtoMessage() {}
 
-func (x *ServerBackupLimits) ProtoReflect() protoreflect.Message {
+func (x *ServerDiskBackupLimits) ProtoReflect() protoreflect.Message {
 	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2649,36 +2652,36 @@ func (x *ServerBackupLimits) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ServerBackupLimits.ProtoReflect.Descriptor instead.
-func (*ServerBackupLimits) Descriptor() ([]byte, []int) {
+// Deprecated: Use ServerDiskBackupLimits.ProtoReflect.Descriptor instead.
+func (*ServerDiskBackupLimits) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{20}
 }
 
-func (x *ServerBackupLimits) GetDailyBackupsKept() int32 {
+func (x *ServerDiskBackupLimits) GetScheduledDiskBackupsKept() int32 {
 	if x != nil {
-		return x.DailyBackupsKept
+		return x.ScheduledDiskBackupsKept
 	}
 	return 0
 }
 
-func (x *ServerBackupLimits) GetMaxSnapshots() int32 {
+func (x *ServerDiskBackupLimits) GetMaxOnDemandDiskBackups() int32 {
 	if x != nil {
-		return x.MaxSnapshots
+		return x.MaxOnDemandDiskBackups
 	}
 	return 0
 }
 
-func (x *ServerBackupLimits) GetDaysKeptAfterDeletion() int32 {
+func (x *ServerDiskBackupLimits) GetDaysKeptAfterDeletion() int32 {
 	if x != nil {
 		return x.DaysKeptAfterDeletion
 	}
 	return 0
 }
 
-// How far a copy that is being saved has got. Both figures are positions in
-// the disk: bytes_done / bytes_total is the share of the work already done,
-// not the amount of data saved.
-type ServerBackupProgress struct {
+// How far a disk backup that is being saved has got. Both figures are positions
+// in the disk, so bytes_done / bytes_total is the share of the work that is
+// behind it; it is not the amount of data saved.
+type ServerDiskBackupProgress struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	BytesDone int64                  `protobuf:"varint,1,opt,name=bytes_done,json=bytesDone,proto3" json:"bytes_done,omitempty"`
 	// Greater than zero.
@@ -2687,20 +2690,20 @@ type ServerBackupProgress struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ServerBackupProgress) Reset() {
-	*x = ServerBackupProgress{}
+func (x *ServerDiskBackupProgress) Reset() {
+	*x = ServerDiskBackupProgress{}
 	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ServerBackupProgress) String() string {
+func (x *ServerDiskBackupProgress) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ServerBackupProgress) ProtoMessage() {}
+func (*ServerDiskBackupProgress) ProtoMessage() {}
 
-func (x *ServerBackupProgress) ProtoReflect() protoreflect.Message {
+func (x *ServerDiskBackupProgress) ProtoReflect() protoreflect.Message {
 	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2712,65 +2715,67 @@ func (x *ServerBackupProgress) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ServerBackupProgress.ProtoReflect.Descriptor instead.
-func (*ServerBackupProgress) Descriptor() ([]byte, []int) {
+// Deprecated: Use ServerDiskBackupProgress.ProtoReflect.Descriptor instead.
+func (*ServerDiskBackupProgress) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{21}
 }
 
-func (x *ServerBackupProgress) GetBytesDone() int64 {
+func (x *ServerDiskBackupProgress) GetBytesDone() int64 {
 	if x != nil {
 		return x.BytesDone
 	}
 	return 0
 }
 
-func (x *ServerBackupProgress) GetBytesTotal() int64 {
+func (x *ServerDiskBackupProgress) GetBytesTotal() int64 {
 	if x != nil {
 		return x.BytesTotal
 	}
 	return 0
 }
 
-// A saved copy of a Server's disk: a daily Backup or an on-demand Snapshot.
-type ServerBackup struct {
+// A backup of a Server's disk, kept apart from the disk: scheduled, on demand or
+// taken before a restore. It holds the disk alone, not the Server's size,
+// addresses, firewall or settings.
+type ServerDiskBackup struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	ServerId string                 `protobuf:"bytes,2,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
-	Kind     ServerBackupKind       `protobuf:"varint,3,opt,name=kind,proto3,enum=zonhoren.phron.v1.ServerBackupKind" json:"kind,omitempty"`
-	State    ServerBackupState      `protobuf:"varint,4,opt,name=state,proto3,enum=zonhoren.phron.v1.ServerBackupState" json:"state,omitempty"`
-	// The customer's name for a Snapshot; empty for a Backup.
+	Kind     ServerDiskBackupKind   `protobuf:"varint,3,opt,name=kind,proto3,enum=zonhoren.phron.v1.ServerDiskBackupKind" json:"kind,omitempty"`
+	State    ServerDiskBackupState  `protobuf:"varint,4,opt,name=state,proto3,enum=zonhoren.phron.v1.ServerDiskBackupState" json:"state,omitempty"`
+	// The customer's name for an on-demand disk backup; empty for a scheduled one.
 	Name string `protobuf:"bytes,5,opt,name=name,proto3" json:"name,omitempty"`
 	// Stored size, once known. Recorded for the customer to see; not charged.
 	SizeBytes *int64                 `protobuf:"varint,6,opt,name=size_bytes,json=sizeBytes,proto3,oneof" json:"size_bytes,omitempty"`
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	// When a Backup expires, in line with the seven kept; absent for a Snapshot
-	// of a Server that exists, which does not expire. A Snapshot of a DELETED
-	// Server has one too (seven days after the deletion).
+	// When a scheduled disk backup expires, in line with the seven kept; absent
+	// for an on-demand one of a Server that exists, which does not expire. One of
+	// a DELETED Server has one too (seven days after the deletion).
 	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=expires_at,json=expiresAt,proto3,oneof" json:"expires_at,omitempty"`
-	// The size of the disk the copy holds, in GiB: the smallest disk a Server
+	// The size of the disk the backup holds, in GiB: the smallest disk a Server
 	// started from it can have. Zero when not known.
 	DiskGib int32 `protobuf:"varint,9,opt,name=disk_gib,json=diskGib,proto3" json:"disk_gib,omitempty"`
-	// How far the copy has got. Present only while state is
-	// SERVER_BACKUP_STATE_CREATING and its data is being saved.
-	Progress      *ServerBackupProgress `protobuf:"bytes,10,opt,name=progress,proto3,oneof" json:"progress,omitempty"`
+	// How far it has got, only while state is CREATING and data is being saved.
+	// Absent before that starts.
+	Progress      *ServerDiskBackupProgress `protobuf:"bytes,10,opt,name=progress,proto3,oneof" json:"progress,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ServerBackup) Reset() {
-	*x = ServerBackup{}
+func (x *ServerDiskBackup) Reset() {
+	*x = ServerDiskBackup{}
 	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ServerBackup) String() string {
+func (x *ServerDiskBackup) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ServerBackup) ProtoMessage() {}
+func (*ServerDiskBackup) ProtoMessage() {}
 
-func (x *ServerBackup) ProtoReflect() protoreflect.Message {
+func (x *ServerDiskBackup) ProtoReflect() protoreflect.Message {
 	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2782,75 +2787,75 @@ func (x *ServerBackup) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ServerBackup.ProtoReflect.Descriptor instead.
-func (*ServerBackup) Descriptor() ([]byte, []int) {
+// Deprecated: Use ServerDiskBackup.ProtoReflect.Descriptor instead.
+func (*ServerDiskBackup) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{22}
 }
 
-func (x *ServerBackup) GetId() string {
+func (x *ServerDiskBackup) GetId() string {
 	if x != nil {
 		return x.Id
 	}
 	return ""
 }
 
-func (x *ServerBackup) GetServerId() string {
+func (x *ServerDiskBackup) GetServerId() string {
 	if x != nil {
 		return x.ServerId
 	}
 	return ""
 }
 
-func (x *ServerBackup) GetKind() ServerBackupKind {
+func (x *ServerDiskBackup) GetKind() ServerDiskBackupKind {
 	if x != nil {
 		return x.Kind
 	}
-	return ServerBackupKind_SERVER_BACKUP_KIND_UNSPECIFIED
+	return ServerDiskBackupKind_SERVER_DISK_BACKUP_KIND_UNSPECIFIED
 }
 
-func (x *ServerBackup) GetState() ServerBackupState {
+func (x *ServerDiskBackup) GetState() ServerDiskBackupState {
 	if x != nil {
 		return x.State
 	}
-	return ServerBackupState_SERVER_BACKUP_STATE_UNSPECIFIED
+	return ServerDiskBackupState_SERVER_DISK_BACKUP_STATE_UNSPECIFIED
 }
 
-func (x *ServerBackup) GetName() string {
+func (x *ServerDiskBackup) GetName() string {
 	if x != nil {
 		return x.Name
 	}
 	return ""
 }
 
-func (x *ServerBackup) GetSizeBytes() int64 {
+func (x *ServerDiskBackup) GetSizeBytes() int64 {
 	if x != nil && x.SizeBytes != nil {
 		return *x.SizeBytes
 	}
 	return 0
 }
 
-func (x *ServerBackup) GetCreatedAt() *timestamppb.Timestamp {
+func (x *ServerDiskBackup) GetCreatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.CreatedAt
 	}
 	return nil
 }
 
-func (x *ServerBackup) GetExpiresAt() *timestamppb.Timestamp {
+func (x *ServerDiskBackup) GetExpiresAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ExpiresAt
 	}
 	return nil
 }
 
-func (x *ServerBackup) GetDiskGib() int32 {
+func (x *ServerDiskBackup) GetDiskGib() int32 {
 	if x != nil {
 		return x.DiskGib
 	}
 	return 0
 }
 
-func (x *ServerBackup) GetProgress() *ServerBackupProgress {
+func (x *ServerDiskBackup) GetProgress() *ServerDiskBackupProgress {
 	if x != nil {
 		return x.Progress
 	}
@@ -2965,23 +2970,23 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\fipv4_address\x18\x03 \x01(\tR\vipv4Address\x12!\n" +
 	"\fipv6_address\x18\x04 \x01(\tR\vipv6Address\x12\x1f\n" +
 	"\vmac_address\x18\x05 \x01(\tR\n" +
-	"macAddress\"c\n" +
-	"#CustomOperatingSystemSnapshotSource\x12\x1b\n" +
-	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12\x1f\n" +
-	"\vsnapshot_id\x18\x02 \x01(\tR\n" +
-	"snapshotId\"Z\n" +
+	"macAddress\"j\n" +
+	"%CustomOperatingSystemDiskBackupSource\x12\x1b\n" +
+	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12$\n" +
+	"\x0edisk_backup_id\x18\x02 \x01(\tR\fdiskBackupId\"Z\n" +
 	"!CustomOperatingSystemBucketSource\x12\x16\n" +
 	"\x06bucket\x18\x01 \x01(\tR\x06bucket\x12\x1d\n" +
 	"\n" +
-	"object_key\x18\x02 \x01(\tR\tobjectKey\"\xbe\x05\n" +
+	"object_key\x18\x02 \x01(\tR\tobjectKey\"\xc5\x05\n" +
 	"\x15CustomOperatingSystem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12!\n" +
 	"\fworkspace_id\x18\x04 \x01(\tR\vworkspaceId\x12C\n" +
 	"\x05state\x18\x05 \x01(\x0e2-.zonhoren.phron.v1.CustomOperatingSystemStateR\x05state\x12%\n" +
-	"\x0efailure_reason\x18\x06 \x01(\tR\rfailureReason\x12T\n" +
-	"\bsnapshot\x18\a \x01(\v26.zonhoren.phron.v1.CustomOperatingSystemSnapshotSourceH\x00R\bsnapshot\x12[\n" +
+	"\x0efailure_reason\x18\x06 \x01(\tR\rfailureReason\x12[\n" +
+	"\vdisk_backup\x18\a \x01(\v28.zonhoren.phron.v1.CustomOperatingSystemDiskBackupSourceH\x00R\n" +
+	"diskBackup\x12[\n" +
 	"\rbucket_object\x18\b \x01(\v24.zonhoren.phron.v1.CustomOperatingSystemBucketSourceH\x00R\fbucketObject\x12=\n" +
 	"\x1acustom_operating_system_id\x18\t \x01(\tH\x00R\x17customOperatingSystemId\x12\x1d\n" +
 	"\n" +
@@ -3006,14 +3011,13 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\bdisk_gib\x18\x04 \x01(\x05R\adiskGib\"5\n" +
 	"\x0eServerUnitRate\x12\x1d\n" +
 	"\n" +
-	"hourly_usd\x18\x01 \x01(\tR\thourlyUsdJ\x04\b\x02\x10\x03\"\xd8\x03\n" +
+	"hourly_usd\x18\x01 \x01(\tR\thourlyUsdJ\x04\b\x02\x10\x03\"\x8b\x04\n" +
 	"\vServerPrice\x12@\n" +
 	"\n" +
 	"memory_gib\x18\x03 \x01(\v2!.zonhoren.phron.v1.ServerUnitRateR\tmemoryGib\x12<\n" +
-	"\bdisk_gib\x18\x04 \x01(\v2!.zonhoren.phron.v1.ServerUnitRateR\adiskGib\x12@\n" +
-	"\n" +
-	"backup_gib\x18\x05 \x01(\v2!.zonhoren.phron.v1.ServerUnitRateR\tbackupGib\x127\n" +
-	"\x18snapshot_gib_monthly_usd\x18\x06 \x01(\tR\x15snapshotGibMonthlyUsd\x12+\n" +
+	"\bdisk_gib\x18\x04 \x01(\v2!.zonhoren.phron.v1.ServerUnitRateR\adiskGib\x12\\\n" +
+	"\x19scheduled_disk_backup_gib\x18\x05 \x01(\v2!.zonhoren.phron.v1.ServerUnitRateR\x16scheduledDiskBackupGib\x12N\n" +
+	"%on_demand_disk_backup_gib_monthly_usd\x18\x06 \x01(\tR\x1fonDemandDiskBackupGibMonthlyUsd\x12+\n" +
 	"\x12traffic_out_gb_usd\x18\a \x01(\tR\x0ftrafficOutGbUsd\x120\n" +
 	"\x14traffic_allowance_gb\x18\b \x01(\x05R\x12trafficAllowanceGb\x12F\n" +
 	"\fseries_rates\x18\t \x03(\v2#.zonhoren.phron.v1.ServerSeriesRateR\vseriesRatesJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\vshared_vcpuR\x0ededicated_vcpu\"\xd9\x01\n" +
@@ -3040,11 +3044,11 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"maxDiskGib\x12<\n" +
 	"\x1bown_prefix_min_shared_vcpus\x18\v \x01(\x05R\x17ownPrefixMinSharedVcpus\x12B\n" +
 	"\x1eown_prefix_min_dedicated_vcpus\x18\f \x01(\x05R\x1aownPrefixMinDedicatedVcpus\x125\n" +
-	"\x17shared_vcpus_per_thread\x18\r \x01(\tR\x14sharedVcpusPerThread\"\x84\x01\n" +
+	"\x17shared_vcpus_per_thread\x18\r \x01(\tR\x14sharedVcpusPerThread\"\xa0\x01\n" +
 	"\x0fServerSizePrice\x12\x1d\n" +
 	"\n" +
-	"hourly_usd\x18\x01 \x01(\tR\thourlyUsd\x12*\n" +
-	"\x11backup_hourly_usd\x18\x03 \x01(\tR\x0fbackupHourlyUsd\x12\x1a\n" +
+	"hourly_usd\x18\x01 \x01(\tR\thourlyUsd\x12F\n" +
+	" scheduled_disk_backup_hourly_usd\x18\x03 \x01(\tR\x1cscheduledDiskBackupHourlyUsd\x12\x1a\n" +
 	"\bcurrency\x18\x05 \x01(\tR\bcurrencyJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05\"A\n" +
 	"\x11ServerSizeProblem\x12\x14\n" +
 	"\x05field\x18\x01 \x01(\tR\x05field\x12\x16\n" +
@@ -3133,21 +3137,21 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12%\n" +
 	"\x0eprocessor_name\x18\x02 \x01(\tR\rprocessorName\x12)\n" +
 	"\x10allows_dedicated\x18\x03 \x01(\bR\x0fallowsDedicated\x121\n" +
-	"\x14limited_availability\x18\x04 \x01(\bR\x13limitedAvailability\"\xa0\x01\n" +
-	"\x12ServerBackupLimits\x12,\n" +
-	"\x12daily_backups_kept\x18\x01 \x01(\x05R\x10dailyBackupsKept\x12#\n" +
-	"\rmax_snapshots\x18\x02 \x01(\x05R\fmaxSnapshots\x127\n" +
-	"\x18days_kept_after_deletion\x18\x03 \x01(\x05R\x15daysKeptAfterDeletion\"V\n" +
-	"\x14ServerBackupProgress\x12\x1d\n" +
+	"\x14limited_availability\x18\x04 \x01(\bR\x13limitedAvailability\"\xcc\x01\n" +
+	"\x16ServerDiskBackupLimits\x12=\n" +
+	"\x1bscheduled_disk_backups_kept\x18\x01 \x01(\x05R\x18scheduledDiskBackupsKept\x12:\n" +
+	"\x1amax_on_demand_disk_backups\x18\x02 \x01(\x05R\x16maxOnDemandDiskBackups\x127\n" +
+	"\x18days_kept_after_deletion\x18\x03 \x01(\x05R\x15daysKeptAfterDeletion\"Z\n" +
+	"\x18ServerDiskBackupProgress\x12\x1d\n" +
 	"\n" +
 	"bytes_done\x18\x01 \x01(\x03R\tbytesDone\x12\x1f\n" +
 	"\vbytes_total\x18\x02 \x01(\x03R\n" +
-	"bytesTotal\"\xf3\x03\n" +
-	"\fServerBackup\x12\x0e\n" +
+	"bytesTotal\"\x83\x04\n" +
+	"\x10ServerDiskBackup\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
-	"\tserver_id\x18\x02 \x01(\tR\bserverId\x127\n" +
-	"\x04kind\x18\x03 \x01(\x0e2#.zonhoren.phron.v1.ServerBackupKindR\x04kind\x12:\n" +
-	"\x05state\x18\x04 \x01(\x0e2$.zonhoren.phron.v1.ServerBackupStateR\x05state\x12\x12\n" +
+	"\tserver_id\x18\x02 \x01(\tR\bserverId\x12;\n" +
+	"\x04kind\x18\x03 \x01(\x0e2'.zonhoren.phron.v1.ServerDiskBackupKindR\x04kind\x12>\n" +
+	"\x05state\x18\x04 \x01(\x0e2(.zonhoren.phron.v1.ServerDiskBackupStateR\x05state\x12\x12\n" +
 	"\x04name\x18\x05 \x01(\tR\x04name\x12\"\n" +
 	"\n" +
 	"size_bytes\x18\x06 \x01(\x03H\x00R\tsizeBytes\x88\x01\x01\x129\n" +
@@ -3155,9 +3159,9 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12>\n" +
 	"\n" +
 	"expires_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampH\x01R\texpiresAt\x88\x01\x01\x12\x19\n" +
-	"\bdisk_gib\x18\t \x01(\x05R\adiskGib\x12H\n" +
+	"\bdisk_gib\x18\t \x01(\x05R\adiskGib\x12L\n" +
 	"\bprogress\x18\n" +
-	" \x01(\v2'.zonhoren.phron.v1.ServerBackupProgressH\x02R\bprogress\x88\x01\x01B\r\n" +
+	" \x01(\v2+.zonhoren.phron.v1.ServerDiskBackupProgressH\x02R\bprogress\x88\x01\x01B\r\n" +
 	"\v_size_bytesB\r\n" +
 	"\v_expires_atB\v\n" +
 	"\t_progress\"\xc8\x01\n" +
@@ -3204,17 +3208,17 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x1dSERVER_MAIL_PORTS_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18SERVER_MAIL_PORTS_CLOSED\x10\x01\x12\x1f\n" +
 	"\x1bSERVER_MAIL_PORTS_REQUESTED\x10\x02\x12\x1a\n" +
-	"\x16SERVER_MAIL_PORTS_OPEN\x10\x03*\x9a\x01\n" +
-	"\x10ServerBackupKind\x12\"\n" +
-	"\x1eSERVER_BACKUP_KIND_UNSPECIFIED\x10\x00\x12\x1d\n" +
-	"\x19SERVER_BACKUP_KIND_BACKUP\x10\x01\x12\x1f\n" +
-	"\x1bSERVER_BACKUP_KIND_SNAPSHOT\x10\x02\x12\"\n" +
-	"\x1eSERVER_BACKUP_KIND_PRE_RESTORE\x10\x03*\x99\x01\n" +
-	"\x11ServerBackupState\x12#\n" +
-	"\x1fSERVER_BACKUP_STATE_UNSPECIFIED\x10\x00\x12 \n" +
-	"\x1cSERVER_BACKUP_STATE_CREATING\x10\x01\x12\x1d\n" +
-	"\x19SERVER_BACKUP_STATE_READY\x10\x02\x12\x1e\n" +
-	"\x1aSERVER_BACKUP_STATE_FAILED\x10\x03*\xcb\x01\n" +
+	"\x16SERVER_MAIL_PORTS_OPEN\x10\x03*\xb6\x01\n" +
+	"\x14ServerDiskBackupKind\x12'\n" +
+	"#SERVER_DISK_BACKUP_KIND_UNSPECIFIED\x10\x00\x12%\n" +
+	"!SERVER_DISK_BACKUP_KIND_SCHEDULED\x10\x01\x12%\n" +
+	"!SERVER_DISK_BACKUP_KIND_ON_DEMAND\x10\x02\x12'\n" +
+	"#SERVER_DISK_BACKUP_KIND_PRE_RESTORE\x10\x03*\xb1\x01\n" +
+	"\x15ServerDiskBackupState\x12(\n" +
+	"$SERVER_DISK_BACKUP_STATE_UNSPECIFIED\x10\x00\x12%\n" +
+	"!SERVER_DISK_BACKUP_STATE_CREATING\x10\x01\x12\"\n" +
+	"\x1eSERVER_DISK_BACKUP_STATE_READY\x10\x02\x12#\n" +
+	"\x1fSERVER_DISK_BACKUP_STATE_FAILED\x10\x03*\xcb\x01\n" +
 	"\x1aCustomOperatingSystemState\x12-\n" +
 	")CUSTOM_OPERATING_SYSTEM_STATE_UNSPECIFIED\x10\x00\x12+\n" +
 	"'CUSTOM_OPERATING_SYSTEM_STATE_IMPORTING\x10\x01\x12'\n" +
@@ -3241,54 +3245,54 @@ func file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP() []byte {
 var file_zonhoren_phron_v1_servers_common_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
 var file_zonhoren_phron_v1_servers_common_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_zonhoren_phron_v1_servers_common_proto_goTypes = []any{
-	(ServerState)(0),                            // 0: zonhoren.phron.v1.ServerState
-	(ServerPower)(0),                            // 1: zonhoren.phron.v1.ServerPower
-	(ServerTier)(0),                             // 2: zonhoren.phron.v1.ServerTier
-	(ServerFirewallDirection)(0),                // 3: zonhoren.phron.v1.ServerFirewallDirection
-	(ServerFirewallAction)(0),                   // 4: zonhoren.phron.v1.ServerFirewallAction
-	(ServerMailPorts)(0),                        // 5: zonhoren.phron.v1.ServerMailPorts
-	(ServerBackupKind)(0),                       // 6: zonhoren.phron.v1.ServerBackupKind
-	(ServerBackupState)(0),                      // 7: zonhoren.phron.v1.ServerBackupState
-	(CustomOperatingSystemState)(0),             // 8: zonhoren.phron.v1.CustomOperatingSystemState
-	(PrivateNetworkState)(0),                    // 9: zonhoren.phron.v1.PrivateNetworkState
-	(*PrivateNetwork)(nil),                      // 10: zonhoren.phron.v1.PrivateNetwork
-	(*PrivateNetworkMember)(nil),                // 11: zonhoren.phron.v1.PrivateNetworkMember
-	(*ServerPrivateNetwork)(nil),                // 12: zonhoren.phron.v1.ServerPrivateNetwork
-	(*CustomOperatingSystemSnapshotSource)(nil), // 13: zonhoren.phron.v1.CustomOperatingSystemSnapshotSource
-	(*CustomOperatingSystemBucketSource)(nil),   // 14: zonhoren.phron.v1.CustomOperatingSystemBucketSource
-	(*CustomOperatingSystem)(nil),               // 15: zonhoren.phron.v1.CustomOperatingSystem
-	(*ServerSize)(nil),                          // 16: zonhoren.phron.v1.ServerSize
-	(*ServerUnitRate)(nil),                      // 17: zonhoren.phron.v1.ServerUnitRate
-	(*ServerPrice)(nil),                         // 18: zonhoren.phron.v1.ServerPrice
-	(*ServerSeriesRate)(nil),                    // 19: zonhoren.phron.v1.ServerSeriesRate
-	(*ServerSizeRules)(nil),                     // 20: zonhoren.phron.v1.ServerSizeRules
-	(*ServerSizePrice)(nil),                     // 21: zonhoren.phron.v1.ServerSizePrice
-	(*ServerSizeProblem)(nil),                   // 22: zonhoren.phron.v1.ServerSizeProblem
-	(*OperatingSystem)(nil),                     // 23: zonhoren.phron.v1.OperatingSystem
-	(*ServerPortRange)(nil),                     // 24: zonhoren.phron.v1.ServerPortRange
-	(*ServerFirewallRule)(nil),                  // 25: zonhoren.phron.v1.ServerFirewallRule
-	(*ServerFirewall)(nil),                      // 26: zonhoren.phron.v1.ServerFirewall
-	(*SshKey)(nil),                              // 27: zonhoren.phron.v1.SshKey
-	(*Server)(nil),                              // 28: zonhoren.phron.v1.Server
-	(*ServerSeries)(nil),                        // 29: zonhoren.phron.v1.ServerSeries
-	(*ServerBackupLimits)(nil),                  // 30: zonhoren.phron.v1.ServerBackupLimits
-	(*ServerBackupProgress)(nil),                // 31: zonhoren.phron.v1.ServerBackupProgress
-	(*ServerBackup)(nil),                        // 32: zonhoren.phron.v1.ServerBackup
-	(*ServerTrafficBucket)(nil),                 // 33: zonhoren.phron.v1.ServerTrafficBucket
-	(*timestamppb.Timestamp)(nil),               // 34: google.protobuf.Timestamp
+	(ServerState)(0),                              // 0: zonhoren.phron.v1.ServerState
+	(ServerPower)(0),                              // 1: zonhoren.phron.v1.ServerPower
+	(ServerTier)(0),                               // 2: zonhoren.phron.v1.ServerTier
+	(ServerFirewallDirection)(0),                  // 3: zonhoren.phron.v1.ServerFirewallDirection
+	(ServerFirewallAction)(0),                     // 4: zonhoren.phron.v1.ServerFirewallAction
+	(ServerMailPorts)(0),                          // 5: zonhoren.phron.v1.ServerMailPorts
+	(ServerDiskBackupKind)(0),                     // 6: zonhoren.phron.v1.ServerDiskBackupKind
+	(ServerDiskBackupState)(0),                    // 7: zonhoren.phron.v1.ServerDiskBackupState
+	(CustomOperatingSystemState)(0),               // 8: zonhoren.phron.v1.CustomOperatingSystemState
+	(PrivateNetworkState)(0),                      // 9: zonhoren.phron.v1.PrivateNetworkState
+	(*PrivateNetwork)(nil),                        // 10: zonhoren.phron.v1.PrivateNetwork
+	(*PrivateNetworkMember)(nil),                  // 11: zonhoren.phron.v1.PrivateNetworkMember
+	(*ServerPrivateNetwork)(nil),                  // 12: zonhoren.phron.v1.ServerPrivateNetwork
+	(*CustomOperatingSystemDiskBackupSource)(nil), // 13: zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
+	(*CustomOperatingSystemBucketSource)(nil),     // 14: zonhoren.phron.v1.CustomOperatingSystemBucketSource
+	(*CustomOperatingSystem)(nil),                 // 15: zonhoren.phron.v1.CustomOperatingSystem
+	(*ServerSize)(nil),                            // 16: zonhoren.phron.v1.ServerSize
+	(*ServerUnitRate)(nil),                        // 17: zonhoren.phron.v1.ServerUnitRate
+	(*ServerPrice)(nil),                           // 18: zonhoren.phron.v1.ServerPrice
+	(*ServerSeriesRate)(nil),                      // 19: zonhoren.phron.v1.ServerSeriesRate
+	(*ServerSizeRules)(nil),                       // 20: zonhoren.phron.v1.ServerSizeRules
+	(*ServerSizePrice)(nil),                       // 21: zonhoren.phron.v1.ServerSizePrice
+	(*ServerSizeProblem)(nil),                     // 22: zonhoren.phron.v1.ServerSizeProblem
+	(*OperatingSystem)(nil),                       // 23: zonhoren.phron.v1.OperatingSystem
+	(*ServerPortRange)(nil),                       // 24: zonhoren.phron.v1.ServerPortRange
+	(*ServerFirewallRule)(nil),                    // 25: zonhoren.phron.v1.ServerFirewallRule
+	(*ServerFirewall)(nil),                        // 26: zonhoren.phron.v1.ServerFirewall
+	(*SshKey)(nil),                                // 27: zonhoren.phron.v1.SshKey
+	(*Server)(nil),                                // 28: zonhoren.phron.v1.Server
+	(*ServerSeries)(nil),                          // 29: zonhoren.phron.v1.ServerSeries
+	(*ServerDiskBackupLimits)(nil),                // 30: zonhoren.phron.v1.ServerDiskBackupLimits
+	(*ServerDiskBackupProgress)(nil),              // 31: zonhoren.phron.v1.ServerDiskBackupProgress
+	(*ServerDiskBackup)(nil),                      // 32: zonhoren.phron.v1.ServerDiskBackup
+	(*ServerTrafficBucket)(nil),                   // 33: zonhoren.phron.v1.ServerTrafficBucket
+	(*timestamppb.Timestamp)(nil),                 // 34: google.protobuf.Timestamp
 }
 var file_zonhoren_phron_v1_servers_common_proto_depIdxs = []int32{
 	9,  // 0: zonhoren.phron.v1.PrivateNetwork.state:type_name -> zonhoren.phron.v1.PrivateNetworkState
 	11, // 1: zonhoren.phron.v1.PrivateNetwork.members:type_name -> zonhoren.phron.v1.PrivateNetworkMember
 	34, // 2: zonhoren.phron.v1.PrivateNetwork.created_at:type_name -> google.protobuf.Timestamp
 	8,  // 3: zonhoren.phron.v1.CustomOperatingSystem.state:type_name -> zonhoren.phron.v1.CustomOperatingSystemState
-	13, // 4: zonhoren.phron.v1.CustomOperatingSystem.snapshot:type_name -> zonhoren.phron.v1.CustomOperatingSystemSnapshotSource
+	13, // 4: zonhoren.phron.v1.CustomOperatingSystem.disk_backup:type_name -> zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
 	14, // 5: zonhoren.phron.v1.CustomOperatingSystem.bucket_object:type_name -> zonhoren.phron.v1.CustomOperatingSystemBucketSource
 	34, // 6: zonhoren.phron.v1.CustomOperatingSystem.created_at:type_name -> google.protobuf.Timestamp
 	2,  // 7: zonhoren.phron.v1.ServerSize.tier:type_name -> zonhoren.phron.v1.ServerTier
 	17, // 8: zonhoren.phron.v1.ServerPrice.memory_gib:type_name -> zonhoren.phron.v1.ServerUnitRate
 	17, // 9: zonhoren.phron.v1.ServerPrice.disk_gib:type_name -> zonhoren.phron.v1.ServerUnitRate
-	17, // 10: zonhoren.phron.v1.ServerPrice.backup_gib:type_name -> zonhoren.phron.v1.ServerUnitRate
+	17, // 10: zonhoren.phron.v1.ServerPrice.scheduled_disk_backup_gib:type_name -> zonhoren.phron.v1.ServerUnitRate
 	19, // 11: zonhoren.phron.v1.ServerPrice.series_rates:type_name -> zonhoren.phron.v1.ServerSeriesRate
 	17, // 12: zonhoren.phron.v1.ServerSeriesRate.shared_vcpu:type_name -> zonhoren.phron.v1.ServerUnitRate
 	17, // 13: zonhoren.phron.v1.ServerSeriesRate.dedicated_vcpu:type_name -> zonhoren.phron.v1.ServerUnitRate
@@ -3313,11 +3317,11 @@ var file_zonhoren_phron_v1_servers_common_proto_depIdxs = []int32{
 	34, // 32: zonhoren.phron.v1.Server.balance_stop_at:type_name -> google.protobuf.Timestamp
 	12, // 33: zonhoren.phron.v1.Server.private_networks:type_name -> zonhoren.phron.v1.ServerPrivateNetwork
 	34, // 34: zonhoren.phron.v1.Server.balance_delete_after:type_name -> google.protobuf.Timestamp
-	6,  // 35: zonhoren.phron.v1.ServerBackup.kind:type_name -> zonhoren.phron.v1.ServerBackupKind
-	7,  // 36: zonhoren.phron.v1.ServerBackup.state:type_name -> zonhoren.phron.v1.ServerBackupState
-	34, // 37: zonhoren.phron.v1.ServerBackup.created_at:type_name -> google.protobuf.Timestamp
-	34, // 38: zonhoren.phron.v1.ServerBackup.expires_at:type_name -> google.protobuf.Timestamp
-	31, // 39: zonhoren.phron.v1.ServerBackup.progress:type_name -> zonhoren.phron.v1.ServerBackupProgress
+	6,  // 35: zonhoren.phron.v1.ServerDiskBackup.kind:type_name -> zonhoren.phron.v1.ServerDiskBackupKind
+	7,  // 36: zonhoren.phron.v1.ServerDiskBackup.state:type_name -> zonhoren.phron.v1.ServerDiskBackupState
+	34, // 37: zonhoren.phron.v1.ServerDiskBackup.created_at:type_name -> google.protobuf.Timestamp
+	34, // 38: zonhoren.phron.v1.ServerDiskBackup.expires_at:type_name -> google.protobuf.Timestamp
+	31, // 39: zonhoren.phron.v1.ServerDiskBackup.progress:type_name -> zonhoren.phron.v1.ServerDiskBackupProgress
 	34, // 40: zonhoren.phron.v1.ServerTrafficBucket.hour_start:type_name -> google.protobuf.Timestamp
 	41, // [41:41] is the sub-list for method output_type
 	41, // [41:41] is the sub-list for method input_type
@@ -3332,7 +3336,7 @@ func file_zonhoren_phron_v1_servers_common_proto_init() {
 		return
 	}
 	file_zonhoren_phron_v1_servers_common_proto_msgTypes[5].OneofWrappers = []any{
-		(*CustomOperatingSystem_Snapshot)(nil),
+		(*CustomOperatingSystem_DiskBackup)(nil),
 		(*CustomOperatingSystem_BucketObject)(nil),
 		(*CustomOperatingSystem_CustomOperatingSystemId)(nil),
 	}
