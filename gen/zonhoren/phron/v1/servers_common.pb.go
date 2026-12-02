@@ -2202,7 +2202,8 @@ type Server struct {
 	Quarantined     bool             `protobuf:"varint,4,opt,name=quarantined,proto3" json:"quarantined,omitempty"`
 	OperatingSystem *OperatingSystem `protobuf:"bytes,6,opt,name=operating_system,json=operatingSystem,proto3" json:"operating_system,omitempty"`
 	// The Server's IPv6 prefix: its own /64 (e.g. "2001:db8:1:2::/64") when
-	// own_prefix is true, otherwise one address as a /128. Empty until the
+	// own_prefix is true, otherwise its own block of 256 addresses as a /120
+	// (e.g. "2001:db8:1:2::100/120"). Empty until the
 	// platform has obtained it (state REQUESTED and ORDERING_ADDRESS).
 	Ipv6Prefix string `protobuf:"bytes,8,opt,name=ipv6_prefix,json=ipv6Prefix,proto3" json:"ipv6_prefix,omitempty"`
 	// The SSH keys the Server was created with, as they were then.
@@ -2214,14 +2215,15 @@ type Server struct {
 	MailPorts ServerMailPorts `protobuf:"varint,12,opt,name=mail_ports,json=mailPorts,proto3,enum=zonhoren.phron.v1.ServerMailPorts" json:"mail_ports,omitempty"`
 	Size      *ServerSize     `protobuf:"bytes,13,opt,name=size,proto3" json:"size,omitempty"`
 	// True when the Server owns its /64 and keeps it through host maintenance;
-	// false when it has one address that can change when it moves host.
+	// false when it has its own /120 block of addresses inside a /64 that other
+	// Servers' blocks share (the block is kept through host maintenance).
 	OwnPrefix bool `protobuf:"varint,15,opt,name=own_prefix,json=ownPrefix,proto3" json:"own_prefix,omitempty"`
 	// What this Server is billed at: its size under the Server Price version it
 	// is on, which can be older than the one in effect now.
 	Price *ServerSizePrice `protobuf:"bytes,14,opt,name=price,proto3" json:"price,omitempty"`
 	// The one address to log in at: the Server's own address inside its /64
-	// ("<prefix>::10") when own_prefix is true, otherwise the address of its
-	// /128. Empty until ipv6_prefix is known. `ssh <login_user>@<ssh_address>`.
+	// ("<prefix>::10") when own_prefix is true, otherwise the primary address of its
+	// /120 block (the block's start plus 2). Empty until ipv6_prefix is known. `ssh <login_user>@<ssh_address>`.
 	SshAddress string `protobuf:"bytes,16,opt,name=ssh_address,json=sshAddress,proto3" json:"ssh_address,omitempty"`
 	// What the platform sees of the Server's power, as opposed to `state`, which
 	// is what was asked for: a Server started a moment ago has state RUNNING and
