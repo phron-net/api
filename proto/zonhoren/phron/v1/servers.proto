@@ -17,7 +17,7 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // Every call acts on the caller's own Organization (resolved from the verified
 // sign-in, never from a request field). A Server, SSH key or disk backup of
 // another Organization is NOT_FOUND, never PERMISSION_DENIED, so ids cannot be
-// probed. Customers reach their Server over the network on its own address, never
+// probed. Customers reach their Server over the network on its own addresses, never
 // through this service.
 //
 // A Server has no IPv4 address: it is reachable over IPv6 only.
@@ -115,8 +115,9 @@ service ServerService {
   //   restarts with the new size when none has room or prefer_restart is set;
   //   either way it keeps its address;
   // - more disk only: grown in place with no restart;
-  // - an own /64 bought or given up (own_prefix): it restarts with its new
-  //   address, on its own host when that holds the size.
+  // - an own /64 bought, given up (own_prefix), or removed because the new
+  //   size is below the series' threshold: it restarts with its new address,
+  //   on its own host when that holds the size.
   // A stopped Server stays stopped and starts with the new size. An hour is
   // billed at the most expensive size allocated during it: a larger size from
   // the hour of the resize, a smaller one from the hour after the Server has
@@ -158,8 +159,9 @@ service ServerService {
   // Location. A cold move, only on the customer's request: the platform never
   // does it by itself. The Server is stopped if it is running, moved, and
   // started again, so it restarts (a Server that was stopped stays stopped);
-  // its disk, address (a bought own /64 too, whatever the target series'
-  // threshold), firewall, disk backups and billing are kept. The new boot
+  // its disk, address, firewall, disk backups and billing are kept, except that
+  // a bought own /64 is removed when the size is below the target series'
+  // threshold (the Server gets a /120 block and a new address). The new boot
   // sees the new series' processor, so software tied to the old one's
   // instructions may need checking. `size`, when given, is applied in the same
   // restart (the same rules as ResizeServer; the tier stays). FAILED_PRECONDITION
@@ -553,12 +555,12 @@ message ResizeServerRequest {
   // change, and for a resize that cannot move live anyway.
   bool prefer_restart = 3;
   // Buy (true) or give up (false) the Server's own IPv6 /64 with this resize;
-  // absent keeps what the Server has. Either change gives the Server a NEW
-  // IPv6 address (a /64 of its own, or a /120 block) and restarts a running
-  // Server. Buying needs a size the series offers one for
-  // (ServerSeriesSizeLimits.own_prefix_min_*; INVALID_ARGUMENT with the
-  // problem "own_prefix" otherwise); a Server that keeps a bought /64 keeps
-  // it at any size.
+  // absent keeps what the Server has, except that a size below the series'
+  // threshold (ServerSeriesSizeLimits.own_prefix_min_*) removes a bought /64.
+  // Any change gives the Server a NEW IPv6 address (a /64 of its own, or a
+  // /120 block) and restarts a running Server. true needs a size the series
+  // offers one for (INVALID_ARGUMENT with the problem "own_prefix" otherwise,
+  // also for a Server that has one).
   optional bool own_prefix = 5;
 }
 
@@ -617,14 +619,18 @@ message QuoteServerResizeResponse {
   // carries them.
   repeated string series_codes = 6;
   // Whether the resize would give the Server a new IPv6 address (own_prefix
-  // asked for and different from what the Server has).
+  // asked for and different from what the Server has, or a bought /64 removed
+  // by a size below the threshold).
   bool address_changes = 7;
-  // Whether the size asked may buy an own /64 in the Server's series, so a form
-  // can offer the choice (a Server that has one keeps it at any size).
+  // Whether the size asked may have an own /64 in the Server's series, so a
+  // form can offer the choice; below it a bought /64 is removed.
   bool own_prefix_eligible = 8;
   // What the Server would cost an hour after the resize, its own /64 included
   // when it would have one. Absent when not available or no price is in effect.
   optional ServerSizePrice price = 9;
+  // True when the resize removes the Server's bought /64 without being asked
+  // (own_prefix absent and the size below the series' threshold).
+  bool own_prefix_removed = 10;
 }
 
 message QuoteServerResizeLimitRequest {
@@ -691,6 +697,9 @@ message ServerSeriesChangeOption {
   // What the Server would cost an hour in this series, at the size asked.
   // Absent when the tier is not allowed or no price is in effect.
   optional ServerSizePrice price = 5;
+  // True when the Server has a bought /64 and the size is below this series'
+  // threshold: the change would remove it and give the Server a new address.
+  bool own_prefix_removed = 6;
 }
 
 message QuoteServerSeriesChangeResponse {

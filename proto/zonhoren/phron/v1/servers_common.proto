@@ -11,9 +11,9 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // Money is a decimal string in USD, as everywhere else in this package; sizes
 // are bytes unless a field says GiB; times are UTC.
 //
-// A Server's address is its public IPv6 /64 prefix and nothing else: a Server
-// has no IPv4 address and no separately reserved IPv6 address exists (the /64
-// lives and dies with its Server).
+// A Server's address is its public IPv6 /120 block, or its own /64 if bought,
+// and nothing else: a Server has no IPv4 address and no separately reserved
+// IPv6 address exists (the addresses live and die with their Server).
 //
 // The messages carry no secret. An SSH key is public by nature; the Server's
 // own login is the customer's private key, which the platform never sees.
@@ -29,23 +29,23 @@ enum ServerState {
   // Accepted and recorded; capacity is reserved and billing has started, but
   // nothing is built yet.
   SERVER_STATE_REQUESTED = 1;
-  // Waiting for the platform to obtain the Server's IPv6 /64. The prefix is
+  // Waiting for the platform to obtain the Server's IPv6 addresses. The prefix is
   // still empty.
   SERVER_STATE_ORDERING_ADDRESS = 2;
-  // The /64 is known; the disk is being prepared from the Operating System and
+  // The addresses are known; the disk is being prepared from the Operating System and
   // the Server is booting for the first time.
   SERVER_STATE_PROVISIONING = 3;
   SERVER_STATE_RUNNING = 4;
-  // Powered off. The Server keeps its disk and its /64, and is still billed
+  // Powered off. The Server keeps its disk and its addresses, and is still billed
   // in full, because the capacity it needs to start again stays reserved.
   SERVER_STATE_STOPPED = 5;
   // The Server was deleted; teardown is in progress. The
-  // disk and the /64 are being released.
+  // disk and the addresses are being released.
   SERVER_STATE_DELETING = 6;
-  // Gone: the disk and the /64 are released and billing has stopped. Shown
+  // Gone: the disk and the addresses are released and billing has stopped. Shown
   // only when a list asks for deleted Servers.
   SERVER_STATE_DELETED = 7;
-  // Building the Server did not finish, for example when no /64 could be
+  // Building the Server did not finish, for example when no address could be
   // obtained. Nothing is charged for a Server that failed. The only action it
   // accepts is DeleteServer, which releases whatever was built.
   SERVER_STATE_FAILED = 8;
@@ -414,8 +414,9 @@ message ServerSeriesSizeLimits {
   // IPv6 /64 (CreateServerRequest.own_prefix) at
   // ServerPrice.own_prefix_hourly_usd; every Server without one has its own
   // /120 block, free, whatever its size. Absent: the series offers no own /64
-  // for that tier. A Server that bought one keeps it when a resize or a series
-  // change takes it below the threshold.
+  // for that tier. A resize or a series change that takes a Server that bought
+  // one below the threshold removes it: the Server goes back to a free /120
+  // block and its address changes.
   optional int32 own_prefix_min_shared_vcpus = 6;
   optional int32 own_prefix_min_dedicated_vcpus = 7;
 }
