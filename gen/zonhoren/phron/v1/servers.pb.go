@@ -1446,12 +1446,12 @@ type ResizeServerRequest struct {
 	// change, and for a resize that cannot move live anyway.
 	PreferRestart bool `protobuf:"varint,3,opt,name=prefer_restart,json=preferRestart,proto3" json:"prefer_restart,omitempty"`
 	// Buy (true) or give up (false) the Server's own IPv6 /64 with this resize;
-	// absent keeps what the Server has. Either change gives the Server a NEW
-	// IPv6 address (a /64 of its own, or a /120 block) and restarts a running
-	// Server. Buying needs a size the series offers one for
-	// (ServerSeriesSizeLimits.own_prefix_min_*; INVALID_ARGUMENT with the
-	// problem "own_prefix" otherwise); a Server that keeps a bought /64 keeps
-	// it at any size.
+	// absent keeps what the Server has, except that a size below the series'
+	// threshold (ServerSeriesSizeLimits.own_prefix_min_*) removes a bought /64.
+	// Any change gives the Server a NEW IPv6 address (a /64 of its own, or a
+	// /120 block) and restarts a running Server. true needs a size the series
+	// offers one for (INVALID_ARGUMENT with the problem "own_prefix" otherwise,
+	// also for a Server that has one).
 	OwnPrefix     *bool `protobuf:"varint,5,opt,name=own_prefix,json=ownPrefix,proto3,oneof" json:"own_prefix,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1653,16 +1653,20 @@ type QuoteServerResizeResponse struct {
 	// carries them.
 	SeriesCodes []string `protobuf:"bytes,6,rep,name=series_codes,json=seriesCodes,proto3" json:"series_codes,omitempty"`
 	// Whether the resize would give the Server a new IPv6 address (own_prefix
-	// asked for and different from what the Server has).
+	// asked for and different from what the Server has, or a bought /64 removed
+	// by a size below the threshold).
 	AddressChanges bool `protobuf:"varint,7,opt,name=address_changes,json=addressChanges,proto3" json:"address_changes,omitempty"`
-	// Whether the size asked may buy an own /64 in the Server's series, so a form
-	// can offer the choice (a Server that has one keeps it at any size).
+	// Whether the size asked may have an own /64 in the Server's series, so a
+	// form can offer the choice; below it a bought /64 is removed.
 	OwnPrefixEligible bool `protobuf:"varint,8,opt,name=own_prefix_eligible,json=ownPrefixEligible,proto3" json:"own_prefix_eligible,omitempty"`
 	// What the Server would cost an hour after the resize, its own /64 included
 	// when it would have one. Absent when not available or no price is in effect.
-	Price         *ServerSizePrice `protobuf:"bytes,9,opt,name=price,proto3,oneof" json:"price,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Price *ServerSizePrice `protobuf:"bytes,9,opt,name=price,proto3,oneof" json:"price,omitempty"`
+	// True when the resize removes the Server's bought /64 without being asked
+	// (own_prefix absent and the size below the series' threshold).
+	OwnPrefixRemoved bool `protobuf:"varint,10,opt,name=own_prefix_removed,json=ownPrefixRemoved,proto3" json:"own_prefix_removed,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *QuoteServerResizeResponse) Reset() {
@@ -1756,6 +1760,13 @@ func (x *QuoteServerResizeResponse) GetPrice() *ServerSizePrice {
 		return x.Price
 	}
 	return nil
+}
+
+func (x *QuoteServerResizeResponse) GetOwnPrefixRemoved() bool {
+	if x != nil {
+		return x.OwnPrefixRemoved
+	}
+	return false
 }
 
 type QuoteServerResizeLimitRequest struct {
@@ -2009,9 +2020,12 @@ type ServerSeriesChangeOption struct {
 	NoRoomReason string `protobuf:"bytes,4,opt,name=no_room_reason,json=noRoomReason,proto3" json:"no_room_reason,omitempty"`
 	// What the Server would cost an hour in this series, at the size asked.
 	// Absent when the tier is not allowed or no price is in effect.
-	Price         *ServerSizePrice `protobuf:"bytes,5,opt,name=price,proto3,oneof" json:"price,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Price *ServerSizePrice `protobuf:"bytes,5,opt,name=price,proto3,oneof" json:"price,omitempty"`
+	// True when the Server has a bought /64 and the size is below this series'
+	// threshold: the change would remove it and give the Server a new address.
+	OwnPrefixRemoved bool `protobuf:"varint,6,opt,name=own_prefix_removed,json=ownPrefixRemoved,proto3" json:"own_prefix_removed,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ServerSeriesChangeOption) Reset() {
@@ -2077,6 +2091,13 @@ func (x *ServerSeriesChangeOption) GetPrice() *ServerSizePrice {
 		return x.Price
 	}
 	return nil
+}
+
+func (x *ServerSeriesChangeOption) GetOwnPrefixRemoved() bool {
+	if x != nil {
+		return x.OwnPrefixRemoved
+	}
+	return false
 }
 
 type QuoteServerSeriesChangeResponse struct {
@@ -4725,7 +4746,7 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x0eprefer_restart\x18\x03 \x01(\bR\rpreferRestart\x12\"\n" +
 	"\n" +
 	"own_prefix\x18\x04 \x01(\bH\x00R\townPrefix\x88\x01\x01B\r\n" +
-	"\v_own_prefix\"\xcd\x03\n" +
+	"\v_own_prefix\"\xfb\x03\n" +
 	"\x19QuoteServerResizeResponse\x12\x1c\n" +
 	"\tavailable\x18\x01 \x01(\bR\tavailable\x12-\n" +
 	"\x12unavailable_reason\x18\x02 \x01(\tR\x11unavailableReason\x12@\n" +
@@ -4735,7 +4756,9 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\fseries_codes\x18\x06 \x03(\tR\vseriesCodes\x12'\n" +
 	"\x0faddress_changes\x18\a \x01(\bR\x0eaddressChanges\x12.\n" +
 	"\x13own_prefix_eligible\x18\b \x01(\bR\x11ownPrefixEligible\x12=\n" +
-	"\x05price\x18\t \x01(\v2\".zonhoren.phron.v1.ServerSizePriceH\x00R\x05price\x88\x01\x01B\b\n" +
+	"\x05price\x18\t \x01(\v2\".zonhoren.phron.v1.ServerSizePriceH\x00R\x05price\x88\x01\x01\x12,\n" +
+	"\x12own_prefix_removed\x18\n" +
+	" \x01(\bR\x10ownPrefixRemovedB\b\n" +
 	"\x06_price\"\xc1\x01\n" +
 	"\x1dQuoteServerResizeLimitRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12\x19\n" +
@@ -4759,14 +4782,15 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x1eQuoteServerSeriesChangeRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\x126\n" +
 	"\x04size\x18\x02 \x01(\v2\x1d.zonhoren.phron.v1.ServerSizeH\x00R\x04size\x88\x01\x01B\a\n" +
-	"\x05_size\"\xfe\x01\n" +
+	"\x05_size\"\xac\x02\n" +
 	"\x18ServerSeriesChangeOption\x127\n" +
 	"\x06series\x18\x01 \x01(\v2\x1f.zonhoren.phron.v1.ServerSeriesR\x06series\x12\x1f\n" +
 	"\vallows_tier\x18\x02 \x01(\bR\n" +
 	"allowsTier\x12\x19\n" +
 	"\bhas_room\x18\x03 \x01(\bR\ahasRoom\x12$\n" +
 	"\x0eno_room_reason\x18\x04 \x01(\tR\fnoRoomReason\x12=\n" +
-	"\x05price\x18\x05 \x01(\v2\".zonhoren.phron.v1.ServerSizePriceH\x00R\x05price\x88\x01\x01B\b\n" +
+	"\x05price\x18\x05 \x01(\v2\".zonhoren.phron.v1.ServerSizePriceH\x00R\x05price\x88\x01\x01\x12,\n" +
+	"\x12own_prefix_removed\x18\x06 \x01(\bR\x10ownPrefixRemovedB\b\n" +
 	"\x06_price\"\xa3\x01\n" +
 	"\x1fQuoteServerSeriesChangeResponse\x129\n" +
 	"\acurrent\x18\x01 \x01(\v2\x1f.zonhoren.phron.v1.ServerSeriesR\acurrent\x12E\n" +

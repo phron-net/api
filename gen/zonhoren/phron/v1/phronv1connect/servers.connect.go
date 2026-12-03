@@ -226,8 +226,9 @@ type ServerServiceClient interface {
 	//   restarts with the new size when none has room or prefer_restart is set;
 	//   either way it keeps its address;
 	// - more disk only: grown in place with no restart;
-	// - an own /64 bought or given up (own_prefix): it restarts with its new
-	//   address, on its own host when that holds the size.
+	// - an own /64 bought, given up (own_prefix), or removed because the new
+	//   size is below the series' threshold: it restarts with its new address,
+	//   on its own host when that holds the size.
 	// A stopped Server stays stopped and starts with the new size. An hour is
 	// billed at the most expensive size allocated during it: a larger size from
 	// the hour of the resize, a smaller one from the hour after the Server has
@@ -269,8 +270,9 @@ type ServerServiceClient interface {
 	// Location. A cold move, only on the customer's request: the platform never
 	// does it by itself. The Server is stopped if it is running, moved, and
 	// started again, so it restarts (a Server that was stopped stays stopped);
-	// its disk, address (a bought own /64 too, whatever the target series'
-	// threshold), firewall, disk backups and billing are kept. The new boot
+	// its disk, address, firewall, disk backups and billing are kept, except that
+	// a bought own /64 is removed when the size is below the target series'
+	// threshold (the Server gets a /120 block and a new address). The new boot
 	// sees the new series' processor, so software tied to the old one's
 	// instructions may need checking. `size`, when given, is applied in the same
 	// restart (the same rules as ResizeServer; the tier stays). FAILED_PRECONDITION
@@ -979,8 +981,9 @@ type ServerServiceHandler interface {
 	//   restarts with the new size when none has room or prefer_restart is set;
 	//   either way it keeps its address;
 	// - more disk only: grown in place with no restart;
-	// - an own /64 bought or given up (own_prefix): it restarts with its new
-	//   address, on its own host when that holds the size.
+	// - an own /64 bought, given up (own_prefix), or removed because the new
+	//   size is below the series' threshold: it restarts with its new address,
+	//   on its own host when that holds the size.
 	// A stopped Server stays stopped and starts with the new size. An hour is
 	// billed at the most expensive size allocated during it: a larger size from
 	// the hour of the resize, a smaller one from the hour after the Server has
@@ -1022,8 +1025,9 @@ type ServerServiceHandler interface {
 	// Location. A cold move, only on the customer's request: the platform never
 	// does it by itself. The Server is stopped if it is running, moved, and
 	// started again, so it restarts (a Server that was stopped stays stopped);
-	// its disk, address (a bought own /64 too, whatever the target series'
-	// threshold), firewall, disk backups and billing are kept. The new boot
+	// its disk, address, firewall, disk backups and billing are kept, except that
+	// a bought own /64 is removed when the size is below the target series'
+	// threshold (the Server gets a /120 block and a new address). The new boot
 	// sees the new series' processor, so software tied to the old one's
 	// instructions may need checking. `size`, when given, is applied in the same
 	// restart (the same rules as ResizeServer; the tier stays). FAILED_PRECONDITION

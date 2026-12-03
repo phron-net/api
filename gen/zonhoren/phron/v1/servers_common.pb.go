@@ -35,23 +35,23 @@ const (
 	// Accepted and recorded; capacity is reserved and billing has started, but
 	// nothing is built yet.
 	ServerState_SERVER_STATE_REQUESTED ServerState = 1
-	// Waiting for the platform to obtain the Server's IPv6 /64. The prefix is
+	// Waiting for the platform to obtain the Server's IPv6 addresses. The prefix is
 	// still empty.
 	ServerState_SERVER_STATE_ORDERING_ADDRESS ServerState = 2
-	// The /64 is known; the disk is being prepared from the Operating System and
+	// The addresses are known; the disk is being prepared from the Operating System and
 	// the Server is booting for the first time.
 	ServerState_SERVER_STATE_PROVISIONING ServerState = 3
 	ServerState_SERVER_STATE_RUNNING      ServerState = 4
-	// Powered off. The Server keeps its disk and its /64, and is still billed
+	// Powered off. The Server keeps its disk and its addresses, and is still billed
 	// in full, because the capacity it needs to start again stays reserved.
 	ServerState_SERVER_STATE_STOPPED ServerState = 5
 	// The Server was deleted; teardown is in progress. The
-	// disk and the /64 are being released.
+	// disk and the addresses are being released.
 	ServerState_SERVER_STATE_DELETING ServerState = 6
-	// Gone: the disk and the /64 are released and billing has stopped. Shown
+	// Gone: the disk and the addresses are released and billing has stopped. Shown
 	// only when a list asks for deleted Servers.
 	ServerState_SERVER_STATE_DELETED ServerState = 7
-	// Building the Server did not finish, for example when no /64 could be
+	// Building the Server did not finish, for example when no address could be
 	// obtained. Nothing is charged for a Server that failed. The only action it
 	// accepts is DeleteServer, which releases whatever was built.
 	ServerState_SERVER_STATE_FAILED ServerState = 8
@@ -1801,8 +1801,9 @@ type ServerSeriesSizeLimits struct {
 	// IPv6 /64 (CreateServerRequest.own_prefix) at
 	// ServerPrice.own_prefix_hourly_usd; every Server without one has its own
 	// /120 block, free, whatever its size. Absent: the series offers no own /64
-	// for that tier. A Server that bought one keeps it when a resize or a series
-	// change takes it below the threshold.
+	// for that tier. A resize or a series change that takes a Server that bought
+	// one below the threshold removes it: the Server goes back to a free /120
+	// block and its address changes.
 	OwnPrefixMinSharedVcpus    *int32 `protobuf:"varint,6,opt,name=own_prefix_min_shared_vcpus,json=ownPrefixMinSharedVcpus,proto3,oneof" json:"own_prefix_min_shared_vcpus,omitempty"`
 	OwnPrefixMinDedicatedVcpus *int32 `protobuf:"varint,7,opt,name=own_prefix_min_dedicated_vcpus,json=ownPrefixMinDedicatedVcpus,proto3,oneof" json:"own_prefix_min_dedicated_vcpus,omitempty"`
 	unknownFields              protoimpl.UnknownFields
