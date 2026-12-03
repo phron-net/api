@@ -260,9 +260,12 @@ type ServerServiceClient interface {
 	// Server of another Organization.
 	QuoteServerResizeLimit(context.Context, *connect.Request[v1.QuoteServerResizeLimitRequest]) (*connect.Response[v1.QuoteServerResizeLimitResponse], error)
 	// QuoteServerSeriesChange answers, for each other series in the Server's
-	// Location, whether a series change to it would fit now, for the Server's
-	// current size or for `size` when given. A series with no room is an answer
-	// (has_room false and a reason), not an error. Read-only; it holds nothing,
+	// Location, the size the Server would have there (target_size: another series
+	// sells other memory and disks, so the exact current size seldom fits), its
+	// price and whether the change would fit now, starting from the Server's
+	// current size or from `size` when given. A series with no room, or that
+	// cannot sell the Server at all, is an answer (has_room false and a reason),
+	// not an error. Read-only; it holds nothing,
 	// so a later ChangeServerSeries can still be RESOURCE_EXHAUSTED.
 	// NOT_FOUND for a Server of another Organization.
 	QuoteServerSeriesChange(context.Context, *connect.Request[v1.QuoteServerSeriesChangeRequest]) (*connect.Response[v1.QuoteServerSeriesChangeResponse], error)
@@ -275,9 +278,10 @@ type ServerServiceClient interface {
 	// threshold (the Server gets a /120 block and a new address). The new boot
 	// sees the new series' processor, so software tied to the old one's
 	// instructions may need checking. `size`, when given, is applied in the same
-	// restart (the same rules as ResizeServer; the tier stays). FAILED_PRECONDITION
-	// when the Server is not RUNNING or STOPPED, is being moved or resized, or is
-	// quarantined; INVALID_ARGUMENT for the Server's own series, a code that is
+	// restart (the same rules as ResizeServer; the tier stays); when absent the
+	// Server takes the target_size QuoteServerSeriesChange gives for this series.
+	// FAILED_PRECONDITION when the Server is not RUNNING or STOPPED, is being
+	// moved or resized, or is quarantined; INVALID_ARGUMENT for the Server's own series, a code that is
 	// not a series in its Location, a series that does not allow its tier
 	// (Dedicated on a Shared-only series) or an invalid size; RESOURCE_EXHAUSTED
 	// when the target series has no room. Returns once accepted; the Server
@@ -1015,9 +1019,12 @@ type ServerServiceHandler interface {
 	// Server of another Organization.
 	QuoteServerResizeLimit(context.Context, *connect.Request[v1.QuoteServerResizeLimitRequest]) (*connect.Response[v1.QuoteServerResizeLimitResponse], error)
 	// QuoteServerSeriesChange answers, for each other series in the Server's
-	// Location, whether a series change to it would fit now, for the Server's
-	// current size or for `size` when given. A series with no room is an answer
-	// (has_room false and a reason), not an error. Read-only; it holds nothing,
+	// Location, the size the Server would have there (target_size: another series
+	// sells other memory and disks, so the exact current size seldom fits), its
+	// price and whether the change would fit now, starting from the Server's
+	// current size or from `size` when given. A series with no room, or that
+	// cannot sell the Server at all, is an answer (has_room false and a reason),
+	// not an error. Read-only; it holds nothing,
 	// so a later ChangeServerSeries can still be RESOURCE_EXHAUSTED.
 	// NOT_FOUND for a Server of another Organization.
 	QuoteServerSeriesChange(context.Context, *connect.Request[v1.QuoteServerSeriesChangeRequest]) (*connect.Response[v1.QuoteServerSeriesChangeResponse], error)
@@ -1030,9 +1037,10 @@ type ServerServiceHandler interface {
 	// threshold (the Server gets a /120 block and a new address). The new boot
 	// sees the new series' processor, so software tied to the old one's
 	// instructions may need checking. `size`, when given, is applied in the same
-	// restart (the same rules as ResizeServer; the tier stays). FAILED_PRECONDITION
-	// when the Server is not RUNNING or STOPPED, is being moved or resized, or is
-	// quarantined; INVALID_ARGUMENT for the Server's own series, a code that is
+	// restart (the same rules as ResizeServer; the tier stays); when absent the
+	// Server takes the target_size QuoteServerSeriesChange gives for this series.
+	// FAILED_PRECONDITION when the Server is not RUNNING or STOPPED, is being
+	// moved or resized, or is quarantined; INVALID_ARGUMENT for the Server's own series, a code that is
 	// not a series in its Location, a series that does not allow its tier
 	// (Dedicated on a Shared-only series) or an invalid size; RESOURCE_EXHAUSTED
 	// when the target series has no room. Returns once accepted; the Server
