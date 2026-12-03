@@ -189,7 +189,7 @@ type ServerServiceClient interface {
 	ListServers(context.Context, *connect.Request[v1.ListServersRequest]) (*connect.Response[v1.ListServersResponse], error)
 	GetServer(context.Context, *connect.Request[v1.GetServerRequest]) (*connect.Response[v1.GetServerResponse], error)
 	// DeleteServer deletes a Server, its disk and its disk backups, and releases its
-	// /64, for good. Billing stops when the Server is gone. Works at any balance
+	// addresses, for good. Billing stops when the Server is gone. Works at any balance
 	// and in any state but DELETED, unless the Server is quarantined;
 	// idempotent. The response carries the Server in state DELETING.
 	DeleteServer(context.Context, *connect.Request[v1.DeleteServerRequest]) (*connect.Response[v1.DeleteServerResponse], error)
@@ -225,7 +225,9 @@ type ServerServiceClient interface {
 	// - more vCPUs or memory, Shared: it moves to another host while it runs, or
 	//   restarts with the new size when none has room or prefer_restart is set;
 	//   either way it keeps its address;
-	// - more disk only: grown in place with no restart.
+	// - more disk only: grown in place with no restart;
+	// - an own /64 bought or given up (own_prefix): it restarts with its new
+	//   address, on its own host when that holds the size.
 	// A stopped Server stays stopped and starts with the new size. An hour is
 	// billed at the most expensive size allocated during it: a larger size from
 	// the hour of the resize, a smaller one from the hour after the Server has
@@ -267,7 +269,8 @@ type ServerServiceClient interface {
 	// Location. A cold move, only on the customer's request: the platform never
 	// does it by itself. The Server is stopped if it is running, moved, and
 	// started again, so it restarts (a Server that was stopped stays stopped);
-	// its disk, address, firewall, disk backups and billing are kept. The new boot
+	// its disk, address (a bought own /64 too, whatever the target series'
+	// threshold), firewall, disk backups and billing are kept. The new boot
 	// sees the new series' processor, so software tied to the old one's
 	// instructions may need checking. `size`, when given, is applied in the same
 	// restart (the same rules as ResizeServer; the tier stays). FAILED_PRECONDITION
@@ -939,7 +942,7 @@ type ServerServiceHandler interface {
 	ListServers(context.Context, *connect.Request[v1.ListServersRequest]) (*connect.Response[v1.ListServersResponse], error)
 	GetServer(context.Context, *connect.Request[v1.GetServerRequest]) (*connect.Response[v1.GetServerResponse], error)
 	// DeleteServer deletes a Server, its disk and its disk backups, and releases its
-	// /64, for good. Billing stops when the Server is gone. Works at any balance
+	// addresses, for good. Billing stops when the Server is gone. Works at any balance
 	// and in any state but DELETED, unless the Server is quarantined;
 	// idempotent. The response carries the Server in state DELETING.
 	DeleteServer(context.Context, *connect.Request[v1.DeleteServerRequest]) (*connect.Response[v1.DeleteServerResponse], error)
@@ -975,7 +978,9 @@ type ServerServiceHandler interface {
 	// - more vCPUs or memory, Shared: it moves to another host while it runs, or
 	//   restarts with the new size when none has room or prefer_restart is set;
 	//   either way it keeps its address;
-	// - more disk only: grown in place with no restart.
+	// - more disk only: grown in place with no restart;
+	// - an own /64 bought or given up (own_prefix): it restarts with its new
+	//   address, on its own host when that holds the size.
 	// A stopped Server stays stopped and starts with the new size. An hour is
 	// billed at the most expensive size allocated during it: a larger size from
 	// the hour of the resize, a smaller one from the hour after the Server has
@@ -1017,7 +1022,8 @@ type ServerServiceHandler interface {
 	// Location. A cold move, only on the customer's request: the platform never
 	// does it by itself. The Server is stopped if it is running, moved, and
 	// started again, so it restarts (a Server that was stopped stays stopped);
-	// its disk, address, firewall, disk backups and billing are kept. The new boot
+	// its disk, address (a bought own /64 too, whatever the target series'
+	// threshold), firewall, disk backups and billing are kept. The new boot
 	// sees the new series' processor, so software tied to the old one's
 	// instructions may need checking. `size`, when given, is applied in the same
 	// restart (the same rules as ResizeServer; the tier stays). FAILED_PRECONDITION
