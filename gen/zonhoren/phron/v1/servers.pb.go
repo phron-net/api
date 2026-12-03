@@ -275,7 +275,7 @@ type QuoteServerRequest struct {
 	// Organization's default Workspace.
 	WorkspaceId string `protobuf:"bytes,5,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
 	// Quote the Server with its own IPv6 /64 bought (CreateServerRequest.own_prefix):
-	// the price then includes ServerPrice.own_prefix_hourly_usd. A size or series
+	// the price then includes ServerPrice.own_prefix_hourly_price. A size or series
 	// that does not offer one answers the problem "own_prefix".
 	OwnPrefix     bool `protobuf:"varint,6,opt,name=own_prefix,json=ownPrefix,proto3" json:"own_prefix,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -711,7 +711,7 @@ type CreateServerRequest struct {
 	// on them when it boots. Part of what an idempotent retry must repeat.
 	PrivateNetworkIds []string `protobuf:"bytes,13,rep,name=private_network_ids,json=privateNetworkIds,proto3" json:"private_network_ids,omitempty"`
 	// Buy the Server its own IPv6 /64, billed hourly at
-	// ServerPrice.own_prefix_hourly_usd, instead of the free /120 block a Server
+	// ServerPrice.own_prefix_hourly_price, instead of the free /120 block a Server
 	// has otherwise. Only a size from the series' threshold on may buy one
 	// (ServerSeriesSizeLimits.own_prefix_min_*; QuoteServerResponse.own_prefix_eligible):
 	// INVALID_ARGUMENT with the problem "own_prefix" otherwise. Part of what an

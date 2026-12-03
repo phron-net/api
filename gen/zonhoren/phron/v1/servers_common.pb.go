@@ -1298,10 +1298,10 @@ func (x *ServerSize) GetDiskGib() int32 {
 	return 0
 }
 
-// The rate of one unit. Each hour of a Server is charged hourly_usd per unit.
+// The rate of one unit. Each hour of a Server is charged hourly_price per unit, in the payer's currency (see ServerSizePrice.currency).
 type ServerUnitRate struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	HourlyUsd     string                 `protobuf:"bytes,1,opt,name=hourly_usd,json=hourlyUsd,proto3" json:"hourly_usd,omitempty"`
+	HourlyPrice   string                 `protobuf:"bytes,1,opt,name=hourly_price,json=hourlyPrice,proto3" json:"hourly_price,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1336,9 +1336,9 @@ func (*ServerUnitRate) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *ServerUnitRate) GetHourlyUsd() string {
+func (x *ServerUnitRate) GetHourlyPrice() string {
 	if x != nil {
-		return x.HourlyUsd
+		return x.HourlyPrice
 	}
 	return ""
 }
@@ -1375,11 +1375,11 @@ type ServerPrice struct {
 	SeriesRates []*ServerSeriesRate `protobuf:"bytes,9,rep,name=series_rates,json=seriesRates,proto3" json:"series_rates,omitempty"`
 	// The hourly rate of an own IPv6 /64 a Server bought (Server.own_prefix), as
 	// a decimal string, the same in every series and tier. Charged for every
-	// hour the Server holds it, as part of ServerSizePrice.hourly_usd. Empty
+	// hour the Server holds it, as part of ServerSizePrice.hourly_price. Empty
 	// while the price has no rate for it (no own /64 can then be bought).
-	OwnPrefixHourlyUsd string `protobuf:"bytes,10,opt,name=own_prefix_hourly_usd,json=ownPrefixHourlyUsd,proto3" json:"own_prefix_hourly_usd,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	OwnPrefixHourlyPrice string `protobuf:"bytes,10,opt,name=own_prefix_hourly_price,json=ownPrefixHourlyPrice,proto3" json:"own_prefix_hourly_price,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *ServerPrice) Reset() {
@@ -1461,9 +1461,9 @@ func (x *ServerPrice) GetSeriesRates() []*ServerSeriesRate {
 	return nil
 }
 
-func (x *ServerPrice) GetOwnPrefixHourlyUsd() string {
+func (x *ServerPrice) GetOwnPrefixHourlyPrice() string {
 	if x != nil {
-		return x.OwnPrefixHourlyUsd
+		return x.OwnPrefixHourlyPrice
 	}
 	return ""
 }
@@ -1799,7 +1799,7 @@ type ServerSeriesSizeLimits struct {
 	MaxDedicatedVcpus *int32 `protobuf:"varint,3,opt,name=max_dedicated_vcpus,json=maxDedicatedVcpus,proto3,oneof" json:"max_dedicated_vcpus,omitempty"`
 	// From this many vCPUs of the tier on, a Server of this series may buy its own
 	// IPv6 /64 (CreateServerRequest.own_prefix) at
-	// ServerPrice.own_prefix_hourly_usd; every Server without one has its own
+	// ServerPrice.own_prefix_hourly_price; every Server without one has its own
 	// /120 block, free, whatever its size. Absent: the series offers no own /64
 	// for that tier. A resize or a series change that takes a Server that bought
 	// one below the threshold removes it: the Server goes back to a free /120
@@ -1877,21 +1877,21 @@ func (x *ServerSeriesSizeLimits) GetOwnPrefixMinDedicatedVcpus() int32 {
 
 // What one size costs under one Server Price: the sum of its units' rates.
 type ServerSizePrice struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	HourlyUsd string                 `protobuf:"bytes,1,opt,name=hourly_usd,json=hourlyUsd,proto3" json:"hourly_usd,omitempty"`
-	// The scheduled disk backups' part of hourly_usd (the Server's disk GiB times
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	HourlyPrice string                 `protobuf:"bytes,1,opt,name=hourly_price,json=hourlyPrice,proto3" json:"hourly_price,omitempty"`
+	// The scheduled disk backups' part of hourly_price (the Server's disk GiB times
 	// that unit's rate). The rest is compute, memory and disk. It is 0 under a
 	// Server Price that does not charge them.
-	ScheduledDiskBackupHourlyUsd string `protobuf:"bytes,3,opt,name=scheduled_disk_backup_hourly_usd,json=scheduledDiskBackupHourlyUsd,proto3" json:"scheduled_disk_backup_hourly_usd,omitempty"`
+	ScheduledDiskBackupHourlyPrice string `protobuf:"bytes,3,opt,name=scheduled_disk_backup_hourly_price,json=scheduledDiskBackupHourlyPrice,proto3" json:"scheduled_disk_backup_hourly_price,omitempty"`
 	// The ISO 4217 code both amounts are in: the currency of the Wallet that
-	// pays for the Workspace (USD while no Wallet pays). The `_usd` names are
-	// historical and hold the amount in this currency.
+	// pays for the Workspace (USD while no Wallet pays). The `_price` fields hold
+	// the amount in this currency.
 	Currency string `protobuf:"bytes,5,opt,name=currency,proto3" json:"currency,omitempty"`
-	// The own IPv6 /64's part of hourly_usd (ServerPrice.own_prefix_hourly_usd),
+	// The own IPv6 /64's part of hourly_price (ServerPrice.own_prefix_hourly_price),
 	// "0" for a Server or a quote without one.
-	OwnPrefixHourlyUsd string `protobuf:"bytes,6,opt,name=own_prefix_hourly_usd,json=ownPrefixHourlyUsd,proto3" json:"own_prefix_hourly_usd,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	OwnPrefixHourlyPrice string `protobuf:"bytes,6,opt,name=own_prefix_hourly_price,json=ownPrefixHourlyPrice,proto3" json:"own_prefix_hourly_price,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *ServerSizePrice) Reset() {
@@ -1924,16 +1924,16 @@ func (*ServerSizePrice) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{14}
 }
 
-func (x *ServerSizePrice) GetHourlyUsd() string {
+func (x *ServerSizePrice) GetHourlyPrice() string {
 	if x != nil {
-		return x.HourlyUsd
+		return x.HourlyPrice
 	}
 	return ""
 }
 
-func (x *ServerSizePrice) GetScheduledDiskBackupHourlyUsd() string {
+func (x *ServerSizePrice) GetScheduledDiskBackupHourlyPrice() string {
 	if x != nil {
-		return x.ScheduledDiskBackupHourlyUsd
+		return x.ScheduledDiskBackupHourlyPrice
 	}
 	return ""
 }
@@ -1945,9 +1945,9 @@ func (x *ServerSizePrice) GetCurrency() string {
 	return ""
 }
 
-func (x *ServerSizePrice) GetOwnPrefixHourlyUsd() string {
+func (x *ServerSizePrice) GetOwnPrefixHourlyPrice() string {
 	if x != nil {
-		return x.OwnPrefixHourlyUsd
+		return x.OwnPrefixHourlyPrice
 	}
 	return ""
 }
@@ -2437,7 +2437,7 @@ type Server struct {
 	Size      *ServerSize     `protobuf:"bytes,13,opt,name=size,proto3" json:"size,omitempty"`
 	// True when the Server bought its own /64 (CreateServerRequest.own_prefix,
 	// ResizeServerRequest.own_prefix) and keeps it through host maintenance; it
-	// is billed at price.own_prefix_hourly_usd. False when it has its own /120
+	// is billed at price.own_prefix_hourly_price. False when it has its own /120
 	// block of addresses inside a /64 that other Servers' blocks share (free,
 	// and kept through host maintenance).
 	OwnPrefix bool `protobuf:"varint,15,opt,name=own_prefix,json=ownPrefix,proto3" json:"own_prefix,omitempty"`
@@ -3244,10 +3244,9 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x05vcpus\x18\x02 \x01(\x05R\x05vcpus\x12\x1d\n" +
 	"\n" +
 	"memory_gib\x18\x03 \x01(\x05R\tmemoryGib\x12\x19\n" +
-	"\bdisk_gib\x18\x04 \x01(\x05R\adiskGib\"5\n" +
-	"\x0eServerUnitRate\x12\x1d\n" +
-	"\n" +
-	"hourly_usd\x18\x01 \x01(\tR\thourlyUsdJ\x04\b\x02\x10\x03\"\xbe\x04\n" +
+	"\bdisk_gib\x18\x04 \x01(\x05R\adiskGib\"9\n" +
+	"\x0eServerUnitRate\x12!\n" +
+	"\fhourly_price\x18\x01 \x01(\tR\vhourlyPriceJ\x04\b\x02\x10\x03\"\xc2\x04\n" +
 	"\vServerPrice\x12@\n" +
 	"\n" +
 	"memory_gib\x18\x03 \x01(\v2!.zonhoren.phron.v1.ServerUnitRateR\tmemoryGib\x12<\n" +
@@ -3256,9 +3255,9 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"%on_demand_disk_backup_gib_monthly_usd\x18\x06 \x01(\tR\x1fonDemandDiskBackupGibMonthlyUsd\x12+\n" +
 	"\x12traffic_out_gb_usd\x18\a \x01(\tR\x0ftrafficOutGbUsd\x120\n" +
 	"\x14traffic_allowance_gb\x18\b \x01(\x05R\x12trafficAllowanceGb\x12F\n" +
-	"\fseries_rates\x18\t \x03(\v2#.zonhoren.phron.v1.ServerSeriesRateR\vseriesRates\x121\n" +
-	"\x15own_prefix_hourly_usd\x18\n" +
-	" \x01(\tR\x12ownPrefixHourlyUsdJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\vshared_vcpuR\x0ededicated_vcpu\"\xd9\x01\n" +
+	"\fseries_rates\x18\t \x03(\v2#.zonhoren.phron.v1.ServerSeriesRateR\vseriesRates\x125\n" +
+	"\x17own_prefix_hourly_price\x18\n" +
+	" \x01(\tR\x14ownPrefixHourlyPriceJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\vshared_vcpuR\x0ededicated_vcpu\"\xd9\x01\n" +
 	"\x10ServerSeriesRate\x12\x1f\n" +
 	"\vseries_code\x18\x01 \x01(\tR\n" +
 	"seriesCode\x12B\n" +
@@ -3301,13 +3300,12 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x11_max_shared_vcpusB\x16\n" +
 	"\x14_max_dedicated_vcpusB\x1e\n" +
 	"\x1c_own_prefix_min_shared_vcpusB!\n" +
-	"\x1f_own_prefix_min_dedicated_vcpusJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x0emax_memory_gibR\fmax_disk_gib\"\xd3\x01\n" +
-	"\x0fServerSizePrice\x12\x1d\n" +
-	"\n" +
-	"hourly_usd\x18\x01 \x01(\tR\thourlyUsd\x12F\n" +
-	" scheduled_disk_backup_hourly_usd\x18\x03 \x01(\tR\x1cscheduledDiskBackupHourlyUsd\x12\x1a\n" +
-	"\bcurrency\x18\x05 \x01(\tR\bcurrency\x121\n" +
-	"\x15own_prefix_hourly_usd\x18\x06 \x01(\tR\x12ownPrefixHourlyUsdJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05\"A\n" +
+	"\x1f_own_prefix_min_dedicated_vcpusJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x0emax_memory_gibR\fmax_disk_gib\"\xdf\x01\n" +
+	"\x0fServerSizePrice\x12!\n" +
+	"\fhourly_price\x18\x01 \x01(\tR\vhourlyPrice\x12J\n" +
+	"\"scheduled_disk_backup_hourly_price\x18\x03 \x01(\tR\x1escheduledDiskBackupHourlyPrice\x12\x1a\n" +
+	"\bcurrency\x18\x05 \x01(\tR\bcurrency\x125\n" +
+	"\x17own_prefix_hourly_price\x18\x06 \x01(\tR\x14ownPrefixHourlyPriceJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05\"A\n" +
 	"\x11ServerSizeProblem\x12\x14\n" +
 	"\x05field\x18\x01 \x01(\tR\x05field\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"\x85\x01\n" +
