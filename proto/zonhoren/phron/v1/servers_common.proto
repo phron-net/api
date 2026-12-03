@@ -269,8 +269,11 @@ message CustomOperatingSystem {
   google.protobuf.Timestamp created_at = 15;
 }
 
-// A Server's size, chosen freely within the size rules in effect (there are
-// no named sizes). Memory and disk are in whole GiB.
+// A Server's size within the size rules in effect (there are no named sizes):
+// the tier and vCPUs are chosen, the memory is the figure of one memory option
+// of the Server's series for them (ServerSizeRules.host_shapes,
+// ServerShapeSize), and the disk is chosen in that size's range. Memory and
+// disk are in whole GiB.
 message ServerSize {
   ServerTier tier = 1;
   int32 vcpus = 2;
@@ -340,16 +343,14 @@ message ServerSizeRules {
   int32 max_shared_vcpus = 2;
   int32 min_dedicated_vcpus = 3;
   int32 max_dedicated_vcpus = 4;
-  // Memory per vCPU, inclusive, in whole GiB.
-  int32 min_memory_gib_per_vcpu = 5;
-  int32 max_memory_gib_per_vcpu = 6;
-  // Total memory, inclusive.
-  int32 min_memory_gib = 7;
-  int32 max_memory_gib = 8;
-  // The smallest disk overall; each Operating System can ask for more
-  // (OperatingSystem.min_disk_gib), and the larger of the two applies.
+  // Memory is not a range: each size has one memory figure per memory option
+  // (host_shapes), so the memory bounds and the largest disk are gone.
+  reserved 5, 6, 7, 8, 10;
+  reserved "min_memory_gib_per_vcpu", "max_memory_gib_per_vcpu", "min_memory_gib", "max_memory_gib", "max_disk_gib";
+  // The smallest disk of every size; each Operating System can ask for more
+  // (OperatingSystem.min_disk_gib), and the larger of the two applies. The
+  // largest disk is the size's own (ServerShapeSize.max_disk_gib).
   int32 min_disk_gib = 9;
-  int32 max_disk_gib = 10;
   // The thresholds from which a Server may buy its own IPv6 /64 are per series
   // (ServerSeriesSizeLimits.own_prefix_min_shared_vcpus and
   // own_prefix_min_dedicated_vcpus), no longer one pair for every series.
@@ -359,14 +360,43 @@ message ServerSizeRules {
   string shared_vcpus_per_thread = 13;
   // The upper limits of each Server series, one entry per series that has a
   // limit of its own. The maximums above apply to a series with no entry, and
-  // to a field an entry leaves out. The minimums and the memory per vCPU are
-  // the same in every series. Whether a size may buy its own /64 is only the
+  // to a field an entry leaves out. The minimums are the same in every series.
+  // Whether a size may buy its own /64 is only the
   // series' (an entry's own_prefix_min_* fields): a series with no entry offers
   // no own /64.
   repeated ServerSeriesSizeLimits series_limits = 14;
+  // The memory options of each Server series and every size each one sells: a
+  // Server's memory is always the figure of one option of its series for its
+  // tier and vCPUs, never a free choice. A series can have several options
+  // (for example more or less memory per vCPU); two options may give the same
+  // figure for a size.
+  repeated ServerHostShape host_shapes = 17;
 }
 
-// The upper limits of one Server series. A size above them is refused in that
+// One memory option of a Server series and the sizes it sells.
+message ServerHostShape {
+  // The series code (ServerSeries.code), e.g. "I-SPR".
+  string series_code = 2;
+  // Every size of the option: Shared sizes first, then Dedicated, each by
+  // vCPUs.
+  repeated ServerShapeSize sizes = 6;
+}
+
+// One size a memory option sells: its memory for a tier and vCPU count, and
+// the disk range that goes with it.
+message ServerShapeSize {
+  // "shared" or "dedicated".
+  string tier = 1;
+  int32 vcpus = 2;
+  // The memory of the size, the only one this option sells for these vCPUs.
+  int32 memory_gib = 3;
+  // The disk range of the size, inclusive. The chosen Operating System's
+  // minimum may raise the lower end.
+  int32 min_disk_gib = 4;
+  int32 max_disk_gib = 5;
+}
+
+// The vCPU limits of one Server series. A size above them is refused in that
 // series, so what the console shows is what is sold. A series can still have no
 // room for a size that is within them.
 message ServerSeriesSizeLimits {
@@ -376,8 +406,10 @@ message ServerSeriesSizeLimits {
   // ServerSizeRules applies.
   optional int32 max_shared_vcpus = 2;
   optional int32 max_dedicated_vcpus = 3;
-  optional int32 max_memory_gib = 4;
-  optional int32 max_disk_gib = 5;
+  // Memory and disk follow the series' memory options
+  // (ServerSizeRules.host_shapes).
+  reserved 4, 5;
+  reserved "max_memory_gib", "max_disk_gib";
   // From this many vCPUs of the tier on, a Server of this series may buy its own
   // IPv6 /64 (CreateServerRequest.own_prefix) at
   // ServerPrice.own_prefix_hourly_usd; every Server without one has its own
