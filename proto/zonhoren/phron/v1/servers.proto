@@ -149,9 +149,12 @@ service ServerService {
   // Server of another Organization.
   rpc QuoteServerResizeLimit(QuoteServerResizeLimitRequest) returns (QuoteServerResizeLimitResponse);
   // QuoteServerSeriesChange answers, for each other series in the Server's
-  // Location, whether a series change to it would fit now, for the Server's
-  // current size or for `size` when given. A series with no room is an answer
-  // (has_room false and a reason), not an error. Read-only; it holds nothing,
+  // Location, the size the Server would have there (target_size: another series
+  // sells other memory and disks, so the exact current size seldom fits), its
+  // price and whether the change would fit now, starting from the Server's
+  // current size or from `size` when given. A series with no room, or that
+  // cannot sell the Server at all, is an answer (has_room false and a reason),
+  // not an error. Read-only; it holds nothing,
   // so a later ChangeServerSeries can still be RESOURCE_EXHAUSTED.
   // NOT_FOUND for a Server of another Organization.
   rpc QuoteServerSeriesChange(QuoteServerSeriesChangeRequest) returns (QuoteServerSeriesChangeResponse);
@@ -164,9 +167,10 @@ service ServerService {
   // threshold (the Server gets a /120 block and a new address). The new boot
   // sees the new series' processor, so software tied to the old one's
   // instructions may need checking. `size`, when given, is applied in the same
-  // restart (the same rules as ResizeServer; the tier stays). FAILED_PRECONDITION
-  // when the Server is not RUNNING or STOPPED, is being moved or resized, or is
-  // quarantined; INVALID_ARGUMENT for the Server's own series, a code that is
+  // restart (the same rules as ResizeServer; the tier stays); when absent the
+  // Server takes the target_size QuoteServerSeriesChange gives for this series.
+  // FAILED_PRECONDITION when the Server is not RUNNING or STOPPED, is being
+  // moved or resized, or is quarantined; INVALID_ARGUMENT for the Server's own series, a code that is
   // not a series in its Location, a series that does not allow its tier
   // (Dedicated on a Shared-only series) or an invalid size; RESOURCE_EXHAUSTED
   // when the target series has no room. Returns once accepted; the Server
@@ -700,6 +704,15 @@ message ServerSeriesChangeOption {
   // True when the Server has a bought /64 and the size is below this series'
   // threshold: the change would remove it and give the Server a new address.
   bool own_prefix_removed = 6;
+  // The size the Server would have in this series: the same tier and vCPUs, the
+  // memory this series sells nearest the current memory (the smallest figure
+  // that is not smaller, else the largest below), and the larger of the current
+  // disk and the least disk this series sells for that size (a disk only
+  // grows). The price, has_room and own_prefix_removed are all for this size.
+  // Pass it as ChangeServerSeriesRequest.size to apply it. Absent when this
+  // series cannot sell the Server at all (allows_tier is false, or
+  // no_room_reason says why, for instance more vCPUs than it sells).
+  optional ServerSize target_size = 7;
 }
 
 message QuoteServerSeriesChangeResponse {
@@ -713,7 +726,8 @@ message ChangeServerSeriesRequest {
   string server_id = 1;
   // The target series' code (ServerSeries.code). Required.
   string series_code = 2;
-  // Applied in the same restart; absent keeps the Server's size.
+  // Applied in the same restart; pass the target_size the quote gave for this
+  // series. Absent takes that same size.
   optional ServerSize size = 3;
   // Required. Makes a retry safe: see ChangeServerSeries.
   string request_id = 4;
