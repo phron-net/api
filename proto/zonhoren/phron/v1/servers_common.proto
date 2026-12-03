@@ -285,8 +285,9 @@ message ServerUnitRate {
 }
 
 // The per-unit rates of a Server Price. Everything a Server costs beyond its
-// units (its address, the overhead of the machine that runs it) is in these
-// rates: there is never a per-Server fee.
+// units (its /120 block of addresses, the overhead of the machine that runs it)
+// is in these rates: there is never a per-Server fee. The one optional extra is
+// an own IPv6 /64, which the customer chooses to buy.
 message ServerPrice {
   // vCPUs are priced per Server series (series_rates). The other units cost the
   // same in every series.
@@ -316,6 +317,11 @@ message ServerPrice {
   // The vCPU rates of every Server series, in a fixed order, the standard
   // series ("I-SPR") first.
   repeated ServerSeriesRate series_rates = 9;
+  // The hourly rate of an own IPv6 /64 a Server bought (Server.own_prefix), as
+  // a decimal string, the same in every series and tier. Charged for every
+  // hour the Server holds it, as part of ServerSizePrice.hourly_usd. Empty
+  // while the price has no rate for it (no own /64 can then be bought).
+  string own_prefix_hourly_usd = 10;
 }
 
 // The vCPU rates of one Server series.
@@ -344,13 +350,42 @@ message ServerSizeRules {
   // (OperatingSystem.min_disk_gib), and the larger of the two applies.
   int32 min_disk_gib = 9;
   int32 max_disk_gib = 10;
-  // From this many vCPUs of the tier on, a Server owns its IPv6 /64 and keeps
-  // it through host maintenance; below it, a Server has one IPv6 address
-  // that can change when it moves host.
-  int32 own_prefix_min_shared_vcpus = 11;
-  int32 own_prefix_min_dedicated_vcpus = 12;
+  // The thresholds from which a Server may buy its own IPv6 /64 are per series
+  // (ServerSeriesSizeLimits.own_prefix_min_shared_vcpus and
+  // own_prefix_min_dedicated_vcpus), no longer one pair for every series.
+  reserved 11, 12;
+  reserved "own_prefix_min_shared_vcpus", "own_prefix_min_dedicated_vcpus";
   // Reserved for platform use; clients can ignore it. A decimal string.
   string shared_vcpus_per_thread = 13;
+  // The upper limits of each Server series, one entry per series that has a
+  // limit of its own. The maximums above apply to a series with no entry, and
+  // to a field an entry leaves out. The minimums and the memory per vCPU are
+  // the same in every series. Whether a size may buy its own /64 is only the
+  // series' (an entry's own_prefix_min_* fields): a series with no entry offers
+  // no own /64.
+  repeated ServerSeriesSizeLimits series_limits = 14;
+}
+
+// The upper limits of one Server series. A size above them is refused in that
+// series, so what the console shows is what is sold. A series can still have no
+// room for a size that is within them.
+message ServerSeriesSizeLimits {
+  // The series code (ServerSeries.code), e.g. "I-SPR".
+  string series_code = 1;
+  // Each limit is absent when the series has none of its own: the maximum of
+  // ServerSizeRules applies.
+  optional int32 max_shared_vcpus = 2;
+  optional int32 max_dedicated_vcpus = 3;
+  optional int32 max_memory_gib = 4;
+  optional int32 max_disk_gib = 5;
+  // From this many vCPUs of the tier on, a Server of this series may buy its own
+  // IPv6 /64 (CreateServerRequest.own_prefix) at
+  // ServerPrice.own_prefix_hourly_usd; every Server without one has its own
+  // /120 block, free, whatever its size. Absent: the series offers no own /64
+  // for that tier. A Server that bought one keeps it when a resize or a series
+  // change takes it below the threshold.
+  optional int32 own_prefix_min_shared_vcpus = 6;
+  optional int32 own_prefix_min_dedicated_vcpus = 7;
 }
 
 // What one size costs under one Server Price: the sum of its units' rates.
@@ -365,10 +400,14 @@ message ServerSizePrice {
   // pays for the Workspace (USD while no Wallet pays). The `_usd` names are
   // historical and hold the amount in this currency.
   string currency = 5;
+  // The own IPv6 /64's part of hourly_usd (ServerPrice.own_prefix_hourly_usd),
+  // "0" for a Server or a quote without one.
+  string own_prefix_hourly_usd = 6;
 }
 
 // Why a size is refused. field is one of "tier", "vcpus", "memory_gib",
-// "disk_gib"; reason is a sentence for the customer.
+// "disk_gib", "own_prefix" (an own /64 asked for a size or series that does
+// not offer one); reason is a sentence for the customer.
 message ServerSizeProblem {
   string field = 1;
   string reason = 2;
@@ -484,9 +523,11 @@ message Server {
   // Outbound mail ports 25 and 465: closed until opened on request.
   ServerMailPorts mail_ports = 12;
   ServerSize size = 13;
-  // True when the Server owns its /64 and keeps it through host maintenance;
-  // false when it has its own /120 block of addresses inside a /64 that other
-  // Servers' blocks share (the block is kept through host maintenance).
+  // True when the Server bought its own /64 (CreateServerRequest.own_prefix,
+  // ResizeServerRequest.own_prefix) and keeps it through host maintenance; it
+  // is billed at price.own_prefix_hourly_usd. False when it has its own /120
+  // block of addresses inside a /64 that other Servers' blocks share (free,
+  // and kept through host maintenance).
   bool own_prefix = 15;
   // What this Server is billed at: its size under the Server Price version it
   // is on, which can be older than the one in effect now.

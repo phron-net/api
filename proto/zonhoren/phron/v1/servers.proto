@@ -10,13 +10,14 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 
 // ServerService defines the customer-facing operations of Phron Servers: a
 // virtual server, sized freely within the size rules, booted from an Operating
-// System, that owns one public IPv6 /64 for as long as it exists and is billed
-// hourly from the Organization's balance.
+// System, that has public IPv6 addresses of its own for as long as it exists (a
+// /120 block, or an own /64 the customer buys) and is billed hourly from the
+// Organization's balance.
 //
 // Every call acts on the caller's own Organization (resolved from the verified
 // sign-in, never from a request field). A Server, SSH key or disk backup of
 // another Organization is NOT_FOUND, never PERMISSION_DENIED, so ids cannot be
-// probed. Customers reach their Server over the network on its own /64, never
+// probed. Customers reach their Server over the network on its own address, never
 // through this service.
 //
 // A Server has no IPv4 address: it is reachable over IPv6 only.
@@ -76,7 +77,7 @@ service ServerService {
   rpc ListServers(ListServersRequest) returns (ListServersResponse);
   rpc GetServer(GetServerRequest) returns (GetServerResponse);
   // DeleteServer deletes a Server, its disk and its disk backups, and releases its
-  // /64, for good. Billing stops when the Server is gone. Works at any balance
+  // addresses, for good. Billing stops when the Server is gone. Works at any balance
   // and in any state but DELETED, unless the Server is quarantined;
   // idempotent. The response carries the Server in state DELETING.
   rpc DeleteServer(DeleteServerRequest) returns (DeleteServerResponse);
@@ -113,7 +114,9 @@ service ServerService {
   // - more vCPUs or memory, Shared: it moves to another host while it runs, or
   //   restarts with the new size when none has room or prefer_restart is set;
   //   either way it keeps its address;
-  // - more disk only: grown in place with no restart.
+  // - more disk only: grown in place with no restart;
+  // - an own /64 bought or given up (own_prefix): it restarts with its new
+  //   address, on its own host when that holds the size.
   // A stopped Server stays stopped and starts with the new size. An hour is
   // billed at the most expensive size allocated during it: a larger size from
   // the hour of the resize, a smaller one from the hour after the Server has
@@ -155,7 +158,8 @@ service ServerService {
   // Location. A cold move, only on the customer's request: the platform never
   // does it by itself. The Server is stopped if it is running, moved, and
   // started again, so it restarts (a Server that was stopped stays stopped);
-  // its disk, address, firewall, disk backups and billing are kept. The new boot
+  // its disk, address (a bought own /64 too, whatever the target series'
+  // threshold), firewall, disk backups and billing are kept. The new boot
   // sees the new series' processor, so software tied to the old one's
   // instructions may need checking. `size`, when given, is applied in the same
   // restart (the same rules as ResizeServer; the tier stays). FAILED_PRECONDITION
@@ -345,13 +349,18 @@ message QuoteServerRequest {
   // the currency of the Wallet that pays for it. Empty means the
   // Organization's default Workspace.
   string workspace_id = 5;
+  // Quote the Server with its own IPv6 /64 bought (CreateServerRequest.own_prefix):
+  // the price then includes ServerPrice.own_prefix_hourly_usd. A size or series
+  // that does not offer one answers the problem "own_prefix".
+  bool own_prefix = 6;
 }
 
 message QuoteServerResponse {
   // Absent when problems is not empty, or when no Server Price is in effect.
   optional ServerSizePrice price = 1;
   repeated ServerSizeProblem problems = 2;
-  // Whether a Server of this size would own its /64 (see Server.own_prefix).
+  // Whether the quoted Server would own its /64 (see Server.own_prefix): the
+  // request's own_prefix when the size may buy one.
   bool own_prefix = 3;
   // Whether a Server of this size can be created now in the Location asked
   // for. A size that keeps the rules can still be unavailable when no capacity
@@ -365,6 +374,10 @@ message QuoteServerResponse {
   repeated ServerSeries series = 6;
   // The ISO 4217 code `price` is in (see ServerSizePrice.currency).
   string currency = 7;
+  // Whether this size may buy its own /64 in the series asked for
+  // (ServerSeriesSizeLimits.own_prefix_min_*), whatever the request's
+  // own_prefix, so a form can offer the choice.
+  bool own_prefix_eligible = 8;
 }
 
 message ListOperatingSystemsRequest {}
@@ -462,6 +475,13 @@ message CreateServerRequest {
   // Workspace or Location). The platform configures the Server's interfaces
   // on them when it boots. Part of what an idempotent retry must repeat.
   repeated string private_network_ids = 13;
+  // Buy the Server its own IPv6 /64, billed hourly at
+  // ServerPrice.own_prefix_hourly_usd, instead of the free /120 block a Server
+  // has otherwise. Only a size from the series' threshold on may buy one
+  // (ServerSeriesSizeLimits.own_prefix_min_*; QuoteServerResponse.own_prefix_eligible):
+  // INVALID_ARGUMENT with the problem "own_prefix" otherwise. Part of what an
+  // idempotent retry must repeat.
+  bool own_prefix = 15;
 }
 
 message CreateServerResponse {
@@ -532,6 +552,14 @@ message ResizeServerRequest {
   // fixed short outage. Ignored for a Server that is stopped, for a disk-only
   // change, and for a resize that cannot move live anyway.
   bool prefer_restart = 3;
+  // Buy (true) or give up (false) the Server's own IPv6 /64 with this resize;
+  // absent keeps what the Server has. Either change gives the Server a NEW
+  // IPv6 address (a /64 of its own, or a /120 block) and restarts a running
+  // Server. Buying needs a size the series offers one for
+  // (ServerSeriesSizeLimits.own_prefix_min_*; INVALID_ARGUMENT with the
+  // problem "own_prefix" otherwise); a Server that keeps a bought /64 keeps
+  // it at any size.
+  optional bool own_prefix = 5;
 }
 
 message ResizeServerResponse {
@@ -545,6 +573,8 @@ message QuoteServerResizeRequest {
   // As ResizeServerRequest.prefer_restart: restart onto the new size instead of
   // moving live.
   bool prefer_restart = 3;
+  // As ResizeServerRequest.own_prefix: buy or give up the own /64; absent keeps it.
+  optional bool own_prefix = 4;
 }
 
 // What a resize would do to a Server.
@@ -586,6 +616,15 @@ message QuoteServerResizeResponse {
   // when none can), as the SERVER_SERIES_NO_ROOM refusal of ResizeServer
   // carries them.
   repeated string series_codes = 6;
+  // Whether the resize would give the Server a new IPv6 address (own_prefix
+  // asked for and different from what the Server has).
+  bool address_changes = 7;
+  // Whether the size asked may buy an own /64 in the Server's series, so a form
+  // can offer the choice (a Server that has one keeps it at any size).
+  bool own_prefix_eligible = 8;
+  // What the Server would cost an hour after the resize, its own /64 included
+  // when it would have one. Absent when not available or no price is in effect.
+  optional ServerSizePrice price = 9;
 }
 
 message QuoteServerResizeLimitRequest {
