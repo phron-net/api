@@ -29,6 +29,32 @@ service StorageService {
   // Safe to call before any storage exists.
   rpc GetStorageAvailability(GetStorageAvailabilityRequest) returns (GetStorageAvailabilityResponse);
 
+  // QuoteDedicatedHive answers, before the customer confirms, what dedicated
+  // storage (storage of the Organization's own, shared with no other
+  // Organization) in a Location costs and includes, in the currency of the
+  // Wallet that pays for the Workspace; whether it can be created there now;
+  // and how many of the Organization's allowed dedicated storages are in use.
+  // Safe to call before any storage exists. INVALID_ARGUMENT for an id that is
+  // not a Location.
+  rpc QuoteDedicatedHive(QuoteDedicatedHiveRequest) returns (QuoteDedicatedHiveResponse);
+  // CreateDedicatedHive creates dedicated storage in a Workspace and returns at
+  // once: it is built in the background and its state moves from PROVISIONING
+  // to ACTIVE (or FAILED). A Workspace may hold several, up to the
+  // Organization's limit (RESOURCE_EXHAUSTED once every allowed dedicated
+  // storage exists; the default limit is 5). FAILED_PRECONDITION when the
+  // Workspace's Spend state does not allow new spending, when the Location has
+  // no room or is not offered (the reason says which), and when
+  // accepted_monthly_fee or accepted_currency differs from what
+  // QuoteDedicatedHive answers now (the price changed: quote again).
+  // ALREADY_EXISTS for a name a live dedicated storage of the Workspace
+  // already has, or for a request_id sent before with other fields. The fee is
+  // billed by the hour from the first whole hour the storage is ACTIVE, until
+  // the hour it is deleted.
+  rpc CreateDedicatedHive(CreateDedicatedHiveRequest) returns (CreateDedicatedHiveResponse);
+  // ListDedicatedHives lists the Workspace's dedicated storages that are not
+  // deleted, oldest first, with the Organization's limit.
+  rpc ListDedicatedHives(ListDedicatedHivesRequest) returns (ListDedicatedHivesResponse);
+
   // ListStorageBuckets lists the Tenant's buckets with size and object count.
   // The Tenant is the source of truth for buckets, so buckets made with an S3
   // tool appear here too. Empty before a Tenant exists.
@@ -43,6 +69,9 @@ service StorageService {
   // bucket is made lock-enabled by Phron (keys cannot make one); that needs a
   // ready Tenant (FAILED_PRECONDITION while it is being prepared) and cannot
   // be added to a bucket that exists without it (FAILED_PRECONDITION).
+  // With dedicated_hive_id the bucket is made in that dedicated storage, which
+  // is never created here (CreateDedicatedHive); one that is still being
+  // prepared answers FAILED_PRECONDITION.
   rpc CreateStorageBucket(CreateStorageBucketRequest) returns (CreateStorageBucketResponse);
   // DeleteStorageBucket deletes an EMPTY bucket (FAILED_PRECONDITION
   // otherwise), as S3 does. FAILED_PRECONDITION too while Phron has content in
@@ -89,9 +118,11 @@ service StorageService {
   // ClearStorageBucketLimit removes a bucket's limit. Idempotent.
   rpc ClearStorageBucketLimit(ClearStorageBucketLimitRequest) returns (ClearStorageBucketLimitResponse);
 
-  // DeleteStorage deletes the Organization's whole Storage Tenant and every
-  // object in it, for good. Needs the typed confirmation. FAILED_PRECONDITION
-  // while Phron has any content of the Tenant taken down.
+  // DeleteStorage deletes one storage of the Workspace, shared or dedicated
+  // (DeleteStorageRequest.dedicated_hive_id), and every object in it, for good.
+  // Needs the typed confirmation. A dedicated storage's fee is billed through
+  // the end of the hour the deletion started in. FAILED_PRECONDITION while
+  // Phron has any content of that storage taken down.
   rpc DeleteStorage(DeleteStorageRequest) returns (DeleteStorageResponse);
 }
 
@@ -105,6 +136,12 @@ message GetStorageOverviewRequest {
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
   string location = 2;
+  // The dedicated storage (DedicatedHive.id, from ListDedicatedHives) this call
+  // is about, one of the Workspace's. Empty means shared storage, in the
+  // Location `location` names. When set, `location` must be empty or the
+  // dedicated storage's own Location (INVALID_ARGUMENT otherwise); NOT_FOUND
+  // for a dedicated storage that is not the Workspace's or is deleted.
+  string dedicated_hive_id = 3;
 }
 
 // How far along a Tenant that is being prepared is.
@@ -218,6 +255,11 @@ message GetStorageOverviewResponse {
   // The Spend state of the Workspace the overview is about, from the read the create gates use. A page offers "create a bucket" on this,
   // never on the account balance (a display figure without promotional credit). Set on every answer.
   WorkspaceSpendState spend_state = 15;
+  // The dedicated storage the overview describes, when the request named one;
+  // the fields above that belong to one storage (state, endpoint_url, region,
+  // usage, delinquency, location, provisioning) are then that storage's, and
+  // `cells` is empty.
+  string dedicated_hive_id = 16;
 }
 
 // One shared Cell as the customer sees it.
@@ -288,6 +330,12 @@ message ListStorageBucketsRequest {
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
   string location = 2;
+  // The dedicated storage (DedicatedHive.id, from ListDedicatedHives) this call
+  // is about, one of the Workspace's. Empty means shared storage, in the
+  // Location `location` names. When set, `location` must be empty or the
+  // dedicated storage's own Location (INVALID_ARGUMENT otherwise); NOT_FOUND
+  // for a dedicated storage that is not the Workspace's or is deleted.
+  string dedicated_hive_id = 3;
 }
 
 message StorageBucketItem {
@@ -353,6 +401,12 @@ message CreateStorageBucketRequest {
   // storage. Empty means the Organization's default Workspace. A Workspace of
   // another Organization answers NOT_FOUND.
   string workspace_id = 5;
+  // The dedicated storage (DedicatedHive.id, from ListDedicatedHives) this call
+  // is about, one of the Workspace's. Empty means shared storage, in the
+  // Location `location` names. When set, `location` must be empty or the
+  // dedicated storage's own Location (INVALID_ARGUMENT otherwise); NOT_FOUND
+  // for a dedicated storage that is not the Workspace's or is deleted.
+  string dedicated_hive_id = 6;
 }
 
 message CreateStorageBucketResponse {
@@ -373,6 +427,12 @@ message DeleteStorageBucketRequest {
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
   string location = 3;
+  // The dedicated storage (DedicatedHive.id, from ListDedicatedHives) this call
+  // is about, one of the Workspace's. Empty means shared storage, in the
+  // Location `location` names. When set, `location` must be empty or the
+  // dedicated storage's own Location (INVALID_ARGUMENT otherwise); NOT_FOUND
+  // for a dedicated storage that is not the Workspace's or is deleted.
+  string dedicated_hive_id = 4;
 }
 
 message DeleteStorageBucketResponse {
@@ -449,6 +509,12 @@ message CreateStorageKeyRequest {
   // 20; fewer may be accepted when their names are long (INVALID_ARGUMENT, with
   // the reason).
   repeated StorageKeyFolder folders = 8;
+  // The dedicated storage (DedicatedHive.id, from ListDedicatedHives) this call
+  // is about, one of the Workspace's. Empty means shared storage, in the
+  // Location `location` names. When set, `location` must be empty or the
+  // dedicated storage's own Location (INVALID_ARGUMENT otherwise); NOT_FOUND
+  // for a dedicated storage that is not the Workspace's or is deleted.
+  string dedicated_hive_id = 9;
 }
 
 message CreateStorageKeyResponse {
@@ -471,6 +537,12 @@ message ListStorageKeysRequest {
   // Only the keys this member or API client created (a created_by value). Empty
   // lists them all.
   string created_by = 3;
+  // The dedicated storage (DedicatedHive.id, from ListDedicatedHives) this call
+  // is about, one of the Workspace's. Empty means shared storage, in the
+  // Location `location` names. When set, `location` must be empty or the
+  // dedicated storage's own Location (INVALID_ARGUMENT otherwise); NOT_FOUND
+  // for a dedicated storage that is not the Workspace's or is deleted.
+  string dedicated_hive_id = 4;
 }
 
 message ListStorageKeysResponse {
@@ -553,6 +625,12 @@ message SetStorageBucketLimitRequest {
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
   string location = 4;
+  // The dedicated storage (DedicatedHive.id, from ListDedicatedHives) this call
+  // is about, one of the Workspace's. Empty means shared storage, in the
+  // Location `location` names. When set, `location` must be empty or the
+  // dedicated storage's own Location (INVALID_ARGUMENT otherwise); NOT_FOUND
+  // for a dedicated storage that is not the Workspace's or is deleted.
+  string dedicated_hive_id = 5;
 }
 
 message SetStorageBucketLimitResponse {
@@ -570,6 +648,12 @@ message ClearStorageBucketLimitRequest {
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
   string location = 3;
+  // The dedicated storage (DedicatedHive.id, from ListDedicatedHives) this call
+  // is about, one of the Workspace's. Empty means shared storage, in the
+  // Location `location` names. When set, `location` must be empty or the
+  // dedicated storage's own Location (INVALID_ARGUMENT otherwise); NOT_FOUND
+  // for a dedicated storage that is not the Workspace's or is deleted.
+  string dedicated_hive_id = 4;
 }
 
 message ClearStorageBucketLimitResponse {
@@ -577,7 +661,8 @@ message ClearStorageBucketLimitResponse {
 }
 
 message DeleteStorageRequest {
-  // Must equal the Organization's slug, typed by the person deleting.
+  // Typed by the person deleting: the Organization's slug for shared storage,
+  // the dedicated storage's name (DedicatedHive.name) for a dedicated storage.
   string confirmation = 1;
   // The Workspace (its id) this call is about: the Workspace's own
   // storage. Empty means the Organization's default Workspace. A Workspace of
@@ -588,8 +673,120 @@ message DeleteStorageRequest {
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
   string location = 3;
+  // The dedicated storage (DedicatedHive.id, from ListDedicatedHives) this call
+  // is about, one of the Workspace's. Empty means shared storage, in the
+  // Location `location` names. When set, `location` must be empty or the
+  // dedicated storage's own Location (INVALID_ARGUMENT otherwise); NOT_FOUND
+  // for a dedicated storage that is not the Workspace's or is deleted.
+  string dedicated_hive_id = 4;
 }
 
 message DeleteStorageResponse {
   StorageTenantState state = 1;
+}
+
+// Dedicated storage as the customer sees it: storage of the Organization's own,
+// in one Location, shared with no other Organization, with its own endpoint and
+// bucket namespace.
+message DedicatedHive {
+  string id = 1;
+  // The customer's name for it, 1 to 63 characters, unique among the
+  // Workspace's dedicated storages that are not deleted.
+  string name = 2;
+  // The Location (Location.id) it lives in, for good.
+  string location = 3;
+  // The S3 signing region of the Location, e.g. "eu-fsn-1".
+  string region = 4;
+  // The endpoint S3 tools use (path-style): https://<label>.<region>.standard.phronobjects.com,
+  // where the label is opaque and never reused.
+  string endpoint_url = 5;
+  StorageTenantState state = 6;
+  // Set only while state is PROVISIONING.
+  optional StorageProvisioningProgress provisioning = 7;
+  StorageUsage usage = 8;
+  optional StorageDelinquency delinquency = 9;
+  google.protobuf.Timestamp created_at = 10;
+  // The Workspace (Workspace.id) it belongs to, for good.
+  string workspace_id = 11;
+}
+
+message QuoteDedicatedHiveRequest {
+  // The Workspace (Workspace.id) the dedicated storage would belong to: the
+  // price is in the currency of the Wallet that pays for it. Empty means the
+  // Organization's default Workspace; another Organization's answers
+  // NOT_FOUND.
+  string workspace_id = 1;
+  // The Location (Location.id) asked about. Empty: the price and the limit are
+  // answered and available is false, asking for a Location.
+  string location = 2;
+}
+
+message QuoteDedicatedHiveResponse {
+  string location = 1;
+  // The ISO 4217 code every amount here is in: the currency of the Wallet that
+  // pays for the Workspace. The amounts are empty while no Price in this
+  // currency is in force.
+  string currency = 2;
+  // The fee for one dedicated storage per month of 730 hours, a decimal string
+  // with two decimals; it is billed by the hour (hourly_fee).
+  string monthly_fee = 3;
+  // The fee per hour, every digit the Price has.
+  string hourly_fee = 4;
+  // The stored bytes of the dedicated storage that each calendar month
+  // includes at no charge (counted per minute of the month, as the storage is
+  // billed); 0 when the Price includes none.
+  int64 included_bytes = 5;
+  // The rate per GB (10^9 bytes) per hour for stored bytes above
+  // included_bytes, to two significant figures. Requests and data transfer
+  // cost what they cost on shared storage (StoragePricing).
+  string price_per_gb_hour = 6;
+  // Whether dedicated storage can be created now in the Location asked for: the
+  // Location is offered, there is room there, and the Organization is below its
+  // limit. The reason says why not, in words for the customer.
+  bool available = 7;
+  string unavailable_reason = 8;
+  // How many dedicated storages the Organization may have that are not
+  // deleted, and how many it has, in every Workspace.
+  int32 limit = 9;
+  int32 in_use = 10;
+}
+
+message CreateDedicatedHiveRequest {
+  // The Workspace (Workspace.id) the dedicated storage belongs to, for good.
+  // Empty means the Organization's default Workspace; another Organization's
+  // answers NOT_FOUND.
+  string workspace_id = 1;
+  // The Location (Location.id) it lives in, for good. Required;
+  // INVALID_ARGUMENT for an id that is not a Location.
+  string location = 2;
+  // The customer's name for it, 1 to 63 characters of letters, digits, spaces,
+  // `-`, `_` and `.` (INVALID_ARGUMENT otherwise).
+  string name = 3;
+  // A UUID the caller makes up for this attempt and sends again unchanged on a
+  // retry, so a retry cannot create a second dedicated storage. Required.
+  // Scoped to the Organization.
+  string request_id = 4;
+  // The monthly_fee and currency of the QuoteDedicatedHive answer the
+  // customer confirmed; FAILED_PRECONDITION when the Price in force now
+  // differs.
+  string accepted_monthly_fee = 5;
+  string accepted_currency = 6;
+}
+
+message CreateDedicatedHiveResponse {
+  DedicatedHive hive = 1;
+}
+
+message ListDedicatedHivesRequest {
+  // The Workspace (Workspace.id) asked about. Empty means the Organization's
+  // default Workspace; another Organization's answers NOT_FOUND.
+  string workspace_id = 1;
+}
+
+message ListDedicatedHivesResponse {
+  repeated DedicatedHive hives = 1;
+  // The Organization's limit of dedicated storages that are not deleted, and
+  // how many it has, in every Workspace (QuoteDedicatedHiveResponse.limit).
+  int32 limit = 2;
+  int32 in_use = 3;
 }
