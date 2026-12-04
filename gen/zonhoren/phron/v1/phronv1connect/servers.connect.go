@@ -80,9 +80,6 @@ const (
 	// ServerServiceChangeServerSeriesProcedure is the fully-qualified name of the ServerService's
 	// ChangeServerSeries RPC.
 	ServerServiceChangeServerSeriesProcedure = "/zonhoren.phron.v1.ServerService/ChangeServerSeries"
-	// ServerServiceChangeServerUplinkProcedure is the fully-qualified name of the ServerService's
-	// ChangeServerUplink RPC.
-	ServerServiceChangeServerUplinkProcedure = "/zonhoren.phron.v1.ServerService/ChangeServerUplink"
 	// ServerServiceListSshKeysProcedure is the fully-qualified name of the ServerService's ListSshKeys
 	// RPC.
 	ServerServiceListSshKeysProcedure = "/zonhoren.phron.v1.ServerService/ListSshKeys"
@@ -235,6 +232,11 @@ type ServerServiceClient interface {
 	//   restarts with the new size when none has room or prefer_restart is set;
 	//   either way it keeps its address;
 	// - more disk only: grown in place with no restart;
+	// - another uplink tier (`uplink`; the size may stay as it is): to 10 Gbps
+	//   Shared it moves while it runs to a host with a 10 Gbit link in its series
+	//   and Location, or stays where it is when its host has one; to 1 Gbps Shared
+	//   it stays where it is. The tier's fee is charged for every hour in which
+	//   the Server held 10 Gbps Shared at any moment;
 	// - an own /64 bought, given up (own_prefix), or removed because the new
 	//   size is below the series' threshold: it restarts with its new address,
 	//   on its own host when that holds the size.
@@ -298,18 +300,6 @@ type ServerServiceClient interface {
 	// the same request_id with the same fields returns the same answer, with
 	// other fields it is ALREADY_EXISTS.
 	ChangeServerSeries(context.Context, *connect.Request[v1.ChangeServerSeriesRequest]) (*connect.Response[v1.ChangeServerSeriesResponse], error)
-	// ChangeServerUplink moves a Server to another uplink tier (Server.uplink).
-	// To 10 Gbps Shared, the Server may need to move within its series and
-	// Location, and then restarts once (a Server that was stopped stays
-	// stopped), keeping its disk, address, firewall, disk backups and billing.
-	// To 1 Gbps Shared, the tier changes at once. The tier's fee is charged for
-	// every hour in which the Server held 10 Gbps Shared at any moment.
-	// FAILED_PRECONDITION when the Server is not RUNNING or STOPPED, is being
-	// moved or resized, or is quarantined; INVALID_ARGUMENT for UNSPECIFIED or a
-	// tier that is not sold; RESOURCE_EXHAUSTED when there is no room on
-	// 10 Gbps Shared. Idempotent on request_id, as ChangeServerSeries; asking for
-	// the Server's own tier returns the Server.
-	ChangeServerUplink(context.Context, *connect.Request[v1.ChangeServerUplinkRequest]) (*connect.Response[v1.ChangeServerUplinkResponse], error)
 	// ListSshKeys lists the Organization's saved SSH keys.
 	ListSshKeys(context.Context, *connect.Request[v1.ListSshKeysRequest]) (*connect.Response[v1.ListSshKeysResponse], error)
 	// CreateSshKey saves a public key. INVALID_ARGUMENT for a key that is not a
@@ -566,12 +556,6 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(serverServiceMethods.ByName("ChangeServerSeries")),
 			connect.WithClientOptions(opts...),
 		),
-		changeServerUplink: connect.NewClient[v1.ChangeServerUplinkRequest, v1.ChangeServerUplinkResponse](
-			httpClient,
-			baseURL+ServerServiceChangeServerUplinkProcedure,
-			connect.WithSchema(serverServiceMethods.ByName("ChangeServerUplink")),
-			connect.WithClientOptions(opts...),
-		),
 		listSshKeys: connect.NewClient[v1.ListSshKeysRequest, v1.ListSshKeysResponse](
 			httpClient,
 			baseURL+ServerServiceListSshKeysProcedure,
@@ -743,7 +727,6 @@ type serverServiceClient struct {
 	quoteServerResizeLimit         *connect.Client[v1.QuoteServerResizeLimitRequest, v1.QuoteServerResizeLimitResponse]
 	quoteServerSeriesChange        *connect.Client[v1.QuoteServerSeriesChangeRequest, v1.QuoteServerSeriesChangeResponse]
 	changeServerSeries             *connect.Client[v1.ChangeServerSeriesRequest, v1.ChangeServerSeriesResponse]
-	changeServerUplink             *connect.Client[v1.ChangeServerUplinkRequest, v1.ChangeServerUplinkResponse]
 	listSshKeys                    *connect.Client[v1.ListSshKeysRequest, v1.ListSshKeysResponse]
 	createSshKey                   *connect.Client[v1.CreateSshKeyRequest, v1.CreateSshKeyResponse]
 	deleteSshKey                   *connect.Client[v1.DeleteSshKeyRequest, v1.DeleteSshKeyResponse]
@@ -849,11 +832,6 @@ func (c *serverServiceClient) QuoteServerSeriesChange(ctx context.Context, req *
 // ChangeServerSeries calls zonhoren.phron.v1.ServerService.ChangeServerSeries.
 func (c *serverServiceClient) ChangeServerSeries(ctx context.Context, req *connect.Request[v1.ChangeServerSeriesRequest]) (*connect.Response[v1.ChangeServerSeriesResponse], error) {
 	return c.changeServerSeries.CallUnary(ctx, req)
-}
-
-// ChangeServerUplink calls zonhoren.phron.v1.ServerService.ChangeServerUplink.
-func (c *serverServiceClient) ChangeServerUplink(ctx context.Context, req *connect.Request[v1.ChangeServerUplinkRequest]) (*connect.Response[v1.ChangeServerUplinkResponse], error) {
-	return c.changeServerUplink.CallUnary(ctx, req)
 }
 
 // ListSshKeys calls zonhoren.phron.v1.ServerService.ListSshKeys.
@@ -1057,6 +1035,11 @@ type ServerServiceHandler interface {
 	//   restarts with the new size when none has room or prefer_restart is set;
 	//   either way it keeps its address;
 	// - more disk only: grown in place with no restart;
+	// - another uplink tier (`uplink`; the size may stay as it is): to 10 Gbps
+	//   Shared it moves while it runs to a host with a 10 Gbit link in its series
+	//   and Location, or stays where it is when its host has one; to 1 Gbps Shared
+	//   it stays where it is. The tier's fee is charged for every hour in which
+	//   the Server held 10 Gbps Shared at any moment;
 	// - an own /64 bought, given up (own_prefix), or removed because the new
 	//   size is below the series' threshold: it restarts with its new address,
 	//   on its own host when that holds the size.
@@ -1120,18 +1103,6 @@ type ServerServiceHandler interface {
 	// the same request_id with the same fields returns the same answer, with
 	// other fields it is ALREADY_EXISTS.
 	ChangeServerSeries(context.Context, *connect.Request[v1.ChangeServerSeriesRequest]) (*connect.Response[v1.ChangeServerSeriesResponse], error)
-	// ChangeServerUplink moves a Server to another uplink tier (Server.uplink).
-	// To 10 Gbps Shared, the Server may need to move within its series and
-	// Location, and then restarts once (a Server that was stopped stays
-	// stopped), keeping its disk, address, firewall, disk backups and billing.
-	// To 1 Gbps Shared, the tier changes at once. The tier's fee is charged for
-	// every hour in which the Server held 10 Gbps Shared at any moment.
-	// FAILED_PRECONDITION when the Server is not RUNNING or STOPPED, is being
-	// moved or resized, or is quarantined; INVALID_ARGUMENT for UNSPECIFIED or a
-	// tier that is not sold; RESOURCE_EXHAUSTED when there is no room on
-	// 10 Gbps Shared. Idempotent on request_id, as ChangeServerSeries; asking for
-	// the Server's own tier returns the Server.
-	ChangeServerUplink(context.Context, *connect.Request[v1.ChangeServerUplinkRequest]) (*connect.Response[v1.ChangeServerUplinkResponse], error)
 	// ListSshKeys lists the Organization's saved SSH keys.
 	ListSshKeys(context.Context, *connect.Request[v1.ListSshKeysRequest]) (*connect.Response[v1.ListSshKeysResponse], error)
 	// CreateSshKey saves a public key. INVALID_ARGUMENT for a key that is not a
@@ -1384,12 +1355,6 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(serverServiceMethods.ByName("ChangeServerSeries")),
 		connect.WithHandlerOptions(opts...),
 	)
-	serverServiceChangeServerUplinkHandler := connect.NewUnaryHandler(
-		ServerServiceChangeServerUplinkProcedure,
-		svc.ChangeServerUplink,
-		connect.WithSchema(serverServiceMethods.ByName("ChangeServerUplink")),
-		connect.WithHandlerOptions(opts...),
-	)
 	serverServiceListSshKeysHandler := connect.NewUnaryHandler(
 		ServerServiceListSshKeysProcedure,
 		svc.ListSshKeys,
@@ -1574,8 +1539,6 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 			serverServiceQuoteServerSeriesChangeHandler.ServeHTTP(w, r)
 		case ServerServiceChangeServerSeriesProcedure:
 			serverServiceChangeServerSeriesHandler.ServeHTTP(w, r)
-		case ServerServiceChangeServerUplinkProcedure:
-			serverServiceChangeServerUplinkHandler.ServeHTTP(w, r)
 		case ServerServiceListSshKeysProcedure:
 			serverServiceListSshKeysHandler.ServeHTTP(w, r)
 		case ServerServiceCreateSshKeyProcedure:
@@ -1697,10 +1660,6 @@ func (UnimplementedServerServiceHandler) QuoteServerSeriesChange(context.Context
 
 func (UnimplementedServerServiceHandler) ChangeServerSeries(context.Context, *connect.Request[v1.ChangeServerSeriesRequest]) (*connect.Response[v1.ChangeServerSeriesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.ChangeServerSeries is not implemented"))
-}
-
-func (UnimplementedServerServiceHandler) ChangeServerUplink(context.Context, *connect.Request[v1.ChangeServerUplinkRequest]) (*connect.Response[v1.ChangeServerUplinkResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.ChangeServerUplink is not implemented"))
 }
 
 func (UnimplementedServerServiceHandler) ListSshKeys(context.Context, *connect.Request[v1.ListSshKeysRequest]) (*connect.Response[v1.ListSshKeysResponse], error) {

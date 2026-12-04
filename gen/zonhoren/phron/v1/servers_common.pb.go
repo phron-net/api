@@ -2671,16 +2671,16 @@ type Server struct {
 	// included each UTC month (ServerUplinkRate.traffic_allowance_gb). Never
 	// UNSPECIFIED.
 	Uplink ServerUplink `protobuf:"varint,35,opt,name=uplink,proto3,enum=zonhoren.phron.v1.ServerUplink" json:"uplink,omitempty"`
-	// A 10 Gbps upgrade that has been recorded but not yet applied (read-only):
-	// no host with a 10 Gbit link has room in the Server's Location and CPU
-	// family, so the link is installed first, which takes about 1 business day.
-	// The Server keeps its uplink until then and is charged nothing for the
-	// tier. Set to the requested tier, or SERVER_UPLINK_UNSPECIFIED when no
-	// upgrade is pending. It is cleared when the tier is applied or the Server
-	// is changed back to 1 Gbps Shared.
+	// A 10 Gbps wish the platform has recorded (read-only): a create or a
+	// ResizeServer asked for 10 Gbps Shared and no host with a 10 Gbit link in
+	// the Server's series and Location had room. The Server keeps its uplink and
+	// is charged nothing for the tier. Once such a host has room the customer is
+	// emailed to change the tier with ResizeServer and the wish is cleared; a
+	// resize that applies the tier clears it too. Set to the wished tier, or
+	// SERVER_UPLINK_UNSPECIFIED when none is pending.
 	UplinkRequested ServerUplink `protobuf:"varint,36,opt,name=uplink_requested,json=uplinkRequested,proto3,enum=zonhoren.phron.v1.ServerUplink" json:"uplink_requested,omitempty"`
-	// When the pending upgrade (uplink_requested) was first recorded; absent
-	// when none is pending. A repeat request keeps the first instant.
+	// When the wish (uplink_requested) was first recorded; absent when none is
+	// pending. A repeat keeps the first instant.
 	UplinkRequestedAt *timestamppb.Timestamp `protobuf:"bytes,37,opt,name=uplink_requested_at,json=uplinkRequestedAt,proto3,oneof" json:"uplink_requested_at,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
