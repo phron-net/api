@@ -115,6 +115,11 @@ service ServerService {
   //   restarts with the new size when none has room or prefer_restart is set;
   //   either way it keeps its address;
   // - more disk only: grown in place with no restart;
+  // - another uplink tier (`uplink`; the size may stay as it is): to 10 Gbps
+  //   Shared it moves while it runs to a host with a 10 Gbit link in its series
+  //   and Location, or stays where it is when its host has one; to 1 Gbps Shared
+  //   it stays where it is. The tier's fee is charged for every hour in which
+  //   the Server held 10 Gbps Shared at any moment;
   // - an own /64 bought, given up (own_prefix), or removed because the new
   //   size is below the series' threshold: it restarts with its new address,
   //   on its own host when that holds the size.
@@ -178,18 +183,6 @@ service ServerService {
   // the same request_id with the same fields returns the same answer, with
   // other fields it is ALREADY_EXISTS.
   rpc ChangeServerSeries(ChangeServerSeriesRequest) returns (ChangeServerSeriesResponse);
-  // ChangeServerUplink moves a Server to another uplink tier (Server.uplink).
-  // To 10 Gbps Shared, the Server may need to move within its series and
-  // Location, and then restarts once (a Server that was stopped stays
-  // stopped), keeping its disk, address, firewall, disk backups and billing.
-  // To 1 Gbps Shared, the tier changes at once. The tier's fee is charged for
-  // every hour in which the Server held 10 Gbps Shared at any moment.
-  // FAILED_PRECONDITION when the Server is not RUNNING or STOPPED, is being
-  // moved or resized, or is quarantined; INVALID_ARGUMENT for UNSPECIFIED or a
-  // tier that is not sold; RESOURCE_EXHAUSTED when there is no room on
-  // 10 Gbps Shared. Idempotent on request_id, as ChangeServerSeries; asking for
-  // the Server's own tier returns the Server.
-  rpc ChangeServerUplink(ChangeServerUplinkRequest) returns (ChangeServerUplinkResponse);
 
   // ListSshKeys lists the Organization's saved SSH keys.
   rpc ListSshKeys(ListSshKeysRequest) returns (ListSshKeysResponse);
@@ -526,10 +519,14 @@ message CreateServerRequest {
   // INVALID_ARGUMENT with the problem "own_prefix" otherwise. Part of what an
   // idempotent retry must repeat.
   bool own_prefix = 15;
-  // The uplink tier (Server.uplink). UNSPECIFIED is 1 Gbps Shared.
-  // RESOURCE_EXHAUSTED when the Location has no room for the Server on
-  // 10 Gbps Shared; INVALID_ARGUMENT when the tier is not sold. Part of what an
-  // idempotent retry must repeat.
+  // The uplink tier (Server.uplink). UNSPECIFIED is 1 Gbps Shared. 10 Gbps
+  // Shared is charged the tier's hourly price (ServerUplinkRate.hourly_price)
+  // each hour the Server holds it. When the Location has no room for the Server
+  // on 10 Gbps Shared, the Server is created on 1 Gbps Shared, charged nothing
+  // for the tier, and the wish is recorded (Server.uplink_requested): the
+  // customer is emailed once room opens and changes the tier with ResizeServer.
+  // INVALID_ARGUMENT when the tier is not sold. Part of what an idempotent
+  // retry must repeat.
   ServerUplink uplink = 16;
 }
 
@@ -609,6 +606,13 @@ message ResizeServerRequest {
   // offers one for (INVALID_ARGUMENT with the problem "own_prefix" otherwise,
   // also for a Server that has one).
   optional bool own_prefix = 5;
+  // The uplink tier after the resize (Server.uplink); UNSPECIFIED keeps the
+  // Server's. 10 Gbps Shared needs a host with a 10 Gbit link in the Server's
+  // series and Location with room for the size: when none has, the resize is
+  // refused (RESOURCE_EXHAUSTED) and the wish is recorded (Server.uplink_requested),
+  // so the customer is emailed once such a host has room. INVALID_ARGUMENT with
+  // the problem "uplink" when the tier is not sold.
+  ServerUplink uplink = 6;
 }
 
 message ResizeServerResponse {
@@ -624,6 +628,9 @@ message QuoteServerResizeRequest {
   bool prefer_restart = 3;
   // As ResizeServerRequest.own_prefix: buy or give up the own /64; absent keeps it.
   optional bool own_prefix = 4;
+  // As ResizeServerRequest.uplink: the tier after the resize; UNSPECIFIED keeps
+  // the Server's. The price then includes the tier's fee.
+  ServerUplink uplink = 5;
 }
 
 // What a resize would do to a Server.
@@ -678,6 +685,10 @@ message QuoteServerResizeResponse {
   // True when the resize removes the Server's bought /64 without being asked
   // (own_prefix absent and the size below the series' threshold).
   bool own_prefix_removed = 10;
+  // Whether a host with a 10 Gbit link in the Server's series and Location has
+  // room for the size asked on 10 Gbps Shared and the tier is sold, whatever the
+  // request's uplink, so a form can offer the choice.
+  bool uplink_10g_available = 11;
 }
 
 message QuoteServerResizeLimitRequest {
@@ -777,18 +788,6 @@ message ChangeServerSeriesRequest {
 }
 
 message ChangeServerSeriesResponse {
-  Server server = 1;
-}
-
-message ChangeServerUplinkRequest {
-  string server_id = 1;
-  // The target tier. Required (not UNSPECIFIED).
-  ServerUplink uplink = 2;
-  // Required. Makes a retry safe: see ChangeServerUplink.
-  string request_id = 3;
-}
-
-message ChangeServerUplinkResponse {
   Server server = 1;
 }
 
