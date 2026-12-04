@@ -178,6 +178,18 @@ service ServerService {
   // the same request_id with the same fields returns the same answer, with
   // other fields it is ALREADY_EXISTS.
   rpc ChangeServerSeries(ChangeServerSeriesRequest) returns (ChangeServerSeriesResponse);
+  // ChangeServerUplink moves a Server to another uplink tier (Server.uplink).
+  // To 10 Gbps Shared, the Server may need to move within its series and
+  // Location, and then restarts once (a Server that was stopped stays
+  // stopped), keeping its disk, address, firewall, disk backups and billing.
+  // To 1 Gbps Shared, the tier changes at once. The tier's fee is charged for
+  // every hour in which the Server held 10 Gbps Shared at any moment.
+  // FAILED_PRECONDITION when the Server is not RUNNING or STOPPED, is being
+  // moved or resized, or is quarantined; INVALID_ARGUMENT for UNSPECIFIED or a
+  // tier that is not sold; RESOURCE_EXHAUSTED when there is no room on
+  // 10 Gbps Shared. Idempotent on request_id, as ChangeServerSeries; asking for
+  // the Server's own tier returns the Server.
+  rpc ChangeServerUplink(ChangeServerUplinkRequest) returns (ChangeServerUplinkResponse);
 
   // ListSshKeys lists the Organization's saved SSH keys.
   rpc ListSshKeys(ListSshKeysRequest) returns (ListSshKeysResponse);
@@ -205,6 +217,22 @@ service ServerService {
   // pending; FAILED_PRECONDITION when the ports are already open or the Server
   // is FAILED, DELETING or DELETED.
   rpc RequestServerMailPorts(RequestServerMailPortsRequest) returns (RequestServerMailPortsResponse);
+
+  // EnrollServerDiskBackups turns scheduled disk backups on for a Server (they
+  // are optional; a new Server is not enrolled). From the next scheduled slot a
+  // copy is taken each day, and every hour the Server is enrolled is charged
+  // the scheduled disk backup rate, per GiB of its disk. The response carries
+  // the Server with scheduled_disk_backups_enrolled true. Idempotent on an
+  // enrolled Server. FAILED_PRECONDITION while the Server is not RUNNING or
+  // STOPPED, or is quarantined.
+  rpc EnrollServerDiskBackups(EnrollServerDiskBackupsRequest) returns (EnrollServerDiskBackupsResponse);
+  // UnenrollServerDiskBackups turns scheduled disk backups off: no new
+  // scheduled copy is taken and the rate stops from the next hour. Copies
+  // already taken stay restorable until they expire (seven days after they
+  // were taken). The response carries the Server with
+  // scheduled_disk_backups_enrolled false. Idempotent on an unenrolled Server.
+  // FAILED_PRECONDITION while the Server is quarantined or DELETED.
+  rpc UnenrollServerDiskBackups(UnenrollServerDiskBackupsRequest) returns (UnenrollServerDiskBackupsResponse);
 
   // ListServerDiskBackups lists a Server's disk backups: the scheduled ones, the
   // on-demand ones and the "Before restore" copies, told apart by
@@ -359,6 +387,10 @@ message QuoteServerRequest {
   // the price then includes ServerPrice.own_prefix_hourly_price. A size or series
   // that does not offer one answers the problem "own_prefix".
   bool own_prefix = 6;
+  // Quote the Server on this uplink tier (CreateServerRequest.uplink): the
+  // price then includes ServerSizePrice.uplink_hourly_price. UNSPECIFIED is
+  // 1 Gbps Shared. A tier that is not sold answers the problem "uplink".
+  ServerUplink uplink = 7;
 }
 
 message QuoteServerResponse {
@@ -384,6 +416,12 @@ message QuoteServerResponse {
   // (ServerSeriesSizeLimits.own_prefix_min_*), whatever the request's
   // own_prefix, so a form can offer the choice.
   bool own_prefix_eligible = 8;
+  // The uplink tier quoted (never UNSPECIFIED).
+  ServerUplink uplink = 9;
+  // Whether a Server of this size could be created now on the 10 Gbps Shared
+  // uplink in the Location asked for, whatever the request's uplink, so a form
+  // can offer the choice. False when no Location was asked for.
+  bool uplink_10g_available = 10;
 }
 
 message ListOperatingSystemsRequest {}
@@ -488,6 +526,11 @@ message CreateServerRequest {
   // INVALID_ARGUMENT with the problem "own_prefix" otherwise. Part of what an
   // idempotent retry must repeat.
   bool own_prefix = 15;
+  // The uplink tier (Server.uplink). UNSPECIFIED is 1 Gbps Shared.
+  // RESOURCE_EXHAUSTED when the Location has no room for the Server on
+  // 10 Gbps Shared; INVALID_ARGUMENT when the tier is not sold. Part of what an
+  // idempotent retry must repeat.
+  ServerUplink uplink = 16;
 }
 
 message CreateServerResponse {
@@ -737,6 +780,18 @@ message ChangeServerSeriesResponse {
   Server server = 1;
 }
 
+message ChangeServerUplinkRequest {
+  string server_id = 1;
+  // The target tier. Required (not UNSPECIFIED).
+  ServerUplink uplink = 2;
+  // Required. Makes a retry safe: see ChangeServerUplink.
+  string request_id = 3;
+}
+
+message ChangeServerUplinkResponse {
+  Server server = 1;
+}
+
 message ListSshKeysRequest {}
 
 message ListSshKeysResponse {
@@ -793,6 +848,22 @@ message RequestServerMailPortsRequest {
 }
 
 message RequestServerMailPortsResponse {
+  Server server = 1;
+}
+
+message EnrollServerDiskBackupsRequest {
+  string server_id = 1;
+}
+
+message EnrollServerDiskBackupsResponse {
+  Server server = 1;
+}
+
+message UnenrollServerDiskBackupsRequest {
+  string server_id = 1;
+}
+
+message UnenrollServerDiskBackupsResponse {
   Server server = 1;
 }
 

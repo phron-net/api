@@ -298,10 +298,10 @@ message ServerPrice {
   reserved "shared_vcpu", "dedicated_vcpu";
   ServerUnitRate memory_gib = 3;
   ServerUnitRate disk_gib = 4;
-  // Scheduled disk backups: a fourth unit, priced per GiB of the Server's DISK
-  // (not of what the copies hold), with an hourly rate like the other units. It
-  // is part of ServerSizePrice and of every hour's Server Debit, so a Server's
-  // price includes its scheduled disk backups.
+  // Scheduled disk backups: an optional unit, priced per GiB of the Server's
+  // DISK (not of what the copies hold), with an hourly rate like the other
+  // units. Charged only for the hours a Server is enrolled
+  // (Server.scheduled_disk_backups_enrolled); a quote leaves it out.
   ServerUnitRate scheduled_disk_backup_gib = 5;
   // On-demand disk backups and "Before restore" copies: the price of one GiB
   // (2^30 bytes) of their logical size held for a month (an hour is charged
@@ -315,7 +315,8 @@ message ServerPrice {
   // arrears as its own line. Not part of ServerSizePrice.
   string traffic_out_gb_usd = 7;
   // Outbound traffic included per Server per UTC calendar month, in decimal GB
-  // (1000 is 1 TB).
+  // (1000 is 1 TB), on the 1 Gbps Shared uplink. uplink_rates carries the
+  // allowance of each uplink tier.
   int32 traffic_allowance_gb = 8;
   // The vCPU rates of every Server series, in a fixed order, the standard
   // series ("I-SPR") first.
@@ -325,6 +326,32 @@ message ServerPrice {
   // hour the Server holds it, as part of ServerSizePrice.hourly_price. Empty
   // while the price has no rate for it (no own /64 can then be bought).
   string own_prefix_hourly_price = 10;
+  // The price and included outbound traffic of each uplink tier a Server can
+  // hold (Server.uplink). 1 Gbps Shared is always listed; 10 Gbps Shared is
+  // listed while it is sold.
+  repeated ServerUplinkRate uplink_rates = 11;
+}
+
+// The bandwidth of a Server's network connection.
+enum ServerUplink {
+  SERVER_UPLINK_UNSPECIFIED = 0;
+  // 1 Gbps, shared with other Servers. The standard tier, with no fee.
+  SERVER_UPLINK_1_GBPS_SHARED = 1;
+  // 10 Gbps, shared with other Servers. A fee on top of the Server's price.
+  SERVER_UPLINK_10_GBPS_SHARED = 2;
+}
+
+// One uplink tier's hourly fee and the outbound traffic it includes.
+message ServerUplinkRate {
+  ServerUplink uplink = 1;
+  // The hourly fee of the tier, as a decimal string in the price's currency;
+  // "0" for a tier with no fee. Charged for every hour the Server holds the
+  // tier.
+  string hourly_price = 2;
+  // Outbound traffic included per Server per UTC calendar month, in decimal GB
+  // (1000 is 1 TB, 4000 is 4 TB). Above it the Server pays
+  // ServerPrice.traffic_out_gb_usd.
+  int32 traffic_allowance_gb = 3;
 }
 
 // The vCPU rates of one Server series.
@@ -425,8 +452,8 @@ message ServerSeriesSizeLimits {
 message ServerSizePrice {
   string hourly_price = 1;
   // The scheduled disk backups' part of hourly_price (the Server's disk GiB times
-  // that unit's rate). The rest is compute, memory and disk. It is 0 under a
-  // Server Price that does not charge them.
+  // that unit's rate). The rest is compute, memory and disk. It is 0 for a
+  // Server that is not enrolled in scheduled disk backups and in a quote.
   string scheduled_disk_backup_hourly_price = 3;
   reserved 2, 4;  // monthly_cap_usd and backup_monthly_cap_usd: removed (hourly billing only)
   // The ISO 4217 code both amounts are in: the currency of the Wallet that
@@ -436,11 +463,15 @@ message ServerSizePrice {
   // The own IPv6 /64's part of hourly_price (ServerPrice.own_prefix_hourly_price),
   // "0" for a Server or a quote without one.
   string own_prefix_hourly_price = 6;
+  // The uplink tier's part of hourly_price (ServerUplinkRate.hourly_price of
+  // the Server's or the quote's uplink), "0" on the 1 Gbps Shared uplink.
+  string uplink_hourly_price = 7;
 }
 
 // Why a size is refused. field is one of "tier", "vcpus", "memory_gib",
 // "disk_gib", "own_prefix" (an own /64 asked for a size or series that does
-// not offer one); reason is a sentence for the customer.
+// not offer one), "uplink" (an uplink tier that is not sold); reason is a
+// sentence for the customer.
 message ServerSizeProblem {
   string field = 1;
   string reason = 2;
@@ -639,6 +670,19 @@ message Server {
   // "after the end of <day> (UTC)", never as the instant. Absent until that
   // notice has gone out and after credit returns.
   optional google.protobuf.Timestamp balance_delete_after = 33;
+  // True while the Server is enrolled in scheduled disk backups. A new Server
+  // is not enrolled (EnrollServerDiskBackups turns them on). Enrolled: a
+  // scheduled disk backup is taken each day and the hours are charged the
+  // scheduled_disk_backup_gib rate (price.hourly_price includes it). Not
+  // enrolled: no new scheduled disk backups and no charge; copies already
+  // taken stay listed and restorable until they expire.
+  bool scheduled_disk_backups_enrolled = 34;
+  // The Server's uplink tier: 1 Gbps Shared, the standard one, or 10 Gbps
+  // Shared, charged ServerUplinkRate.hourly_price for every hour it is held
+  // (price.hourly_price includes it). The tier sets the outbound traffic
+  // included each UTC month (ServerUplinkRate.traffic_allowance_gb). Never
+  // UNSPECIFIED.
+  ServerUplink uplink = 35;
 }
 
 // A Server series: a group of the platform's hosts with the same processor
