@@ -24,32 +24,42 @@ service StorageService {
   // before a Tenant exists (state NOT_CREATED).
   rpc GetStorageOverview(GetStorageOverviewRequest) returns (GetStorageOverviewResponse);
 
+  // GetStorageUsageSeries returns the Organization's Object Storage usage of one
+  // UTC month, day by day: the average stored bytes and the bytes sent out,
+  // split into data sent to the internet (billed) and data sent to Phron Servers
+  // (not charged). It covers all of the Organization's storage (every
+  // Workspace, Location, Cell and dedicated storage) and needs no storage to exist
+  // now: a month the Organization held nothing in answers zeros, and a past
+  // month is answerable for as long as billing holds its quantities. The
+  // figures are read from the billing record, so a part that could not be read
+  // sets `unavailable` and no zeros stand in its place. INVALID_ARGUMENT for a
+  // malformed month or one after the current month.
+  rpc GetStorageUsageSeries(GetStorageUsageSeriesRequest) returns (GetStorageUsageSeriesResponse);
+
   // GetStorageAvailability tells what the platform can create in a Location
   // now, so clients ask the platform and never assume a fixed ceiling.
   // Safe to call before any storage exists.
   rpc GetStorageAvailability(GetStorageAvailabilityRequest) returns (GetStorageAvailabilityResponse);
 
   // QuoteDedicatedHive answers, before the customer confirms, what dedicated
-  // storage (storage of the Organization's own, shared with no other
-  // Organization) in a Location costs and includes, in the currency of the
-  // Wallet that pays for the Workspace; whether it can be created there now;
-  // and how many of the Organization's allowed dedicated storages are in use.
-  // Safe to call before any storage exists. INVALID_ARGUMENT for an id that is
-  // not a Location.
+  // storage (the Organization's own, shared with no other Organization) in a
+  // Location costs and includes, in the currency of the Wallet that pays for
+  // the Workspace; whether it can be created there now; and how many of the
+  // Organization's allowed dedicated storages are in use. Safe to call before
+  // any storage exists. INVALID_ARGUMENT for an id that is not a Location.
   rpc QuoteDedicatedHive(QuoteDedicatedHiveRequest) returns (QuoteDedicatedHiveResponse);
   // CreateDedicatedHive creates dedicated storage in a Workspace and returns at
   // once: it is built in the background and its state moves from PROVISIONING
-  // to ACTIVE (or FAILED). A Workspace may hold several, up to the
-  // Organization's limit (RESOURCE_EXHAUSTED once every allowed dedicated
-  // storage exists; the default limit is 5). FAILED_PRECONDITION when the
-  // Workspace's Spend state does not allow new spending, when the Location has
-  // no room or is not offered (the reason says which), and when
-  // accepted_monthly_fee or accepted_currency differs from what
-  // QuoteDedicatedHive answers now (the price changed: quote again).
-  // ALREADY_EXISTS for a name a live dedicated storage of the Workspace
-  // already has, or for a request_id sent before with other fields. The fee is
-  // billed by the hour from the first whole hour the storage is ACTIVE, until
-  // the hour it is deleted.
+  // to ACTIVE (or FAILED). A Workspace may hold several dedicated storages
+  // besides its shared storage, up to the Organization's limit (RESOURCE_EXHAUSTED
+  // once every allowed dedicated storage exists). FAILED_PRECONDITION when the
+  // Workspace's Spend state does not allow new spending, when the Location has no
+  // room or is not offered (the reason says which, in words for the customer), and
+  // when accepted_monthly_fee or accepted_currency differs from what
+  // QuoteDedicatedHive answers now (the price changed: quote again). ALREADY_EXISTS
+  // for a name a live dedicated storage of the Workspace already has, or for a
+  // request_id sent before with other fields. The fee is billed by the hour from
+  // the first whole hour the storage is ACTIVE, until the hour it is deleted.
   rpc CreateDedicatedHive(CreateDedicatedHiveRequest) returns (CreateDedicatedHiveResponse);
   // ListDedicatedHives lists the Workspace's dedicated storages that are not
   // deleted, oldest first, with the Organization's limit.
@@ -59,19 +69,19 @@ service StorageService {
   // The Tenant is the source of truth for buckets, so buckets made with an S3
   // tool appear here too. Empty before a Tenant exists.
   rpc ListStorageBuckets(ListStorageBucketsRequest) returns (ListStorageBucketsResponse);
-  // CreateStorageBucket creates a bucket. When the Organization has no Tenant
-  // yet this creates it too, in the Location the request names (see
-  // CreateStorageBucketRequest.location), which needs a positive balance
-  // (FAILED_PRECONDITION otherwise). Idempotent for the Tenant, and for a
-  // bucket the caller already has under that name. While the Tenant is
-  // provisioning the response carries no bucket, only the state and progress;
-  // the bucket is created as soon as the Tenant is ready. With object_lock the
-  // bucket is made lock-enabled by Phron (keys cannot make one); that needs a
-  // ready Tenant (FAILED_PRECONDITION while it is being prepared) and cannot
-  // be added to a bucket that exists without it (FAILED_PRECONDITION).
-  // With dedicated_hive_id the bucket is made in that dedicated storage, which
-  // is never created here (CreateDedicatedHive); one that is still being
-  // prepared answers FAILED_PRECONDITION.
+  // CreateStorageBucket creates a bucket in the storage the request names: a
+  // dedicated storage (dedicated_hive_id), or the Workspace's shared storage in a
+  // Location. When the Workspace has no shared storage in that Location yet, this
+  // creates it too, which needs a Spend state that allows new spending
+  // (FAILED_PRECONDITION otherwise). Idempotent for a bucket the caller already
+  // has under that name. While the storage is being prepared the response carries
+  // no bucket, only the state and progress; the bucket is created as soon as the
+  // storage is ready. With object_lock the bucket is made lock-enabled by Phron
+  // (keys cannot make one); that needs ready storage (FAILED_PRECONDITION while it
+  // is being prepared) and cannot be added to a bucket that exists without it
+  // (FAILED_PRECONDITION). With dedicated_hive_id the bucket is made in that
+  // dedicated storage, which is never created here (CreateDedicatedHive); one that
+  // is still being prepared answers FAILED_PRECONDITION.
   rpc CreateStorageBucket(CreateStorageBucketRequest) returns (CreateStorageBucketResponse);
   // DeleteStorageBucket deletes an EMPTY bucket (FAILED_PRECONDITION
   // otherwise), as S3 does. FAILED_PRECONDITION too while Phron has content in
@@ -112,8 +122,8 @@ service StorageService {
 
   // SetStorageBucketLimit sets a bucket's optional size limit, a spend guard,
   // on an existing bucket (NOT_FOUND otherwise). Takes effect without a
-  // restart, but not at once on every server: the response carries a
-  // limit_state that tells how far it has got.
+  // restart, but not at once everywhere: the response carries a limit_state that
+  // tells how far it has got.
   rpc SetStorageBucketLimit(SetStorageBucketLimitRequest) returns (SetStorageBucketLimitResponse);
   // ClearStorageBucketLimit removes a bucket's limit. Idempotent.
   rpc ClearStorageBucketLimit(ClearStorageBucketLimitRequest) returns (ClearStorageBucketLimitResponse);
@@ -124,6 +134,54 @@ service StorageService {
   // the end of the hour the deletion started in. FAILED_PRECONDITION while
   // Phron has any content of that storage taken down.
   rpc DeleteStorage(DeleteStorageRequest) returns (DeleteStorageResponse);
+}
+
+message GetStorageUsageSeriesRequest {
+  // "YYYY-MM" (UTC); empty means the current UTC month.
+  string month = 1;
+}
+
+// One UTC day of Object Storage usage.
+message StorageUsageDay {
+  // "YYYY-MM-DD" (UTC).
+  string date = 1;
+  // The bytes stored on average over the day: the day's stored byte-minutes
+  // (each minute counts the bytes held in it) divided by the minutes of the
+  // day. For today it is divided by the minutes elapsed so far, so it is the
+  // average of the day until now. A day on which storage existed for only part
+  // of it still averages over the whole day (or the elapsed part, for today).
+  // Decimal bytes (1 GB = 10^9 bytes).
+  int64 average_stored_bytes = 2;
+  // Bytes sent to the internet on this day, as billing counts them (raw, before
+  // the free first TB of the month).
+  int64 egress_internet_bytes = 3;
+  // Bytes sent to Phron Servers on this day; not charged.
+  int64 egress_phron_bytes = 4;
+}
+
+message GetStorageUsageSeriesResponse {
+  // The month answered, "YYYY-MM": the request's, or the current UTC month when
+  // the request left it empty.
+  string month = 1;
+  // Each day in order: the whole month for a past month, the 1st through today
+  // (UTC) for the current one. Empty when `unavailable` is true.
+  repeated StorageUsageDay days = 2;
+  // The month's average stored bytes: all its stored byte-minutes divided by the
+  // minutes of the month (of the part elapsed, for the current month).
+  int64 average_stored_bytes = 3;
+  // The month's bytes sent to the internet and to Phron Servers: the sums of the
+  // days.
+  int64 egress_internet_bytes = 4;
+  int64 egress_phron_bytes = 5;
+  // True when any part of the answer could not be read or is incomplete. The
+  // days and totals are then empty or zero only because nothing is shown: never
+  // show them, and never read a missing day as zero.
+  bool unavailable = 6;
+  // "YYYY-MM" of the first month the Organization had storage, the month
+  // picker's lower bound; empty when it has never had any.
+  string earliest_month = 7;
+  // "YYYY-MM" of the current UTC month, the month picker's upper bound.
+  string current_month = 8;
 }
 
 message GetStorageOverviewRequest {
@@ -159,12 +217,13 @@ message StorageUsage {
   int64 object_count = 2;
   int32 bucket_count = 3;
   int32 key_count = 4;
-  // Bytes sent to the internet this month, as billing counts them: raw bytes,
-  // before the month's free first tier (StoragePricing.egress_internet_free_gb)
-  // is applied. Until the split between the internet and Phron Servers ships,
-  // it counts both. Not to be shown when egress_unavailable is true.
+  // Bytes the Organization's storage (in every Location) sent to the internet
+  // this month, as billing counts them: raw bytes, before the month's free first
+  // tier (StoragePricing.egress_internet_free_gb) is applied. Data sent to a
+  // Phron Server is not in it (see egress_phron_bytes_this_month). Not to be
+  // shown when egress_unavailable is true.
   int64 egress_bytes_this_month = 5;
-  // Storage charges so far this calendar month.
+  // What storage cost so far this calendar month, before promotional credit.
   string month_to_date_cost_usd = 6;
   reserved 7;
   reserved "minimum_charge_applies";
@@ -172,12 +231,12 @@ message StorageUsage {
   // older sample is flagged with usage_is_stale.
   optional google.protobuf.Timestamp sampled_at = 8;
   bool usage_is_stale = 9;
-  // The ISO 4217 code `month_to_date_cost_usd` is in: the billing currency of the account that pays, not always USD (the field keeps its wire name).
-  // Empty while no account pays for the Organization.
+  // The ISO 4217 code `month_to_date_cost_usd` is in: the billing currency of the
+  // account that pays, not always USD (the field keeps its wire name). Empty
+  // while no account pays for the Organization.
   string currency = 10;
-  // Bytes sent to Phron Servers this month; not charged. 0 until the split
-  // between the internet and Phron Servers ships. Not to be shown when
-  // egress_unavailable is true.
+  // Bytes the Organization's storage sent to Phron Servers this month; not
+  // charged. Not to be shown when egress_unavailable is true.
   int64 egress_phron_bytes_this_month = 11;
   // True when this month's egress could not be read from billing: the two
   // egress figures are then absent or a lower bound and are not to be shown
@@ -268,8 +327,9 @@ message GetStorageOverviewResponse {
   // (state, endpoint_url, region, usage, delinquency, location, provisioning,
   // bucket_name_prefix) are left empty and this list carries both.
   repeated StorageCellSummary cells = 14;
-  // The Spend state of the Workspace the overview is about, from the read the create gates use. A page offers "create a bucket" on this,
-  // never on the account balance (a display figure without promotional credit). Set on every answer.
+  // The Spend state of the Workspace the overview is about. A page offers
+  // "create a bucket" on this, never on the account balance (a display figure
+  // without promotional credit). Set on every answer.
   WorkspaceSpendState spend_state = 15;
   // The dedicated storage the overview describes, when the request named one;
   // the fields above that belong to one storage (state, endpoint_url, region,
@@ -295,8 +355,9 @@ message StorageCellSummary {
   StorageUsage usage = 8;
   optional StorageDelinquency delinquency = 9;
   google.protobuf.Timestamp created_at = 10;
-  // Set when the platform found the storage behind the Cell gone and rebuilt it empty: what the Cell held
-  // before this moment is lost, and what is stored after it is not. Absent for a Cell that lost nothing.
+  // Set when the platform found the storage behind the Cell gone and rebuilt it
+  // empty: what the Cell held before this moment is lost, and what is stored
+  // after it is not. Absent for a Cell that lost nothing.
   optional google.protobuf.Timestamp data_lost_at = 11;
 }
 
@@ -330,9 +391,9 @@ message GetStorageAvailabilityResponse {
   // free space of the open shared storage for SHARED, the room for new dedicated
   // storage for DEDICATED. Absent when not known.
   optional int64 max_bytes = 5;
-  // True when the Workspace already has a Cell in that Location (only one
-  // Cell per Location is allowed), so SHARED is not offered
-  // again there.
+  // True when the Workspace already has shared storage in that Location (only
+  // one Cell per Location and bandwidth tier is allowed), so SHARED is not
+  // offered again there.
   bool already_exists = 6;
 }
 
@@ -516,9 +577,9 @@ message CreateStorageKeyRequest {
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
   string location = 6;
-  // Who owns the key. Required (INVALID_ARGUMENT when unspecified). A program
-  // calling this API with an API client can create Workspace Keys only
-  // (FAILED_PRECONDITION otherwise).
+  // Who owns the key. Required (INVALID_ARGUMENT when unspecified). A Personal
+  // Key is owned by the caller. A program calling this API with an API client
+  // can create Workspace Keys only (FAILED_PRECONDITION otherwise).
   StorageKeyOwnerKind owner_kind = 7;
   // Restrict the key to these folders instead of whole buckets. Not together
   // with bucket_names, and not with the full preset (INVALID_ARGUMENT). At most
@@ -701,8 +762,8 @@ message DeleteStorageResponse {
   StorageTenantState state = 1;
 }
 
-// Dedicated storage as the customer sees it: storage of the Organization's own,
-// in one Location, shared with no other Organization, with its own endpoint and
+// Dedicated storage as the customer sees it: the Organization's own storage in
+// one Location, shared with no other Organization, with its own endpoint and
 // bucket namespace.
 message DedicatedHive {
   string id = 1;
@@ -727,10 +788,9 @@ message DedicatedHive {
 }
 
 message QuoteDedicatedHiveRequest {
-  // The Workspace (Workspace.id) the dedicated storage would belong to: the
-  // price is in the currency of the Wallet that pays for it. Empty means the
-  // Organization's default Workspace; another Organization's answers
-  // NOT_FOUND.
+  // The Workspace (Workspace.id) the dedicated storage would belong to: the price
+  // is in the currency of the Wallet that pays for it. Empty means the
+  // Organization's default Workspace; another Organization's answers NOT_FOUND.
   string workspace_id = 1;
   // The Location (Location.id) asked about. Empty: the price and the limit are
   // answered and available is false, asking for a Location.
@@ -779,8 +839,8 @@ message CreateDedicatedHiveRequest {
   // `-`, `_` and `.` (INVALID_ARGUMENT otherwise).
   string name = 3;
   // A UUID the caller makes up for this attempt and sends again unchanged on a
-  // retry, so a retry cannot create a second dedicated storage. Required.
-  // Scoped to the Organization.
+  // retry, so a retry cannot create a second dedicated storage. Required. Scoped
+  // to the Organization.
   string request_id = 4;
   // The monthly_fee and currency of the QuoteDedicatedHive answer the
   // customer confirmed; FAILED_PRECONDITION when the Price in force now
@@ -801,8 +861,8 @@ message ListDedicatedHivesRequest {
 
 message ListDedicatedHivesResponse {
   repeated DedicatedHive hives = 1;
-  // The Organization's limit of dedicated storages that are not deleted, and
-  // how many it has, in every Workspace (QuoteDedicatedHiveResponse.limit).
+  // The Organization's limit of dedicated storages that are not deleted, and how
+  // many it has, in every Workspace (QuoteDedicatedHiveResponse.limit).
   int32 limit = 2;
   int32 in_use = 3;
 }

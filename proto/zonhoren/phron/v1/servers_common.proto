@@ -18,7 +18,8 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // The messages carry no secret. An SSH key is public by nature; the Server's
 // own login is the customer's private key, which the platform never sees.
 
-// Where a Server is in its life.
+// Where a Server is in its life. This is the whole set of states, and the hosts
+// behind them are never visible.
 //
 // A Server's state is its LIFECYCLE and its POWER together. Quarantine (see
 // Server.quarantined) is deliberately not a state: it can hold at any time
@@ -327,12 +328,14 @@ message ServerPrice {
   // while the price has no rate for it (no own /64 can then be bought).
   string own_prefix_hourly_price = 10;
   // The price and included outbound traffic of each uplink tier a Server can
-  // hold (Server.uplink). 1 Gbps Shared is always listed; 10 Gbps Shared is
+  // hold (Server.uplink). A Server holds one tier, and its included traffic is
+  // that tier's allowance. 1 Gbps Shared is always listed; 10 Gbps Shared is
   // listed while it is sold.
   repeated ServerUplinkRate uplink_rates = 11;
 }
 
-// The bandwidth of a Server's network connection.
+// The bandwidth of a Server's network connection. The tier is chosen with the
+// Server.
 enum ServerUplink {
   SERVER_UPLINK_UNSPECIFIED = 0;
   // 1 Gbps, shared with other Servers. The standard tier, with no fee.
@@ -383,8 +386,8 @@ message ServerSizeRules {
   // own_prefix_min_dedicated_vcpus), no longer one pair for every series.
   reserved 11, 12;
   reserved "own_prefix_min_shared_vcpus", "own_prefix_min_dedicated_vcpus";
-  // Reserved for platform use; clients can ignore it. A decimal string.
-  string shared_vcpus_per_thread = 13;
+  reserved 13, 15, 16;
+  reserved "shared_vcpus_per_thread", "host_memory_reserve_base_mib", "host_memory_reserve_mib_per_gib";
   // The upper limits of each Server series, one entry per series that has a
   // limit of its own. The maximums above apply to a series with no entry, and
   // to a field an entry leaves out. The minimums are the same in every series.
@@ -394,14 +397,16 @@ message ServerSizeRules {
   repeated ServerSeriesSizeLimits series_limits = 14;
   // The memory options of each Server series and every size each one sells: a
   // Server's memory is always the figure of one option of its series for its
-  // tier and vCPUs, never a free choice. A series can have several options
-  // (for example more or less memory per vCPU); two options may give the same
-  // figure for a size.
+  // tier and vCPUs, never a free choice. A series can have several options (for
+  // example more or less memory per vCPU); two options may give the same figure
+  // for a size. A series with no option sells no size.
   repeated ServerHostShape host_shapes = 17;
 }
 
 // One memory option of a Server series and the sizes it sells.
 message ServerHostShape {
+  reserved 1, 3, 4, 5;
+  reserved "name", "host_memory_gib", "memory_mib_per_thread", "disk_gib_per_thread";
   // The series code (ServerSeries.code), e.g. "I-SPR".
   string series_code = 2;
   // Every size of the option: Shared sizes first, then Dedicated, each by
@@ -429,8 +434,7 @@ message ServerShapeSize {
 message ServerSeriesSizeLimits {
   // The series code (ServerSeries.code), e.g. "I-SPR".
   string series_code = 1;
-  // Each limit is absent when the series has none of its own: the maximum of
-  // ServerSizeRules applies.
+  // Each limit is absent when the series has none of its own: the maximum of ServerSizeRules applies.
   optional int32 max_shared_vcpus = 2;
   optional int32 max_dedicated_vcpus = 3;
   // Memory and disk follow the series' memory options
@@ -463,8 +467,8 @@ message ServerSizePrice {
   // The own IPv6 /64's part of hourly_price (ServerPrice.own_prefix_hourly_price),
   // "0" for a Server or a quote without one.
   string own_prefix_hourly_price = 6;
-  // The uplink tier's part of hourly_price (ServerUplinkRate.hourly_price of
-  // the Server's or the quote's uplink), "0" on the 1 Gbps Shared uplink.
+  // The uplink tier's part of hourly_price (ServerUplinkRate.hourly_price of the
+  // Server's or the quote's uplink), "0" on the 1 Gbps Shared uplink.
   string uplink_hourly_price = 7;
 }
 
@@ -636,25 +640,21 @@ message Server {
   // True when the Server's disk is no longer there and the platform marked the
   // Server lost: it has no power and cannot be started, charging stopped at
   // lost_at (nothing earned before it is changed), and the customer can delete
-  // it or start a new Server from a disk backup. state stays RUNNING or STOPPED.
+  // it; its disk backups stay, and a new Server can be created from one once it
+  // is deleted. It cannot be restored in place. state stays RUNNING or STOPPED.
   bool lost = 25;
   // When the platform found the disk gone. Set exactly when lost is true.
   optional google.protobuf.Timestamp lost_at = 26;
-  // The Private Networks the Server is attached to, with its address on each.
-  // Empty for a Server on none.
-  // The zero-balance lifecycle (while the Workspace's balance is not ok; a
-  // Workspace whose account is closed starts no clock). When the clock started:
-  // the day-0 notice. Absent while the balance is ok.
+  // The zero-balance lifecycle (while the Workspace's balance is not ok; a Workspace whose account is closed
+  // starts no clock). When the clock started: the day-0 notice. Absent while the balance is ok.
   optional google.protobuf.Timestamp balance_zero_since = 27;
-  // When a running Server will be stopped for the balance (seven days after
-  // balance_zero_since). Absent once the Server is stopped or while no clock
-  // runs. Dates come from the server, never recomputed.
+  // When a running Server will be stopped for the balance (seven days after balance_zero_since). Absent
+  // once the Server is stopped or while no clock runs. Dates come from the server, never recomputed.
   optional google.protobuf.Timestamp balance_stop_at = 28;
   reserved 29;
   reserved "balance_review_at";
-  // True while the platform stopped this Server for the balance: its disk and
-  // address are kept, it is still billed, and it starts again by itself within
-  // minutes of credit being restored.
+  // True while the platform stopped this Server for the balance: its disk and address are kept, it is still
+  // billed, and it starts again by itself within minutes of credit being restored.
   bool stopped_for_balance = 30;
   // The Server series the Server runs in ("I-SPR"): the customer's name for
   // the processor above. Resizes stay inside it; ChangeServerSeries moves the
@@ -663,12 +663,10 @@ message Server {
   // The Private Networks the Server is attached to, with its address on each.
   // Empty for a Server on none.
   repeated ServerPrivateNetwork private_networks = 32;
-  // The day the deletion notice names: 00:00 UTC of the last day before the
-  // platform deletes this stopped Server (with its disks and disk backups, releasing
-  // its addresses), which it does after that day ends, if the balance is still
-  // used up (at least 7 full days after the notice was mailed). Show it as
-  // "after the end of <day> (UTC)", never as the instant. Absent until that
-  // notice has gone out and after credit returns.
+  // The day the deletion notice names: 00:00 UTC of the last day before the platform deletes this stopped Server (with its
+  // disks and disk backups, releasing its addresses), which it does after that day ends, if the balance is still used up (at least
+  // 7 full days after the notice was mailed). Show it as "after the end of <day> (UTC)", never as the instant. Absent until
+  // that notice has gone out and after credit returns.
   optional google.protobuf.Timestamp balance_delete_after = 33;
   // True while the Server is enrolled in scheduled disk backups. A new Server
   // is not enrolled (EnrollServerDiskBackups turns them on). Enrolled: a
@@ -691,8 +689,9 @@ message Server {
 }
 
 // A Server series: a group of the platform's hosts with the same processor
-// generation. A series has a short code and a processor name; the code is
-// stable and is what the calls here take.
+// generation, so a Server can move between them while it runs. A series has a
+// short code and a processor name; the code is stable and is what the calls
+// here take.
 message ServerSeries {
   // The code ("I-SPR", "I-RPL", "A-RPH").
   string code = 1;
@@ -702,7 +701,8 @@ message ServerSeries {
   // that offers Shared only.
   bool allows_dedicated = 3;
   // True for a series with a small pool of machines: it may have no room when
-  // you create, resize or change series.
+  // you create, resize or change series. Clients should warn the customer
+  // before they choose such a series.
   bool limited_availability = 4;
 }
 

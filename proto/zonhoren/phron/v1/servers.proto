@@ -17,8 +17,8 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // Every call acts on the caller's own Organization (resolved from the verified
 // sign-in, never from a request field). A Server, SSH key or disk backup of
 // another Organization is NOT_FOUND, never PERMISSION_DENIED, so ids cannot be
-// probed. Customers reach their Server over the network on its own addresses, never
-// through this service.
+// probed. Customers reach their Server over the network on its own addresses,
+// never through this service.
 //
 // A Server has no IPv4 address: it is reachable over IPv6 only.
 //
@@ -35,8 +35,8 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 //
 // A quarantined Server (Server.quarantined) is read-only to its customer:
 // every call here that would change it (the power actions, delete, the
-// firewall, disk backups, disk restore, the mail-port request) is FAILED_PRECONDITION
-// until Phron releases it. Reading it is not affected.
+// firewall, disk backups, disk restore, the mail-port request) is
+// FAILED_PRECONDITION until Phron releases it. Reading it is not affected.
 //
 // Money is a decimal string in USD; memory and disk are in GiB.
 service ServerService {
@@ -54,20 +54,19 @@ service ServerService {
   rpc ListOperatingSystems(ListOperatingSystemsRequest) returns (ListOperatingSystemsResponse);
   // ListServerLocations lists every Location a Server can live in, each with
   // whether new Servers can be created there now. A Location is offered while
-  // it has capacity that takes new Servers, read live; one that is
-  // not says why in available/unavailable_reason.
+  // it has capacity that takes new Servers, read live; one that is not says
+  // why in available/unavailable_reason.
   rpc ListServerLocations(ListServerLocationsRequest) returns (ListServerLocationsResponse);
 
   // CreateServer creates a Server and starts its build. Billing starts when it
   // is accepted. FAILED_PRECONDITION when the balance is not positive or the
   // Organization has not passed its identity check (a pass never runs out);
-  // RESOURCE_EXHAUSTED when
-  // the platform has no room for another Server of that size in the chosen
-  // Location (the message says so and nothing is charged); INVALID_ARGUMENT
-  // for a Location that is unknown or not offered now; NOT_FOUND for an
-  // unknown or no longer offered Operating System or SSH key. There is no limit on the
-  // number of Servers an Organization may have beyond its balance and the
-  // platform's capacity.
+  // RESOURCE_EXHAUSTED when the platform has no room for another Server of that
+  // size in the chosen Location (the message says so and nothing is charged);
+  // INVALID_ARGUMENT for a Location that is unknown or not offered now;
+  // NOT_FOUND for an unknown or no longer offered Operating System or SSH key.
+  // There is no limit on the number of Servers an Organization may have beyond
+  // its balance and the platform's capacity.
   //
   // Idempotent on request_id: repeating a call with the same request_id and
   // the same fields returns the same Server and creates no second one. The
@@ -116,10 +115,10 @@ service ServerService {
   //   either way it keeps its address;
   // - more disk only: grown in place with no restart;
   // - another uplink tier (`uplink`; the size may stay as it is): to 10 Gbps
-  //   Shared it moves while it runs to a host with a 10 Gbit link in its series
-  //   and Location, or stays where it is when its host has one; to 1 Gbps Shared
-  //   it stays where it is. The tier's fee is charged for every hour in which
-  //   the Server held 10 Gbps Shared at any moment;
+  //   Shared it moves while it runs to a host with a 10 Gbit link in its
+  //   series and Location, or stays where it is when its host has one; to
+  //   1 Gbps Shared it stays where it is. The tier's fee is charged for every
+  //   hour in which the Server held 10 Gbps Shared at any moment;
   // - an own /64 bought, given up (own_prefix), or removed because the new
   //   size is below the series' threshold: it restarts with its new address,
   //   on its own host when that holds the size.
@@ -137,10 +136,11 @@ service ServerService {
   // the room was taken in the meantime. These refusals are answers (available
   // false with a reason or the problems), not errors: no room for the size (with
   // the series that could take it), a size that breaks the size rules, and a
-  // change ResizeServer rejects (another tier, a smaller disk, another kind of
-  // IPv6 address). FAILED_PRECONDITION for a Server that is not RUNNING or
-  // STOPPED, as ResizeServer; UNAVAILABLE when the answer cannot be determined
-  // right now (retry later). NOT_FOUND for a Server of another Organization.
+  // change ResizeServer rejects (another tier, a smaller disk, or an own /64
+  // the size may not buy). FAILED_PRECONDITION for a Server that is not RUNNING
+  // or STOPPED, as ResizeServer; UNAVAILABLE when the answer cannot be
+  // determined right now (retry later). NOT_FOUND for a Server of another
+  // Organization.
   rpc QuoteServerResize(QuoteServerResizeRequest) returns (QuoteServerResizeResponse);
   // QuoteServerResizeLimit takes two of vCPUs, memory and disk and answers the
   // smallest and the largest value of the third that ResizeServer would accept
@@ -214,17 +214,18 @@ service ServerService {
   // EnrollServerDiskBackups turns scheduled disk backups on for a Server (they
   // are optional; a new Server is not enrolled). From the next scheduled slot a
   // copy is taken each day, and every hour the Server is enrolled is charged
-  // the scheduled disk backup rate, per GiB of its disk. The response carries
-  // the Server with scheduled_disk_backups_enrolled true. Idempotent on an
-  // enrolled Server. FAILED_PRECONDITION while the Server is not RUNNING or
-  // STOPPED, or is quarantined.
+  // the scheduled disk backup rate, per GiB of its disk (Server.price). The
+  // response carries the Server with scheduled_disk_backups_enrolled true.
+  // Idempotent on an enrolled Server. FAILED_PRECONDITION while the Server is
+  // not RUNNING or STOPPED, or is quarantined.
   rpc EnrollServerDiskBackups(EnrollServerDiskBackupsRequest) returns (EnrollServerDiskBackupsResponse);
   // UnenrollServerDiskBackups turns scheduled disk backups off: no new
-  // scheduled copy is taken and the rate stops from the next hour. Copies
-  // already taken stay restorable until they expire (seven days after they
-  // were taken). The response carries the Server with
-  // scheduled_disk_backups_enrolled false. Idempotent on an unenrolled Server.
-  // FAILED_PRECONDITION while the Server is quarantined or DELETED.
+  // scheduled copy is taken and the scheduled disk backup rate stops from the
+  // next hour. Copies already taken stay restorable until they expire (seven
+  // days after they were taken); this call does not delete them. The response
+  // carries the Server with scheduled_disk_backups_enrolled false. Idempotent on
+  // an unenrolled Server. FAILED_PRECONDITION while the Server is quarantined or
+  // DELETED.
   rpc UnenrollServerDiskBackups(UnenrollServerDiskBackupsRequest) returns (UnenrollServerDiskBackupsResponse);
 
   // ListServerDiskBackups lists a Server's disk backups: the scheduled ones, the
@@ -388,6 +389,10 @@ message QuoteServerRequest {
 
 message QuoteServerResponse {
   // Absent when problems is not empty, or when no Server Price is in effect.
+  // A quote is for a Server that is not enrolled in scheduled disk backups
+  // (they are optional): its hourly_price excludes them and
+  // scheduled_disk_backup_hourly_price is "0". The rate is
+  // ServerPrice.scheduled_disk_backup_gib.
   optional ServerSizePrice price = 1;
   repeated ServerSizeProblem problems = 2;
   // Whether the quoted Server would own its /64 (see Server.own_prefix): the
@@ -524,9 +529,9 @@ message CreateServerRequest {
   // ServerUplinkRate.hourly_price each hour. When no such host in the Location
   // has room the Server is created on 1 Gbps Shared and charged nothing for the
   // tier: setting the link up usually takes 1-2 business days, and the customer
-  // then changes the tier with ResizeServer.
-  // INVALID_ARGUMENT with the problem "uplink" when the price book does not
-  // sell it. Part of what an idempotent retry must repeat.
+  // then changes the tier with ResizeServer. INVALID_ARGUMENT with the problem
+  // "uplink" when the price book does not sell it. Part of what an idempotent
+  // retry must repeat.
   ServerUplink uplink = 16;
 }
 
@@ -630,8 +635,8 @@ message QuoteServerResizeRequest {
   bool prefer_restart = 3;
   // As ResizeServerRequest.own_prefix: buy or give up the own /64; absent keeps it.
   optional bool own_prefix = 4;
-  // As ResizeServerRequest.uplink: the tier after the resize; UNSPECIFIED keeps
-  // the Server's. The price then includes the tier's fee.
+  // As ResizeServerRequest.uplink: the tier after the resize; UNSPECIFIED
+  // keeps the Server's. The price then includes the tier's fee.
   ServerUplink uplink = 5;
 }
 
@@ -728,7 +733,8 @@ message QuoteServerResizeLimitResponse {
   ServerResizeOutcome outcome = 5;
   // Whether the guest would restart at `largest`.
   bool restarts = 6;
-  // When not fits: why, in a sentence you can show to a user.
+  // When not fits: why, in a sentence you can show to a user that never
+  // names a host.
   string unavailable_reason = 7;
   // When not fits because the two values asked for break a size rule whatever
   // the third is: the problems, as QuoteServerResizeResponse.problems.
@@ -928,10 +934,10 @@ message CreateCustomOperatingSystemRequest {
     string custom_operating_system_id = 7;
   }
   // The Location to store it in. Empty means the source's Location (a disk
-  // backup's Server's, a Custom Operating System's own). An object in a bucket needs
-  // one (the bucket's Location is not used: the disk is copied inside the platform).
-  // A disk backup cannot be saved to another Location (INVALID_ARGUMENT): copy
-  // the Custom Operating System instead.
+  // backup's Server's, a Custom Operating System's own). An object in a bucket
+  // needs one (the bucket's Location is not used: the disk is copied inside the
+  // platform). A disk backup cannot be saved to another Location
+  // (INVALID_ARGUMENT): copy the Custom Operating System instead.
   string location = 8;
   // The system runs cloud-init (see CustomOperatingSystem.cloud_init).
   bool cloud_init = 9;
