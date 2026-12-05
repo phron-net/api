@@ -51,6 +51,9 @@ const (
 	// StorageServiceListDedicatedHivesProcedure is the fully-qualified name of the StorageService's
 	// ListDedicatedHives RPC.
 	StorageServiceListDedicatedHivesProcedure = "/zonhoren.phron.v1.StorageService/ListDedicatedHives"
+	// StorageServiceBuyDedicatedHiveBlocksProcedure is the fully-qualified name of the StorageService's
+	// BuyDedicatedHiveBlocks RPC.
+	StorageServiceBuyDedicatedHiveBlocksProcedure = "/zonhoren.phron.v1.StorageService/BuyDedicatedHiveBlocks"
 	// StorageServiceListStorageBucketsProcedure is the fully-qualified name of the StorageService's
 	// ListStorageBuckets RPC.
 	StorageServiceListStorageBucketsProcedure = "/zonhoren.phron.v1.StorageService/ListStorageBuckets"
@@ -111,7 +114,8 @@ type StorageServiceClient interface {
 	GetStorageUsageSeries(context.Context, *connect.Request[v1.GetStorageUsageSeriesRequest]) (*connect.Response[v1.GetStorageUsageSeriesResponse], error)
 	// GetStorageAvailability tells what the platform can create in a Location
 	// now, so clients ask the platform and never assume a fixed ceiling.
-	// Safe to call before any storage exists.
+	// Safe to call before any storage exists. For DEDICATED it also lists the
+	// blocks of dedicated storage that can be bought now (StorageBlock).
 	GetStorageAvailability(context.Context, *connect.Request[v1.GetStorageAvailabilityRequest]) (*connect.Response[v1.GetStorageAvailabilityResponse], error)
 	// QuoteDedicatedHive answers, before the customer confirms, what dedicated
 	// storage (the Organization's own, shared with no other Organization) in a
@@ -122,20 +126,37 @@ type StorageServiceClient interface {
 	QuoteDedicatedHive(context.Context, *connect.Request[v1.QuoteDedicatedHiveRequest]) (*connect.Response[v1.QuoteDedicatedHiveResponse], error)
 	// CreateDedicatedHive creates dedicated storage in a Workspace and returns at
 	// once: it is built in the background and its state moves from PROVISIONING
-	// to ACTIVE (or FAILED). A Workspace may hold several dedicated storages
+	// to ACTIVE (or FAILED). Its first blocks are bought with it: the storage
+	// reserves the usable bytes of block_count blocks of the block named (see
+	// StorageBlock). A Workspace may hold several dedicated storages
 	// besides its shared storage, up to the Organization's limit (RESOURCE_EXHAUSTED
 	// once every allowed dedicated storage exists). FAILED_PRECONDITION when the
-	// Workspace's Spend state does not allow new spending, when the Location has no
-	// room or is not offered (the reason says which, in words for the customer), and
-	// when accepted_monthly_fee or accepted_currency differs from what
-	// QuoteDedicatedHive answers now (the price changed: quote again). ALREADY_EXISTS
-	// for a name a live dedicated storage of the Workspace already has, or for a
-	// request_id sent before with other fields. The fee is billed by the hour from
-	// the first whole hour the storage is ACTIVE, until the hour it is deleted.
+	// Workspace's Spend state does not allow new spending, when the block is no
+	// longer offered in the Location or fewer blocks remain than asked (the reason
+	// says which, in words for the customer), and when accepted_monthly_fee or
+	// accepted_currency differs from what QuoteDedicatedHive answers now (the price
+	// changed: quote again). ALREADY_EXISTS for a name a live dedicated storage of
+	// the Workspace already has, or for a request_id sent before with other fields.
+	// The fee is billed by the hour from the first whole hour the storage is ACTIVE,
+	// until the hour it is deleted. The reserved bytes are billed at the storage
+	// rate from that hour whether they are filled or not. The storage never grows
+	// by itself: more space is bought with BuyDedicatedHiveBlocks.
 	CreateDedicatedHive(context.Context, *connect.Request[v1.CreateDedicatedHiveRequest]) (*connect.Response[v1.CreateDedicatedHiveResponse], error)
 	// ListDedicatedHives lists the Workspace's dedicated storages that are not
 	// deleted, oldest first, with the Organization's limit.
 	ListDedicatedHives(context.Context, *connect.Request[v1.ListDedicatedHivesRequest]) (*connect.Response[v1.ListDedicatedHivesResponse], error)
+	// BuyDedicatedHiveBlocks adds block_count blocks of one block (see StorageBlock)
+	// to a dedicated storage: their usable bytes are reserved from then on, billed
+	// at the storage rate whether they are filled or not. It is all or nothing:
+	// either every block is added, or none is and the error says why. The answer
+	// returns at once with the storage's state; the
+	// added space is usable once the storage is ACTIVE again. NOT_FOUND for a
+	// dedicated storage that is not the caller's Organization's or is deleted;
+	// FAILED_PRECONDITION when the storage is not ACTIVE, the Workspace's Spend
+	// state does not allow new spending, the block is no longer offered or fewer
+	// blocks remain than asked; ALREADY_EXISTS for a request_id sent before with
+	// other fields. Retrying with the same request_id is safe.
+	BuyDedicatedHiveBlocks(context.Context, *connect.Request[v1.BuyDedicatedHiveBlocksRequest]) (*connect.Response[v1.BuyDedicatedHiveBlocksResponse], error)
 	// ListStorageBuckets lists the Tenant's buckets with size and object count.
 	// The Tenant is the source of truth for buckets, so buckets made with an S3
 	// tool appear here too. Empty before a Tenant exists.
@@ -250,6 +271,12 @@ func NewStorageServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(storageServiceMethods.ByName("ListDedicatedHives")),
 			connect.WithClientOptions(opts...),
 		),
+		buyDedicatedHiveBlocks: connect.NewClient[v1.BuyDedicatedHiveBlocksRequest, v1.BuyDedicatedHiveBlocksResponse](
+			httpClient,
+			baseURL+StorageServiceBuyDedicatedHiveBlocksProcedure,
+			connect.WithSchema(storageServiceMethods.ByName("BuyDedicatedHiveBlocks")),
+			connect.WithClientOptions(opts...),
+		),
 		listStorageBuckets: connect.NewClient[v1.ListStorageBucketsRequest, v1.ListStorageBucketsResponse](
 			httpClient,
 			baseURL+StorageServiceListStorageBucketsProcedure,
@@ -339,6 +366,7 @@ type storageServiceClient struct {
 	quoteDedicatedHive             *connect.Client[v1.QuoteDedicatedHiveRequest, v1.QuoteDedicatedHiveResponse]
 	createDedicatedHive            *connect.Client[v1.CreateDedicatedHiveRequest, v1.CreateDedicatedHiveResponse]
 	listDedicatedHives             *connect.Client[v1.ListDedicatedHivesRequest, v1.ListDedicatedHivesResponse]
+	buyDedicatedHiveBlocks         *connect.Client[v1.BuyDedicatedHiveBlocksRequest, v1.BuyDedicatedHiveBlocksResponse]
 	listStorageBuckets             *connect.Client[v1.ListStorageBucketsRequest, v1.ListStorageBucketsResponse]
 	createStorageBucket            *connect.Client[v1.CreateStorageBucketRequest, v1.CreateStorageBucketResponse]
 	deleteStorageBucket            *connect.Client[v1.DeleteStorageBucketRequest, v1.DeleteStorageBucketResponse]
@@ -382,6 +410,11 @@ func (c *storageServiceClient) CreateDedicatedHive(ctx context.Context, req *con
 // ListDedicatedHives calls zonhoren.phron.v1.StorageService.ListDedicatedHives.
 func (c *storageServiceClient) ListDedicatedHives(ctx context.Context, req *connect.Request[v1.ListDedicatedHivesRequest]) (*connect.Response[v1.ListDedicatedHivesResponse], error) {
 	return c.listDedicatedHives.CallUnary(ctx, req)
+}
+
+// BuyDedicatedHiveBlocks calls zonhoren.phron.v1.StorageService.BuyDedicatedHiveBlocks.
+func (c *storageServiceClient) BuyDedicatedHiveBlocks(ctx context.Context, req *connect.Request[v1.BuyDedicatedHiveBlocksRequest]) (*connect.Response[v1.BuyDedicatedHiveBlocksResponse], error) {
+	return c.buyDedicatedHiveBlocks.CallUnary(ctx, req)
 }
 
 // ListStorageBuckets calls zonhoren.phron.v1.StorageService.ListStorageBuckets.
@@ -469,7 +502,8 @@ type StorageServiceHandler interface {
 	GetStorageUsageSeries(context.Context, *connect.Request[v1.GetStorageUsageSeriesRequest]) (*connect.Response[v1.GetStorageUsageSeriesResponse], error)
 	// GetStorageAvailability tells what the platform can create in a Location
 	// now, so clients ask the platform and never assume a fixed ceiling.
-	// Safe to call before any storage exists.
+	// Safe to call before any storage exists. For DEDICATED it also lists the
+	// blocks of dedicated storage that can be bought now (StorageBlock).
 	GetStorageAvailability(context.Context, *connect.Request[v1.GetStorageAvailabilityRequest]) (*connect.Response[v1.GetStorageAvailabilityResponse], error)
 	// QuoteDedicatedHive answers, before the customer confirms, what dedicated
 	// storage (the Organization's own, shared with no other Organization) in a
@@ -480,20 +514,37 @@ type StorageServiceHandler interface {
 	QuoteDedicatedHive(context.Context, *connect.Request[v1.QuoteDedicatedHiveRequest]) (*connect.Response[v1.QuoteDedicatedHiveResponse], error)
 	// CreateDedicatedHive creates dedicated storage in a Workspace and returns at
 	// once: it is built in the background and its state moves from PROVISIONING
-	// to ACTIVE (or FAILED). A Workspace may hold several dedicated storages
+	// to ACTIVE (or FAILED). Its first blocks are bought with it: the storage
+	// reserves the usable bytes of block_count blocks of the block named (see
+	// StorageBlock). A Workspace may hold several dedicated storages
 	// besides its shared storage, up to the Organization's limit (RESOURCE_EXHAUSTED
 	// once every allowed dedicated storage exists). FAILED_PRECONDITION when the
-	// Workspace's Spend state does not allow new spending, when the Location has no
-	// room or is not offered (the reason says which, in words for the customer), and
-	// when accepted_monthly_fee or accepted_currency differs from what
-	// QuoteDedicatedHive answers now (the price changed: quote again). ALREADY_EXISTS
-	// for a name a live dedicated storage of the Workspace already has, or for a
-	// request_id sent before with other fields. The fee is billed by the hour from
-	// the first whole hour the storage is ACTIVE, until the hour it is deleted.
+	// Workspace's Spend state does not allow new spending, when the block is no
+	// longer offered in the Location or fewer blocks remain than asked (the reason
+	// says which, in words for the customer), and when accepted_monthly_fee or
+	// accepted_currency differs from what QuoteDedicatedHive answers now (the price
+	// changed: quote again). ALREADY_EXISTS for a name a live dedicated storage of
+	// the Workspace already has, or for a request_id sent before with other fields.
+	// The fee is billed by the hour from the first whole hour the storage is ACTIVE,
+	// until the hour it is deleted. The reserved bytes are billed at the storage
+	// rate from that hour whether they are filled or not. The storage never grows
+	// by itself: more space is bought with BuyDedicatedHiveBlocks.
 	CreateDedicatedHive(context.Context, *connect.Request[v1.CreateDedicatedHiveRequest]) (*connect.Response[v1.CreateDedicatedHiveResponse], error)
 	// ListDedicatedHives lists the Workspace's dedicated storages that are not
 	// deleted, oldest first, with the Organization's limit.
 	ListDedicatedHives(context.Context, *connect.Request[v1.ListDedicatedHivesRequest]) (*connect.Response[v1.ListDedicatedHivesResponse], error)
+	// BuyDedicatedHiveBlocks adds block_count blocks of one block (see StorageBlock)
+	// to a dedicated storage: their usable bytes are reserved from then on, billed
+	// at the storage rate whether they are filled or not. It is all or nothing:
+	// either every block is added, or none is and the error says why. The answer
+	// returns at once with the storage's state; the
+	// added space is usable once the storage is ACTIVE again. NOT_FOUND for a
+	// dedicated storage that is not the caller's Organization's or is deleted;
+	// FAILED_PRECONDITION when the storage is not ACTIVE, the Workspace's Spend
+	// state does not allow new spending, the block is no longer offered or fewer
+	// blocks remain than asked; ALREADY_EXISTS for a request_id sent before with
+	// other fields. Retrying with the same request_id is safe.
+	BuyDedicatedHiveBlocks(context.Context, *connect.Request[v1.BuyDedicatedHiveBlocksRequest]) (*connect.Response[v1.BuyDedicatedHiveBlocksResponse], error)
 	// ListStorageBuckets lists the Tenant's buckets with size and object count.
 	// The Tenant is the source of truth for buckets, so buckets made with an S3
 	// tool appear here too. Empty before a Tenant exists.
@@ -604,6 +655,12 @@ func NewStorageServiceHandler(svc StorageServiceHandler, opts ...connect.Handler
 		connect.WithSchema(storageServiceMethods.ByName("ListDedicatedHives")),
 		connect.WithHandlerOptions(opts...),
 	)
+	storageServiceBuyDedicatedHiveBlocksHandler := connect.NewUnaryHandler(
+		StorageServiceBuyDedicatedHiveBlocksProcedure,
+		svc.BuyDedicatedHiveBlocks,
+		connect.WithSchema(storageServiceMethods.ByName("BuyDedicatedHiveBlocks")),
+		connect.WithHandlerOptions(opts...),
+	)
 	storageServiceListStorageBucketsHandler := connect.NewUnaryHandler(
 		StorageServiceListStorageBucketsProcedure,
 		svc.ListStorageBuckets,
@@ -696,6 +753,8 @@ func NewStorageServiceHandler(svc StorageServiceHandler, opts ...connect.Handler
 			storageServiceCreateDedicatedHiveHandler.ServeHTTP(w, r)
 		case StorageServiceListDedicatedHivesProcedure:
 			storageServiceListDedicatedHivesHandler.ServeHTTP(w, r)
+		case StorageServiceBuyDedicatedHiveBlocksProcedure:
+			storageServiceBuyDedicatedHiveBlocksHandler.ServeHTTP(w, r)
 		case StorageServiceListStorageBucketsProcedure:
 			storageServiceListStorageBucketsHandler.ServeHTTP(w, r)
 		case StorageServiceCreateStorageBucketProcedure:
@@ -753,6 +812,10 @@ func (UnimplementedStorageServiceHandler) CreateDedicatedHive(context.Context, *
 
 func (UnimplementedStorageServiceHandler) ListDedicatedHives(context.Context, *connect.Request[v1.ListDedicatedHivesRequest]) (*connect.Response[v1.ListDedicatedHivesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.StorageService.ListDedicatedHives is not implemented"))
+}
+
+func (UnimplementedStorageServiceHandler) BuyDedicatedHiveBlocks(context.Context, *connect.Request[v1.BuyDedicatedHiveBlocksRequest]) (*connect.Response[v1.BuyDedicatedHiveBlocksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.StorageService.BuyDedicatedHiveBlocks is not implemented"))
 }
 
 func (UnimplementedStorageServiceHandler) ListStorageBuckets(context.Context, *connect.Request[v1.ListStorageBucketsRequest]) (*connect.Response[v1.ListStorageBucketsResponse], error) {
