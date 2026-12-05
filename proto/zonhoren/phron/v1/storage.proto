@@ -159,7 +159,10 @@ message StorageUsage {
   int64 object_count = 2;
   int32 bucket_count = 3;
   int32 key_count = 4;
-  // Bytes served this month. Recorded, not billed.
+  // Bytes sent to the internet this month, as billing counts them: raw bytes,
+  // before the month's free first tier (StoragePricing.egress_internet_free_gb)
+  // is applied. Until the split between the internet and Phron Servers ships,
+  // it counts both. Not to be shown when egress_unavailable is true.
   int64 egress_bytes_this_month = 5;
   // Storage charges so far this calendar month.
   string month_to_date_cost_usd = 6;
@@ -172,6 +175,14 @@ message StorageUsage {
   // The ISO 4217 code `month_to_date_cost_usd` is in: the billing currency of the account that pays, not always USD (the field keeps its wire name).
   // Empty while no account pays for the Organization.
   string currency = 10;
+  // Bytes sent to Phron Servers this month; not charged. 0 until the split
+  // between the internet and Phron Servers ships. Not to be shown when
+  // egress_unavailable is true.
+  int64 egress_phron_bytes_this_month = 11;
+  // True when this month's egress could not be read from billing: the two
+  // egress figures are then absent or a lower bound and are not to be shown
+  // (never read them as 0).
+  bool egress_unavailable = 12;
 }
 
 message StoragePricing {
