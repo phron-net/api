@@ -2670,20 +2670,9 @@ type Server struct {
 	// (price.hourly_price includes it). The tier sets the outbound traffic
 	// included each UTC month (ServerUplinkRate.traffic_allowance_gb). Never
 	// UNSPECIFIED.
-	Uplink ServerUplink `protobuf:"varint,35,opt,name=uplink,proto3,enum=zonhoren.phron.v1.ServerUplink" json:"uplink,omitempty"`
-	// A 10 Gbps wish the platform has recorded (read-only): a create or a
-	// ResizeServer asked for 10 Gbps Shared and no host with a 10 Gbit link in
-	// the Server's series and Location had room. The Server keeps its uplink and
-	// is charged nothing for the tier. Once such a host has room the customer is
-	// emailed to change the tier with ResizeServer and the wish is cleared; a
-	// resize that applies the tier clears it too. Set to the wished tier, or
-	// SERVER_UPLINK_UNSPECIFIED when none is pending.
-	UplinkRequested ServerUplink `protobuf:"varint,36,opt,name=uplink_requested,json=uplinkRequested,proto3,enum=zonhoren.phron.v1.ServerUplink" json:"uplink_requested,omitempty"`
-	// When the wish (uplink_requested) was first recorded; absent when none is
-	// pending. A repeat keeps the first instant.
-	UplinkRequestedAt *timestamppb.Timestamp `protobuf:"bytes,37,opt,name=uplink_requested_at,json=uplinkRequestedAt,proto3,oneof" json:"uplink_requested_at,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	Uplink        ServerUplink `protobuf:"varint,35,opt,name=uplink,proto3,enum=zonhoren.phron.v1.ServerUplink" json:"uplink,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Server) Reset() {
@@ -2938,20 +2927,6 @@ func (x *Server) GetUplink() ServerUplink {
 		return x.Uplink
 	}
 	return ServerUplink_SERVER_UPLINK_UNSPECIFIED
-}
-
-func (x *Server) GetUplinkRequested() ServerUplink {
-	if x != nil {
-		return x.UplinkRequested
-	}
-	return ServerUplink_SERVER_UPLINK_UNSPECIFIED
-}
-
-func (x *Server) GetUplinkRequestedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.UplinkRequestedAt
-	}
-	return nil
 }
 
 // A Server series: a group of the platform's hosts with the same processor
@@ -3542,7 +3517,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"public_key\x18\x03 \x01(\tR\tpublicKey\x12 \n" +
 	"\vfingerprint\x18\x04 \x01(\tR\vfingerprint\x129\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\x82\x0f\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\x80\x0e\n" +
 	"\x06Server\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
@@ -3583,17 +3558,14 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x10private_networks\x18  \x03(\v2'.zonhoren.phron.v1.ServerPrivateNetworkR\x0fprivateNetworks\x12Q\n" +
 	"\x14balance_delete_after\x18! \x01(\v2\x1a.google.protobuf.TimestampH\x05R\x12balanceDeleteAfter\x88\x01\x01\x12E\n" +
 	"\x1fscheduled_disk_backups_enrolled\x18\" \x01(\bR\x1cscheduledDiskBackupsEnrolled\x127\n" +
-	"\x06uplink\x18# \x01(\x0e2\x1f.zonhoren.phron.v1.ServerUplinkR\x06uplink\x12J\n" +
-	"\x10uplink_requested\x18$ \x01(\x0e2\x1f.zonhoren.phron.v1.ServerUplinkR\x0fuplinkRequested\x12O\n" +
-	"\x13uplink_requested_at\x18% \x01(\v2\x1a.google.protobuf.TimestampH\x06R\x11uplinkRequestedAt\x88\x01\x01B\r\n" +
+	"\x06uplink\x18# \x01(\x0e2\x1f.zonhoren.phron.v1.ServerUplinkR\x06uplinkB\r\n" +
 	"\v_deleted_atB\x14\n" +
 	"\x12_power_observed_atB\n" +
 	"\n" +
 	"\b_lost_atB\x15\n" +
 	"\x13_balance_zero_sinceB\x12\n" +
 	"\x10_balance_stop_atB\x17\n" +
-	"\x15_balance_delete_afterB\x16\n" +
-	"\x14_uplink_requested_atJ\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\x1d\x10\x1eR\vserver_typeR\x11balance_review_at\"\xa7\x01\n" +
+	"\x15_balance_delete_afterJ\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\x1d\x10\x1eJ\x04\b$\x10%J\x04\b%\x10&R\vserver_typeR\x11balance_review_atR\x10uplink_requestedR\x13uplink_requested_at\"\xa7\x01\n" +
 	"\fServerSeries\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12%\n" +
 	"\x0eprocessor_name\x18\x02 \x01(\tR\rprocessorName\x12)\n" +
@@ -3796,19 +3768,17 @@ var file_zonhoren_phron_v1_servers_common_proto_depIdxs = []int32{
 	13, // 38: zonhoren.phron.v1.Server.private_networks:type_name -> zonhoren.phron.v1.ServerPrivateNetwork
 	39, // 39: zonhoren.phron.v1.Server.balance_delete_after:type_name -> google.protobuf.Timestamp
 	10, // 40: zonhoren.phron.v1.Server.uplink:type_name -> zonhoren.phron.v1.ServerUplink
-	10, // 41: zonhoren.phron.v1.Server.uplink_requested:type_name -> zonhoren.phron.v1.ServerUplink
-	39, // 42: zonhoren.phron.v1.Server.uplink_requested_at:type_name -> google.protobuf.Timestamp
-	6,  // 43: zonhoren.phron.v1.ServerDiskBackup.kind:type_name -> zonhoren.phron.v1.ServerDiskBackupKind
-	7,  // 44: zonhoren.phron.v1.ServerDiskBackup.state:type_name -> zonhoren.phron.v1.ServerDiskBackupState
-	39, // 45: zonhoren.phron.v1.ServerDiskBackup.created_at:type_name -> google.protobuf.Timestamp
-	39, // 46: zonhoren.phron.v1.ServerDiskBackup.expires_at:type_name -> google.protobuf.Timestamp
-	36, // 47: zonhoren.phron.v1.ServerDiskBackup.progress:type_name -> zonhoren.phron.v1.ServerDiskBackupProgress
-	39, // 48: zonhoren.phron.v1.ServerTrafficBucket.hour_start:type_name -> google.protobuf.Timestamp
-	49, // [49:49] is the sub-list for method output_type
-	49, // [49:49] is the sub-list for method input_type
-	49, // [49:49] is the sub-list for extension type_name
-	49, // [49:49] is the sub-list for extension extendee
-	0,  // [0:49] is the sub-list for field type_name
+	6,  // 41: zonhoren.phron.v1.ServerDiskBackup.kind:type_name -> zonhoren.phron.v1.ServerDiskBackupKind
+	7,  // 42: zonhoren.phron.v1.ServerDiskBackup.state:type_name -> zonhoren.phron.v1.ServerDiskBackupState
+	39, // 43: zonhoren.phron.v1.ServerDiskBackup.created_at:type_name -> google.protobuf.Timestamp
+	39, // 44: zonhoren.phron.v1.ServerDiskBackup.expires_at:type_name -> google.protobuf.Timestamp
+	36, // 45: zonhoren.phron.v1.ServerDiskBackup.progress:type_name -> zonhoren.phron.v1.ServerDiskBackupProgress
+	39, // 46: zonhoren.phron.v1.ServerTrafficBucket.hour_start:type_name -> google.protobuf.Timestamp
+	47, // [47:47] is the sub-list for method output_type
+	47, // [47:47] is the sub-list for method input_type
+	47, // [47:47] is the sub-list for extension type_name
+	47, // [47:47] is the sub-list for extension extendee
+	0,  // [0:47] is the sub-list for field type_name
 }
 
 func init() { file_zonhoren_phron_v1_servers_common_proto_init() }

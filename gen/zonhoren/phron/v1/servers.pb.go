@@ -749,13 +749,13 @@ type CreateServerRequest struct {
 	// idempotent retry must repeat.
 	OwnPrefix bool `protobuf:"varint,15,opt,name=own_prefix,json=ownPrefix,proto3" json:"own_prefix,omitempty"`
 	// The uplink tier (Server.uplink). UNSPECIFIED is 1 Gbps Shared. 10 Gbps
-	// Shared is charged the tier's hourly price (ServerUplinkRate.hourly_price)
-	// each hour the Server holds it. When the Location has no room for the Server
-	// on 10 Gbps Shared, the Server is created on 1 Gbps Shared, charged nothing
-	// for the tier, and the wish is recorded (Server.uplink_requested): the
-	// customer is emailed once room opens and changes the tier with ResizeServer.
-	// INVALID_ARGUMENT when the tier is not sold. Part of what an idempotent
-	// retry must repeat.
+	// Shared places the Server on a host with a 10 Gbit link and is charged
+	// ServerUplinkRate.hourly_price each hour. When no such host in the Location
+	// has room the Server is created on 1 Gbps Shared and charged nothing for the
+	// tier: setting the link up usually takes 1-2 business days, and the customer
+	// then changes the tier with ResizeServer.
+	// INVALID_ARGUMENT with the problem "uplink" when the price book does not
+	// sell it. Part of what an idempotent retry must repeat.
 	Uplink        ServerUplink `protobuf:"varint,16,opt,name=uplink,proto3,enum=zonhoren.phron.v1.ServerUplink" json:"uplink,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1501,11 +1501,13 @@ type ResizeServerRequest struct {
 	// also for a Server that has one).
 	OwnPrefix *bool `protobuf:"varint,5,opt,name=own_prefix,json=ownPrefix,proto3,oneof" json:"own_prefix,omitempty"`
 	// The uplink tier after the resize (Server.uplink); UNSPECIFIED keeps the
-	// Server's. 10 Gbps Shared needs a host with a 10 Gbit link in the Server's
-	// series and Location with room for the size: when none has, the resize is
-	// refused (RESOURCE_EXHAUSTED) and the wish is recorded (Server.uplink_requested),
-	// so the customer is emailed once such a host has room. INVALID_ARGUMENT with
-	// the problem "uplink" when the tier is not sold.
+	// Server's. 10 Gbps Shared places the Server on a host with a 10 Gbit link in
+	// the Server's series and Location with room for the size. When no such host
+	// has room, the Server keeps 1 Gbps Shared, the rest of the resize is applied
+	// (the call succeeds), setting the link up usually takes 1-2 business days,
+	// and the caller asks again after that. RESOURCE_EXHAUSTED only when the room
+	// went in the instant between the check and the resize. INVALID_ARGUMENT with
+	// the problem "uplink" when the price book does not sell the tier.
 	Uplink        ServerUplink `protobuf:"varint,6,opt,name=uplink,proto3,enum=zonhoren.phron.v1.ServerUplink" json:"uplink,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
