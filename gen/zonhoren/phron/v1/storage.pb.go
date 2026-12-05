@@ -3781,7 +3781,9 @@ type CreateDedicatedHiveRequest struct {
 	AcceptedCurrency   string `protobuf:"bytes,6,opt,name=accepted_currency,json=acceptedCurrency,proto3" json:"accepted_currency,omitempty"`
 	// The block to buy first (StorageBlock.key, from GetStorageAvailability for
 	// DEDICATED in this Location). Required; INVALID_ARGUMENT when empty.
-	Block         string `protobuf:"bytes,7,opt,name=block,proto3" json:"block,omitempty"` // How many blocks of that block to buy at once. 0 and 1 both mean one.
+	Block string `protobuf:"bytes,7,opt,name=block,proto3" json:"block,omitempty"`
+	// How many blocks of that block to buy at once. 0 and 1 both mean one.
+	BlockCount    int32 `protobuf:"varint,8,opt,name=block_count,json=blockCount,proto3" json:"block_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3863,6 +3865,13 @@ func (x *CreateDedicatedHiveRequest) GetBlock() string {
 		return x.Block
 	}
 	return ""
+}
+
+func (x *CreateDedicatedHiveRequest) GetBlockCount() int32 {
+	if x != nil {
+		return x.BlockCount
+	}
+	return 0
 }
 
 type CreateDedicatedHiveResponse struct {
@@ -4326,7 +4335,7 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x12unavailable_reason\x18\b \x01(\tR\x11unavailableReason\x12\x14\n" +
 	"\x05limit\x18\t \x01(\x05R\x05limit\x12\x15\n" +
 	"\x06in_use\x18\n" +
-	" \x01(\x05R\x05inUse\"\x83\x02\n" +
+	" \x01(\x05R\x05inUse\"\xa4\x02\n" +
 	"\x1aCreateDedicatedHiveRequest\x12!\n" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12\x1a\n" +
 	"\blocation\x18\x02 \x01(\tR\blocation\x12\x12\n" +
@@ -4335,7 +4344,9 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"request_id\x18\x04 \x01(\tR\trequestId\x120\n" +
 	"\x14accepted_monthly_fee\x18\x05 \x01(\tR\x12acceptedMonthlyFee\x12+\n" +
 	"\x11accepted_currency\x18\x06 \x01(\tR\x10acceptedCurrency\x12\x14\n" +
-	"\x05block\x18\a \x01(\tR\x05block\"S\n" +
+	"\x05block\x18\a \x01(\tR\x05block\x12\x1f\n" +
+	"\vblock_count\x18\b \x01(\x05R\n" +
+	"blockCount\"S\n" +
 	"\x1bCreateDedicatedHiveResponse\x124\n" +
 	"\x04hive\x18\x01 \x01(\v2 .zonhoren.phron.v1.DedicatedHiveR\x04hive\">\n" +
 	"\x19ListDedicatedHivesRequest\x12!\n" +
