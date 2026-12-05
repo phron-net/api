@@ -910,6 +910,7 @@ message CreateDedicatedHiveRequest {
   // DEDICATED in this Location). Required; INVALID_ARGUMENT when empty.
   string block = 7;
   // How many blocks of that block to buy at once. 0 and 1 both mean one.
+  int32 block_count = 8;
 }
 
 message CreateDedicatedHiveResponse {
