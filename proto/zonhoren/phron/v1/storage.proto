@@ -38,7 +38,8 @@ service StorageService {
 
   // GetStorageAvailability tells what the platform can create in a Location
   // now, so clients ask the platform and never assume a fixed ceiling.
-  // Safe to call before any storage exists.
+  // Safe to call before any storage exists. For DEDICATED it also lists the
+  // blocks of dedicated storage that can be bought now (StorageBlock).
   rpc GetStorageAvailability(GetStorageAvailabilityRequest) returns (GetStorageAvailabilityResponse);
 
   // QuoteDedicatedHive answers, before the customer confirms, what dedicated
@@ -50,20 +51,37 @@ service StorageService {
   rpc QuoteDedicatedHive(QuoteDedicatedHiveRequest) returns (QuoteDedicatedHiveResponse);
   // CreateDedicatedHive creates dedicated storage in a Workspace and returns at
   // once: it is built in the background and its state moves from PROVISIONING
-  // to ACTIVE (or FAILED). A Workspace may hold several dedicated storages
+  // to ACTIVE (or FAILED). Its first blocks are bought with it: the storage
+  // reserves the usable bytes of block_count blocks of the block named (see
+  // StorageBlock). A Workspace may hold several dedicated storages
   // besides its shared storage, up to the Organization's limit (RESOURCE_EXHAUSTED
   // once every allowed dedicated storage exists). FAILED_PRECONDITION when the
-  // Workspace's Spend state does not allow new spending, when the Location has no
-  // room or is not offered (the reason says which, in words for the customer), and
-  // when accepted_monthly_fee or accepted_currency differs from what
-  // QuoteDedicatedHive answers now (the price changed: quote again). ALREADY_EXISTS
-  // for a name a live dedicated storage of the Workspace already has, or for a
-  // request_id sent before with other fields. The fee is billed by the hour from
-  // the first whole hour the storage is ACTIVE, until the hour it is deleted.
+  // Workspace's Spend state does not allow new spending, when the block is no
+  // longer offered in the Location or fewer blocks remain than asked (the reason
+  // says which, in words for the customer), and when accepted_monthly_fee or
+  // accepted_currency differs from what QuoteDedicatedHive answers now (the price
+  // changed: quote again). ALREADY_EXISTS for a name a live dedicated storage of
+  // the Workspace already has, or for a request_id sent before with other fields.
+  // The fee is billed by the hour from the first whole hour the storage is ACTIVE,
+  // until the hour it is deleted. The reserved bytes are billed at the storage
+  // rate from that hour whether they are filled or not. The storage never grows
+  // by itself: more space is bought with BuyDedicatedHiveBlocks.
   rpc CreateDedicatedHive(CreateDedicatedHiveRequest) returns (CreateDedicatedHiveResponse);
   // ListDedicatedHives lists the Workspace's dedicated storages that are not
   // deleted, oldest first, with the Organization's limit.
   rpc ListDedicatedHives(ListDedicatedHivesRequest) returns (ListDedicatedHivesResponse);
+  // BuyDedicatedHiveBlocks adds block_count blocks of one block (see StorageBlock)
+  // to a dedicated storage: their usable bytes are reserved from then on, billed
+  // at the storage rate whether they are filled or not. It is all or nothing:
+  // either every block is added, or none is and the error says why. The answer
+  // returns at once with the storage's state; the
+  // added space is usable once the storage is ACTIVE again. NOT_FOUND for a
+  // dedicated storage that is not the caller's Organization's or is deleted;
+  // FAILED_PRECONDITION when the storage is not ACTIVE, the Workspace's Spend
+  // state does not allow new spending, the block is no longer offered or fewer
+  // blocks remain than asked; ALREADY_EXISTS for a request_id sent before with
+  // other fields. Retrying with the same request_id is safe.
+  rpc BuyDedicatedHiveBlocks(BuyDedicatedHiveBlocksRequest) returns (BuyDedicatedHiveBlocksResponse);
 
   // ListStorageBuckets lists the Tenant's buckets with size and object count.
   // The Tenant is the source of truth for buckets, so buckets made with an S3
@@ -388,13 +406,17 @@ message GetStorageAvailabilityResponse {
   // server or a piece of hardware.
   string unavailable_reason = 4;
   // The most the platform can place there now, in bytes, when it is known: the
-  // free space of the open shared storage for SHARED, the room for new dedicated
-  // storage for DEDICATED. Absent when not known.
+  // free space of the open shared storage for SHARED, and for DEDICATED the
+  // usable bytes of every block in `blocks` together. Absent when not known.
   optional int64 max_bytes = 5;
   // True when the Workspace already has shared storage in that Location (only
   // one Cell per Location and bandwidth tier is allowed), so SHARED is not
   // offered again there.
   bool already_exists = 6;
+  // The blocks of dedicated storage that can be bought in the Location now, one
+  // entry per block, largest first. Only for DEDICATED; empty when none can be
+  // bought.
+  repeated StorageBlock blocks = 7;
 }
 
 message ListStorageBucketsRequest {
@@ -785,6 +807,41 @@ message DedicatedHive {
   google.protobuf.Timestamp created_at = 10;
   // The Workspace (Workspace.id) it belongs to, for good.
   string workspace_id = 11;
+  // The usable bytes of all its bought blocks together. Billed at the storage
+  // rate whether they are filled or not.
+  int64 reserved_bytes = 12;
+  // How many blocks it has bought, in all.
+  int32 blocks = 13;
+}
+
+// One block of dedicated storage a Location sells. Buying it reserves its usable
+// bytes. Blocks differ by Location and change as the platform's capacity there
+// changes.
+message StorageBlock {
+  // Names the block when buying it (CreateDedicatedHiveRequest.block,
+  // BuyDedicatedHiveBlocksRequest.block). Stable until the Location's capacity
+  // changes.
+  string key = 1;
+  // The usable bytes of one block: what it reserves for objects after parity.
+  int64 usable_bytes = 2;
+  // How many whole blocks of this block the Location can still sell.
+  int32 available = 3;
+}
+
+message BuyDedicatedHiveBlocksRequest {
+  // The dedicated storage (DedicatedHive.id) to add blocks to.
+  string dedicated_hive_id = 1;
+  // The block to buy (StorageBlock.key). Required; INVALID_ARGUMENT when empty.
+  string block = 2;
+  // How many blocks of that block to buy at once. 0 and 1 both mean one.
+  int32 block_count = 3;
+  // A UUID the caller makes up for this attempt and sends again unchanged on a
+  // retry, so a retry cannot buy twice. Required. Scoped to the Organization.
+  string request_id = 4;
+}
+
+message BuyDedicatedHiveBlocksResponse {
+  DedicatedHive hive = 1;
 }
 
 message QuoteDedicatedHiveRequest {
@@ -804,7 +861,8 @@ message QuoteDedicatedHiveResponse {
   // currency is in force.
   string currency = 2;
   // The fee for one dedicated storage per month of 730 hours, a decimal string
-  // with two decimals; it is billed by the hour (hourly_fee).
+  // with two decimals; it is billed by the hour (hourly_fee). The fee includes
+  // no storage: the space is paid for by the reserved bytes (price_per_gb_hour).
   string monthly_fee = 3;
   // The fee per hour, every digit the Price has.
   string hourly_fee = 4;
@@ -812,13 +870,14 @@ message QuoteDedicatedHiveResponse {
   // includes at no charge (counted per minute of the month, as the storage is
   // billed); 0 when the Price includes none.
   int64 included_bytes = 5;
-  // The rate per GB (10^9 bytes) per hour for stored bytes above
-  // included_bytes, to two significant figures. Requests and data transfer
-  // cost what they cost on shared storage (StoragePricing).
+  // The rate per GB (10^9 bytes) per hour for the reserved bytes of a dedicated
+  // storage (the usable bytes of the blocks it has bought), whether they are
+  // filled or not, to two significant figures. Requests and data transfer cost
+  // what they cost on shared storage (StoragePricing).
   string price_per_gb_hour = 6;
-  // Whether dedicated storage can be created now in the Location asked for: the
-  // Location is offered, there is room there, and the Organization is below its
-  // limit. The reason says why not, in words for the customer.
+  // Whether a block of dedicated storage can be bought now in the Location asked
+  // for: the Location is offered, a block is for sale there, and the Organization
+  // is below its limit. The reason says why not, in words for the customer.
   bool available = 7;
   string unavailable_reason = 8;
   // How many dedicated storages the Organization may have that are not
@@ -847,6 +906,10 @@ message CreateDedicatedHiveRequest {
   // differs.
   string accepted_monthly_fee = 5;
   string accepted_currency = 6;
+  // The block to buy first (StorageBlock.key, from GetStorageAvailability for
+  // DEDICATED in this Location). Required; INVALID_ARGUMENT when empty.
+  string block = 7;
+  // How many blocks of that block to buy at once. 0 and 1 both mean one.
 }
 
 message CreateDedicatedHiveResponse {
