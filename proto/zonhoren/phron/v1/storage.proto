@@ -198,6 +198,11 @@ message StoragePricing {
   // (1,000,000,000,000 bytes), in `currency`. Data sent to a Phron Server is
   // not charged.
   string price_per_tb_egress_internet = 7;
+  // Data sent from Object Storage to the internet that each billing account's
+  // UTC calendar month includes at no charge, in decimal GB (1000 is 1 TB);
+  // `price_per_tb_egress_internet` applies only above it. 0 when the month
+  // includes none.
+  int32 egress_internet_free_gb = 8;
 }
 
 // When the balance reached zero, and when each consequence lands. Absent from
