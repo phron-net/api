@@ -347,8 +347,13 @@ type StoragePricing struct {
 	// (1,000,000,000,000 bytes), in `currency`. Data sent to a Phron Server is
 	// not charged.
 	PricePerTbEgressInternet string `protobuf:"bytes,7,opt,name=price_per_tb_egress_internet,json=pricePerTbEgressInternet,proto3" json:"price_per_tb_egress_internet,omitempty"`
-	unknownFields            protoimpl.UnknownFields
-	sizeCache                protoimpl.SizeCache
+	// Data sent from Object Storage to the internet that each billing account's
+	// UTC calendar month includes at no charge, in decimal GB (1000 is 1 TB);
+	// `price_per_tb_egress_internet` applies only above it. 0 when the month
+	// includes none.
+	EgressInternetFreeGb int32 `protobuf:"varint,8,opt,name=egress_internet_free_gb,json=egressInternetFreeGb,proto3" json:"egress_internet_free_gb,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *StoragePricing) Reset() {
@@ -421,6 +426,13 @@ func (x *StoragePricing) GetPricePerTbEgressInternet() string {
 		return x.PricePerTbEgressInternet
 	}
 	return ""
+}
+
+func (x *StoragePricing) GetEgressInternetFreeGb() int32 {
+	if x != nil {
+		return x.EgressInternetFreeGb
+	}
+	return 0
 }
 
 // When the balance reached zero, and when each consequence lands. Absent from
@@ -3539,14 +3551,15 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x0eusage_is_stale\x18\t \x01(\bR\fusageIsStale\x12\x1a\n" +
 	"\bcurrency\x18\n" +
 	" \x01(\tR\bcurrencyB\r\n" +
-	"\v_sampled_atJ\x04\b\a\x10\bR\x16minimum_charge_applies\"\x82\x03\n" +
+	"\v_sampled_atJ\x04\b\a\x10\bR\x16minimum_charge_applies\"\xb9\x03\n" +
 	"\x0eStoragePricing\x122\n" +
 	"\x16price_per_gb_month_usd\x18\x01 \x01(\tR\x12pricePerGbMonthUsd\x12M\n" +
 	"$price_per_million_write_requests_usd\x18\x03 \x01(\tR\x1fpricePerMillionWriteRequestsUsd\x12K\n" +
 	"#price_per_million_read_requests_usd\x18\x04 \x01(\tR\x1epricePerMillionReadRequestsUsd\x12\x1a\n" +
 	"\bcurrency\x18\x05 \x01(\tR\bcurrency\x12)\n" +
 	"\x11price_per_gb_hour\x18\x06 \x01(\tR\x0epricePerGbHour\x12>\n" +
-	"\x1cprice_per_tb_egress_internet\x18\a \x01(\tR\x18pricePerTbEgressInternetJ\x04\b\x02\x10\x03R\x13monthly_minimum_usd\"\xbb\x02\n" +
+	"\x1cprice_per_tb_egress_internet\x18\a \x01(\tR\x18pricePerTbEgressInternet\x125\n" +
+	"\x17egress_internet_free_gb\x18\b \x01(\x05R\x14egressInternetFreeGbJ\x04\b\x02\x10\x03R\x13monthly_minimum_usd\"\xbb\x02\n" +
 	"\x12StorageDelinquency\x12H\n" +
 	"\x12balance_zero_since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x10balanceZeroSince\x12F\n" +
 	"\x11writes_blocked_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fwritesBlockedAt\x127\n" +
