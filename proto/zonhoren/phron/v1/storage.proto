@@ -77,7 +77,9 @@ service StorageService {
   // returns at once with the storage's state; the
   // added space is usable once the storage is ACTIVE again. NOT_FOUND for a
   // dedicated storage that is not the caller's Organization's or is deleted;
-  // FAILED_PRECONDITION when the storage is not ACTIVE, the Workspace's Spend
+  // FAILED_PRECONDITION when the storage is neither ACTIVE nor CAPACITY_BLOCKED
+  // (a full storage buys the blocks that unblock it; the new pool clears
+  // CAPACITY_BLOCKED once ready), the Workspace's Spend
   // state does not allow new spending, the block is no longer offered or fewer
   // blocks remain than asked; ALREADY_EXISTS for a request_id sent before with
   // other fields. Retrying with the same request_id is safe.
