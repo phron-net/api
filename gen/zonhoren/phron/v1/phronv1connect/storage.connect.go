@@ -102,7 +102,7 @@ type StorageServiceClient interface {
 	// before a Tenant exists (state NOT_CREATED).
 	GetStorageOverview(context.Context, *connect.Request[v1.GetStorageOverviewRequest]) (*connect.Response[v1.GetStorageOverviewResponse], error)
 	// GetStorageUsageSeries returns the Organization's Object Storage usage of one
-	// UTC month, day by day: the average stored bytes and the bytes sent out,
+	// UTC month, day by day: the average billed storage and the bytes sent out,
 	// split into data sent to the internet (billed) and data sent to Phron Servers
 	// (not charged). It covers all of the Organization's storage (every
 	// Workspace, Location, Cell and dedicated storage) and needs no storage to exist
@@ -149,15 +149,19 @@ type StorageServiceClient interface {
 	// to a dedicated storage: their usable bytes are reserved from then on, billed
 	// at the storage rate whether they are filled or not. It is all or nothing:
 	// either every block is added, or none is and the error says why. The answer
-	// returns at once with the storage's state; the
-	// added space is usable once the storage is ACTIVE again. NOT_FOUND for a
+	// comes once the added space is ready and billed (the storage is ACTIVE
+	// again), or with the refusal. Setting the space up can take longer than one
+	// request: after about 50 seconds the call answers UNAVAILABLE ("still being
+	// set up"), which states nothing about the outcome; ask again with the same
+	// request_id to wait for, or read, the result. NOT_FOUND for a
 	// dedicated storage that is not the caller's Organization's or is deleted;
 	// FAILED_PRECONDITION when the storage is neither ACTIVE nor CAPACITY_BLOCKED
 	// (a full storage buys the blocks that unblock it; the new pool clears
 	// CAPACITY_BLOCKED once ready), the Workspace's Spend
 	// state does not allow new spending, the block is no longer offered or fewer
 	// blocks remain than asked; ALREADY_EXISTS for a request_id sent before with
-	// other fields. Retrying with the same request_id is safe.
+	// other fields. Retrying with the same request_id is safe: after a purchase
+	// it answers the same result, after a refusal it is a new attempt.
 	BuyDedicatedHiveBlocks(context.Context, *connect.Request[v1.BuyDedicatedHiveBlocksRequest]) (*connect.Response[v1.BuyDedicatedHiveBlocksResponse], error)
 	// ListStorageBuckets lists the Tenant's buckets with size and object count.
 	// The Tenant is the source of truth for buckets, so buckets made with an S3
@@ -492,7 +496,7 @@ type StorageServiceHandler interface {
 	// before a Tenant exists (state NOT_CREATED).
 	GetStorageOverview(context.Context, *connect.Request[v1.GetStorageOverviewRequest]) (*connect.Response[v1.GetStorageOverviewResponse], error)
 	// GetStorageUsageSeries returns the Organization's Object Storage usage of one
-	// UTC month, day by day: the average stored bytes and the bytes sent out,
+	// UTC month, day by day: the average billed storage and the bytes sent out,
 	// split into data sent to the internet (billed) and data sent to Phron Servers
 	// (not charged). It covers all of the Organization's storage (every
 	// Workspace, Location, Cell and dedicated storage) and needs no storage to exist
@@ -539,15 +543,19 @@ type StorageServiceHandler interface {
 	// to a dedicated storage: their usable bytes are reserved from then on, billed
 	// at the storage rate whether they are filled or not. It is all or nothing:
 	// either every block is added, or none is and the error says why. The answer
-	// returns at once with the storage's state; the
-	// added space is usable once the storage is ACTIVE again. NOT_FOUND for a
+	// comes once the added space is ready and billed (the storage is ACTIVE
+	// again), or with the refusal. Setting the space up can take longer than one
+	// request: after about 50 seconds the call answers UNAVAILABLE ("still being
+	// set up"), which states nothing about the outcome; ask again with the same
+	// request_id to wait for, or read, the result. NOT_FOUND for a
 	// dedicated storage that is not the caller's Organization's or is deleted;
 	// FAILED_PRECONDITION when the storage is neither ACTIVE nor CAPACITY_BLOCKED
 	// (a full storage buys the blocks that unblock it; the new pool clears
 	// CAPACITY_BLOCKED once ready), the Workspace's Spend
 	// state does not allow new spending, the block is no longer offered or fewer
 	// blocks remain than asked; ALREADY_EXISTS for a request_id sent before with
-	// other fields. Retrying with the same request_id is safe.
+	// other fields. Retrying with the same request_id is safe: after a purchase
+	// it answers the same result, after a refusal it is a new attempt.
 	BuyDedicatedHiveBlocks(context.Context, *connect.Request[v1.BuyDedicatedHiveBlocksRequest]) (*connect.Response[v1.BuyDedicatedHiveBlocksResponse], error)
 	// ListStorageBuckets lists the Tenant's buckets with size and object count.
 	// The Tenant is the source of truth for buckets, so buckets made with an S3

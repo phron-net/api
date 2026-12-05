@@ -124,9 +124,10 @@ type StorageUsageDay struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// "YYYY-MM-DD" (UTC).
 	Date string `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"`
-	// The bytes stored on average over the day: the day's stored byte-minutes
-	// (each minute counts the bytes held in it) divided by the minutes of the
-	// day. For today it is divided by the minutes elapsed so far, so it is the
+	// The billed storage on average over the day: the day's storage byte-minutes
+	// (each minute counts the bytes billed in it: for shared storage the bytes
+	// stored, for dedicated storage the space reserved, whatever is stored)
+	// divided by the minutes of the day. For today it is divided by the minutes elapsed so far, so it is the
 	// average of the day until now. A day on which storage existed for only part
 	// of it still averages over the whole day (or the elapsed part, for today).
 	// Decimal bytes (1 GB = 10^9 bytes).
@@ -206,7 +207,7 @@ type GetStorageUsageSeriesResponse struct {
 	// Each day in order: the whole month for a past month, the 1st through today
 	// (UTC) for the current one. Empty when `unavailable` is true.
 	Days []*StorageUsageDay `protobuf:"bytes,2,rep,name=days,proto3" json:"days,omitempty"`
-	// The month's average stored bytes: all its stored byte-minutes divided by the
+	// The month's average billed storage (as on each day): all its storage byte-minutes divided by the
 	// minutes of the month (of the part elapsed, for the current month).
 	AverageStoredBytes int64 `protobuf:"varint,3,opt,name=average_stored_bytes,json=averageStoredBytes,proto3" json:"average_stored_bytes,omitempty"`
 	// The month's bytes sent to the internet and to Phron Servers: the sums of the
