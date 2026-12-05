@@ -36,6 +36,9 @@ const (
 	// StorageServiceGetStorageOverviewProcedure is the fully-qualified name of the StorageService's
 	// GetStorageOverview RPC.
 	StorageServiceGetStorageOverviewProcedure = "/zonhoren.phron.v1.StorageService/GetStorageOverview"
+	// StorageServiceGetStorageUsageSeriesProcedure is the fully-qualified name of the StorageService's
+	// GetStorageUsageSeries RPC.
+	StorageServiceGetStorageUsageSeriesProcedure = "/zonhoren.phron.v1.StorageService/GetStorageUsageSeries"
 	// StorageServiceGetStorageAvailabilityProcedure is the fully-qualified name of the StorageService's
 	// GetStorageAvailability RPC.
 	StorageServiceGetStorageAvailabilityProcedure = "/zonhoren.phron.v1.StorageService/GetStorageAvailability"
@@ -95,31 +98,40 @@ type StorageServiceClient interface {
 	// usage, cost this month, price and any zero-balance countdown. Safe to call
 	// before a Tenant exists (state NOT_CREATED).
 	GetStorageOverview(context.Context, *connect.Request[v1.GetStorageOverviewRequest]) (*connect.Response[v1.GetStorageOverviewResponse], error)
+	// GetStorageUsageSeries returns the Organization's Object Storage usage of one
+	// UTC month, day by day: the average stored bytes and the bytes sent out,
+	// split into data sent to the internet (billed) and data sent to Phron Servers
+	// (not charged). It covers all of the Organization's storage (every
+	// Workspace, Location, Cell and dedicated storage) and needs no storage to exist
+	// now: a month the Organization held nothing in answers zeros, and a past
+	// month is answerable for as long as billing holds its quantities. The
+	// figures are read from the billing record, so a part that could not be read
+	// sets `unavailable` and no zeros stand in its place. INVALID_ARGUMENT for a
+	// malformed month or one after the current month.
+	GetStorageUsageSeries(context.Context, *connect.Request[v1.GetStorageUsageSeriesRequest]) (*connect.Response[v1.GetStorageUsageSeriesResponse], error)
 	// GetStorageAvailability tells what the platform can create in a Location
 	// now, so clients ask the platform and never assume a fixed ceiling.
 	// Safe to call before any storage exists.
 	GetStorageAvailability(context.Context, *connect.Request[v1.GetStorageAvailabilityRequest]) (*connect.Response[v1.GetStorageAvailabilityResponse], error)
 	// QuoteDedicatedHive answers, before the customer confirms, what dedicated
-	// storage (storage of the Organization's own, shared with no other
-	// Organization) in a Location costs and includes, in the currency of the
-	// Wallet that pays for the Workspace; whether it can be created there now;
-	// and how many of the Organization's allowed dedicated storages are in use.
-	// Safe to call before any storage exists. INVALID_ARGUMENT for an id that is
-	// not a Location.
+	// storage (the Organization's own, shared with no other Organization) in a
+	// Location costs and includes, in the currency of the Wallet that pays for
+	// the Workspace; whether it can be created there now; and how many of the
+	// Organization's allowed dedicated storages are in use. Safe to call before
+	// any storage exists. INVALID_ARGUMENT for an id that is not a Location.
 	QuoteDedicatedHive(context.Context, *connect.Request[v1.QuoteDedicatedHiveRequest]) (*connect.Response[v1.QuoteDedicatedHiveResponse], error)
 	// CreateDedicatedHive creates dedicated storage in a Workspace and returns at
 	// once: it is built in the background and its state moves from PROVISIONING
-	// to ACTIVE (or FAILED). A Workspace may hold several, up to the
-	// Organization's limit (RESOURCE_EXHAUSTED once every allowed dedicated
-	// storage exists; the default limit is 5). FAILED_PRECONDITION when the
-	// Workspace's Spend state does not allow new spending, when the Location has
-	// no room or is not offered (the reason says which), and when
-	// accepted_monthly_fee or accepted_currency differs from what
-	// QuoteDedicatedHive answers now (the price changed: quote again).
-	// ALREADY_EXISTS for a name a live dedicated storage of the Workspace
-	// already has, or for a request_id sent before with other fields. The fee is
-	// billed by the hour from the first whole hour the storage is ACTIVE, until
-	// the hour it is deleted.
+	// to ACTIVE (or FAILED). A Workspace may hold several dedicated storages
+	// besides its shared storage, up to the Organization's limit (RESOURCE_EXHAUSTED
+	// once every allowed dedicated storage exists). FAILED_PRECONDITION when the
+	// Workspace's Spend state does not allow new spending, when the Location has no
+	// room or is not offered (the reason says which, in words for the customer), and
+	// when accepted_monthly_fee or accepted_currency differs from what
+	// QuoteDedicatedHive answers now (the price changed: quote again). ALREADY_EXISTS
+	// for a name a live dedicated storage of the Workspace already has, or for a
+	// request_id sent before with other fields. The fee is billed by the hour from
+	// the first whole hour the storage is ACTIVE, until the hour it is deleted.
 	CreateDedicatedHive(context.Context, *connect.Request[v1.CreateDedicatedHiveRequest]) (*connect.Response[v1.CreateDedicatedHiveResponse], error)
 	// ListDedicatedHives lists the Workspace's dedicated storages that are not
 	// deleted, oldest first, with the Organization's limit.
@@ -128,19 +140,19 @@ type StorageServiceClient interface {
 	// The Tenant is the source of truth for buckets, so buckets made with an S3
 	// tool appear here too. Empty before a Tenant exists.
 	ListStorageBuckets(context.Context, *connect.Request[v1.ListStorageBucketsRequest]) (*connect.Response[v1.ListStorageBucketsResponse], error)
-	// CreateStorageBucket creates a bucket. When the Organization has no Tenant
-	// yet this creates it too, in the Location the request names (see
-	// CreateStorageBucketRequest.location), which needs a positive balance
-	// (FAILED_PRECONDITION otherwise). Idempotent for the Tenant, and for a
-	// bucket the caller already has under that name. While the Tenant is
-	// provisioning the response carries no bucket, only the state and progress;
-	// the bucket is created as soon as the Tenant is ready. With object_lock the
-	// bucket is made lock-enabled by Phron (keys cannot make one); that needs a
-	// ready Tenant (FAILED_PRECONDITION while it is being prepared) and cannot
-	// be added to a bucket that exists without it (FAILED_PRECONDITION).
-	// With dedicated_hive_id the bucket is made in that dedicated storage, which
-	// is never created here (CreateDedicatedHive); one that is still being
-	// prepared answers FAILED_PRECONDITION.
+	// CreateStorageBucket creates a bucket in the storage the request names: a
+	// dedicated storage (dedicated_hive_id), or the Workspace's shared storage in a
+	// Location. When the Workspace has no shared storage in that Location yet, this
+	// creates it too, which needs a Spend state that allows new spending
+	// (FAILED_PRECONDITION otherwise). Idempotent for a bucket the caller already
+	// has under that name. While the storage is being prepared the response carries
+	// no bucket, only the state and progress; the bucket is created as soon as the
+	// storage is ready. With object_lock the bucket is made lock-enabled by Phron
+	// (keys cannot make one); that needs ready storage (FAILED_PRECONDITION while it
+	// is being prepared) and cannot be added to a bucket that exists without it
+	// (FAILED_PRECONDITION). With dedicated_hive_id the bucket is made in that
+	// dedicated storage, which is never created here (CreateDedicatedHive); one that
+	// is still being prepared answers FAILED_PRECONDITION.
 	CreateStorageBucket(context.Context, *connect.Request[v1.CreateStorageBucketRequest]) (*connect.Response[v1.CreateStorageBucketResponse], error)
 	// DeleteStorageBucket deletes an EMPTY bucket (FAILED_PRECONDITION
 	// otherwise), as S3 does. FAILED_PRECONDITION too while Phron has content in
@@ -178,8 +190,8 @@ type StorageServiceClient interface {
 	DismissStorageKeyCreatorNotice(context.Context, *connect.Request[v1.DismissStorageKeyCreatorNoticeRequest]) (*connect.Response[v1.DismissStorageKeyCreatorNoticeResponse], error)
 	// SetStorageBucketLimit sets a bucket's optional size limit, a spend guard,
 	// on an existing bucket (NOT_FOUND otherwise). Takes effect without a
-	// restart, but not at once on every server: the response carries a
-	// limit_state that tells how far it has got.
+	// restart, but not at once everywhere: the response carries a limit_state that
+	// tells how far it has got.
 	SetStorageBucketLimit(context.Context, *connect.Request[v1.SetStorageBucketLimitRequest]) (*connect.Response[v1.SetStorageBucketLimitResponse], error)
 	// ClearStorageBucketLimit removes a bucket's limit. Idempotent.
 	ClearStorageBucketLimit(context.Context, *connect.Request[v1.ClearStorageBucketLimitRequest]) (*connect.Response[v1.ClearStorageBucketLimitResponse], error)
@@ -206,6 +218,12 @@ func NewStorageServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			httpClient,
 			baseURL+StorageServiceGetStorageOverviewProcedure,
 			connect.WithSchema(storageServiceMethods.ByName("GetStorageOverview")),
+			connect.WithClientOptions(opts...),
+		),
+		getStorageUsageSeries: connect.NewClient[v1.GetStorageUsageSeriesRequest, v1.GetStorageUsageSeriesResponse](
+			httpClient,
+			baseURL+StorageServiceGetStorageUsageSeriesProcedure,
+			connect.WithSchema(storageServiceMethods.ByName("GetStorageUsageSeries")),
 			connect.WithClientOptions(opts...),
 		),
 		getStorageAvailability: connect.NewClient[v1.GetStorageAvailabilityRequest, v1.GetStorageAvailabilityResponse](
@@ -316,6 +334,7 @@ func NewStorageServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 // storageServiceClient implements StorageServiceClient.
 type storageServiceClient struct {
 	getStorageOverview             *connect.Client[v1.GetStorageOverviewRequest, v1.GetStorageOverviewResponse]
+	getStorageUsageSeries          *connect.Client[v1.GetStorageUsageSeriesRequest, v1.GetStorageUsageSeriesResponse]
 	getStorageAvailability         *connect.Client[v1.GetStorageAvailabilityRequest, v1.GetStorageAvailabilityResponse]
 	quoteDedicatedHive             *connect.Client[v1.QuoteDedicatedHiveRequest, v1.QuoteDedicatedHiveResponse]
 	createDedicatedHive            *connect.Client[v1.CreateDedicatedHiveRequest, v1.CreateDedicatedHiveResponse]
@@ -338,6 +357,11 @@ type storageServiceClient struct {
 // GetStorageOverview calls zonhoren.phron.v1.StorageService.GetStorageOverview.
 func (c *storageServiceClient) GetStorageOverview(ctx context.Context, req *connect.Request[v1.GetStorageOverviewRequest]) (*connect.Response[v1.GetStorageOverviewResponse], error) {
 	return c.getStorageOverview.CallUnary(ctx, req)
+}
+
+// GetStorageUsageSeries calls zonhoren.phron.v1.StorageService.GetStorageUsageSeries.
+func (c *storageServiceClient) GetStorageUsageSeries(ctx context.Context, req *connect.Request[v1.GetStorageUsageSeriesRequest]) (*connect.Response[v1.GetStorageUsageSeriesResponse], error) {
+	return c.getStorageUsageSeries.CallUnary(ctx, req)
 }
 
 // GetStorageAvailability calls zonhoren.phron.v1.StorageService.GetStorageAvailability.
@@ -432,31 +456,40 @@ type StorageServiceHandler interface {
 	// usage, cost this month, price and any zero-balance countdown. Safe to call
 	// before a Tenant exists (state NOT_CREATED).
 	GetStorageOverview(context.Context, *connect.Request[v1.GetStorageOverviewRequest]) (*connect.Response[v1.GetStorageOverviewResponse], error)
+	// GetStorageUsageSeries returns the Organization's Object Storage usage of one
+	// UTC month, day by day: the average stored bytes and the bytes sent out,
+	// split into data sent to the internet (billed) and data sent to Phron Servers
+	// (not charged). It covers all of the Organization's storage (every
+	// Workspace, Location, Cell and dedicated storage) and needs no storage to exist
+	// now: a month the Organization held nothing in answers zeros, and a past
+	// month is answerable for as long as billing holds its quantities. The
+	// figures are read from the billing record, so a part that could not be read
+	// sets `unavailable` and no zeros stand in its place. INVALID_ARGUMENT for a
+	// malformed month or one after the current month.
+	GetStorageUsageSeries(context.Context, *connect.Request[v1.GetStorageUsageSeriesRequest]) (*connect.Response[v1.GetStorageUsageSeriesResponse], error)
 	// GetStorageAvailability tells what the platform can create in a Location
 	// now, so clients ask the platform and never assume a fixed ceiling.
 	// Safe to call before any storage exists.
 	GetStorageAvailability(context.Context, *connect.Request[v1.GetStorageAvailabilityRequest]) (*connect.Response[v1.GetStorageAvailabilityResponse], error)
 	// QuoteDedicatedHive answers, before the customer confirms, what dedicated
-	// storage (storage of the Organization's own, shared with no other
-	// Organization) in a Location costs and includes, in the currency of the
-	// Wallet that pays for the Workspace; whether it can be created there now;
-	// and how many of the Organization's allowed dedicated storages are in use.
-	// Safe to call before any storage exists. INVALID_ARGUMENT for an id that is
-	// not a Location.
+	// storage (the Organization's own, shared with no other Organization) in a
+	// Location costs and includes, in the currency of the Wallet that pays for
+	// the Workspace; whether it can be created there now; and how many of the
+	// Organization's allowed dedicated storages are in use. Safe to call before
+	// any storage exists. INVALID_ARGUMENT for an id that is not a Location.
 	QuoteDedicatedHive(context.Context, *connect.Request[v1.QuoteDedicatedHiveRequest]) (*connect.Response[v1.QuoteDedicatedHiveResponse], error)
 	// CreateDedicatedHive creates dedicated storage in a Workspace and returns at
 	// once: it is built in the background and its state moves from PROVISIONING
-	// to ACTIVE (or FAILED). A Workspace may hold several, up to the
-	// Organization's limit (RESOURCE_EXHAUSTED once every allowed dedicated
-	// storage exists; the default limit is 5). FAILED_PRECONDITION when the
-	// Workspace's Spend state does not allow new spending, when the Location has
-	// no room or is not offered (the reason says which), and when
-	// accepted_monthly_fee or accepted_currency differs from what
-	// QuoteDedicatedHive answers now (the price changed: quote again).
-	// ALREADY_EXISTS for a name a live dedicated storage of the Workspace
-	// already has, or for a request_id sent before with other fields. The fee is
-	// billed by the hour from the first whole hour the storage is ACTIVE, until
-	// the hour it is deleted.
+	// to ACTIVE (or FAILED). A Workspace may hold several dedicated storages
+	// besides its shared storage, up to the Organization's limit (RESOURCE_EXHAUSTED
+	// once every allowed dedicated storage exists). FAILED_PRECONDITION when the
+	// Workspace's Spend state does not allow new spending, when the Location has no
+	// room or is not offered (the reason says which, in words for the customer), and
+	// when accepted_monthly_fee or accepted_currency differs from what
+	// QuoteDedicatedHive answers now (the price changed: quote again). ALREADY_EXISTS
+	// for a name a live dedicated storage of the Workspace already has, or for a
+	// request_id sent before with other fields. The fee is billed by the hour from
+	// the first whole hour the storage is ACTIVE, until the hour it is deleted.
 	CreateDedicatedHive(context.Context, *connect.Request[v1.CreateDedicatedHiveRequest]) (*connect.Response[v1.CreateDedicatedHiveResponse], error)
 	// ListDedicatedHives lists the Workspace's dedicated storages that are not
 	// deleted, oldest first, with the Organization's limit.
@@ -465,19 +498,19 @@ type StorageServiceHandler interface {
 	// The Tenant is the source of truth for buckets, so buckets made with an S3
 	// tool appear here too. Empty before a Tenant exists.
 	ListStorageBuckets(context.Context, *connect.Request[v1.ListStorageBucketsRequest]) (*connect.Response[v1.ListStorageBucketsResponse], error)
-	// CreateStorageBucket creates a bucket. When the Organization has no Tenant
-	// yet this creates it too, in the Location the request names (see
-	// CreateStorageBucketRequest.location), which needs a positive balance
-	// (FAILED_PRECONDITION otherwise). Idempotent for the Tenant, and for a
-	// bucket the caller already has under that name. While the Tenant is
-	// provisioning the response carries no bucket, only the state and progress;
-	// the bucket is created as soon as the Tenant is ready. With object_lock the
-	// bucket is made lock-enabled by Phron (keys cannot make one); that needs a
-	// ready Tenant (FAILED_PRECONDITION while it is being prepared) and cannot
-	// be added to a bucket that exists without it (FAILED_PRECONDITION).
-	// With dedicated_hive_id the bucket is made in that dedicated storage, which
-	// is never created here (CreateDedicatedHive); one that is still being
-	// prepared answers FAILED_PRECONDITION.
+	// CreateStorageBucket creates a bucket in the storage the request names: a
+	// dedicated storage (dedicated_hive_id), or the Workspace's shared storage in a
+	// Location. When the Workspace has no shared storage in that Location yet, this
+	// creates it too, which needs a Spend state that allows new spending
+	// (FAILED_PRECONDITION otherwise). Idempotent for a bucket the caller already
+	// has under that name. While the storage is being prepared the response carries
+	// no bucket, only the state and progress; the bucket is created as soon as the
+	// storage is ready. With object_lock the bucket is made lock-enabled by Phron
+	// (keys cannot make one); that needs ready storage (FAILED_PRECONDITION while it
+	// is being prepared) and cannot be added to a bucket that exists without it
+	// (FAILED_PRECONDITION). With dedicated_hive_id the bucket is made in that
+	// dedicated storage, which is never created here (CreateDedicatedHive); one that
+	// is still being prepared answers FAILED_PRECONDITION.
 	CreateStorageBucket(context.Context, *connect.Request[v1.CreateStorageBucketRequest]) (*connect.Response[v1.CreateStorageBucketResponse], error)
 	// DeleteStorageBucket deletes an EMPTY bucket (FAILED_PRECONDITION
 	// otherwise), as S3 does. FAILED_PRECONDITION too while Phron has content in
@@ -515,8 +548,8 @@ type StorageServiceHandler interface {
 	DismissStorageKeyCreatorNotice(context.Context, *connect.Request[v1.DismissStorageKeyCreatorNoticeRequest]) (*connect.Response[v1.DismissStorageKeyCreatorNoticeResponse], error)
 	// SetStorageBucketLimit sets a bucket's optional size limit, a spend guard,
 	// on an existing bucket (NOT_FOUND otherwise). Takes effect without a
-	// restart, but not at once on every server: the response carries a
-	// limit_state that tells how far it has got.
+	// restart, but not at once everywhere: the response carries a limit_state that
+	// tells how far it has got.
 	SetStorageBucketLimit(context.Context, *connect.Request[v1.SetStorageBucketLimitRequest]) (*connect.Response[v1.SetStorageBucketLimitResponse], error)
 	// ClearStorageBucketLimit removes a bucket's limit. Idempotent.
 	ClearStorageBucketLimit(context.Context, *connect.Request[v1.ClearStorageBucketLimitRequest]) (*connect.Response[v1.ClearStorageBucketLimitResponse], error)
@@ -539,6 +572,12 @@ func NewStorageServiceHandler(svc StorageServiceHandler, opts ...connect.Handler
 		StorageServiceGetStorageOverviewProcedure,
 		svc.GetStorageOverview,
 		connect.WithSchema(storageServiceMethods.ByName("GetStorageOverview")),
+		connect.WithHandlerOptions(opts...),
+	)
+	storageServiceGetStorageUsageSeriesHandler := connect.NewUnaryHandler(
+		StorageServiceGetStorageUsageSeriesProcedure,
+		svc.GetStorageUsageSeries,
+		connect.WithSchema(storageServiceMethods.ByName("GetStorageUsageSeries")),
 		connect.WithHandlerOptions(opts...),
 	)
 	storageServiceGetStorageAvailabilityHandler := connect.NewUnaryHandler(
@@ -647,6 +686,8 @@ func NewStorageServiceHandler(svc StorageServiceHandler, opts ...connect.Handler
 		switch r.URL.Path {
 		case StorageServiceGetStorageOverviewProcedure:
 			storageServiceGetStorageOverviewHandler.ServeHTTP(w, r)
+		case StorageServiceGetStorageUsageSeriesProcedure:
+			storageServiceGetStorageUsageSeriesHandler.ServeHTTP(w, r)
 		case StorageServiceGetStorageAvailabilityProcedure:
 			storageServiceGetStorageAvailabilityHandler.ServeHTTP(w, r)
 		case StorageServiceQuoteDedicatedHiveProcedure:
@@ -692,6 +733,10 @@ type UnimplementedStorageServiceHandler struct{}
 
 func (UnimplementedStorageServiceHandler) GetStorageOverview(context.Context, *connect.Request[v1.GetStorageOverviewRequest]) (*connect.Response[v1.GetStorageOverviewResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.StorageService.GetStorageOverview is not implemented"))
+}
+
+func (UnimplementedStorageServiceHandler) GetStorageUsageSeries(context.Context, *connect.Request[v1.GetStorageUsageSeriesRequest]) (*connect.Response[v1.GetStorageUsageSeriesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.StorageService.GetStorageUsageSeries is not implemented"))
 }
 
 func (UnimplementedStorageServiceHandler) GetStorageAvailability(context.Context, *connect.Request[v1.GetStorageAvailabilityRequest]) (*connect.Response[v1.GetStorageAvailabilityResponse], error) {

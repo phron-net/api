@@ -368,6 +368,10 @@ func (x *QuoteServerRequest) GetUplink() ServerUplink {
 type QuoteServerResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Absent when problems is not empty, or when no Server Price is in effect.
+	// A quote is for a Server that is not enrolled in scheduled disk backups
+	// (they are optional): its hourly_price excludes them and
+	// scheduled_disk_backup_hourly_price is "0". The rate is
+	// ServerPrice.scheduled_disk_backup_gib.
 	Price    *ServerSizePrice     `protobuf:"bytes,1,opt,name=price,proto3,oneof" json:"price,omitempty"`
 	Problems []*ServerSizeProblem `protobuf:"bytes,2,rep,name=problems,proto3" json:"problems,omitempty"`
 	// Whether the quoted Server would own its /64 (see Server.own_prefix): the
@@ -753,9 +757,9 @@ type CreateServerRequest struct {
 	// ServerUplinkRate.hourly_price each hour. When no such host in the Location
 	// has room the Server is created on 1 Gbps Shared and charged nothing for the
 	// tier: setting the link up usually takes 1-2 business days, and the customer
-	// then changes the tier with ResizeServer.
-	// INVALID_ARGUMENT with the problem "uplink" when the price book does not
-	// sell it. Part of what an idempotent retry must repeat.
+	// then changes the tier with ResizeServer. INVALID_ARGUMENT with the problem
+	// "uplink" when the price book does not sell it. Part of what an idempotent
+	// retry must repeat.
 	Uplink        ServerUplink `protobuf:"varint,16,opt,name=uplink,proto3,enum=zonhoren.phron.v1.ServerUplink" json:"uplink,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1632,8 +1636,8 @@ type QuoteServerResizeRequest struct {
 	PreferRestart bool `protobuf:"varint,3,opt,name=prefer_restart,json=preferRestart,proto3" json:"prefer_restart,omitempty"`
 	// As ResizeServerRequest.own_prefix: buy or give up the own /64; absent keeps it.
 	OwnPrefix *bool `protobuf:"varint,4,opt,name=own_prefix,json=ownPrefix,proto3,oneof" json:"own_prefix,omitempty"`
-	// As ResizeServerRequest.uplink: the tier after the resize; UNSPECIFIED keeps
-	// the Server's. The price then includes the tier's fee.
+	// As ResizeServerRequest.uplink: the tier after the resize; UNSPECIFIED
+	// keeps the Server's. The price then includes the tier's fee.
 	Uplink        ServerUplink `protobuf:"varint,5,opt,name=uplink,proto3,enum=zonhoren.phron.v1.ServerUplink" json:"uplink,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1942,7 +1946,8 @@ type QuoteServerResizeLimitResponse struct {
 	Outcome ServerResizeOutcome `protobuf:"varint,5,opt,name=outcome,proto3,enum=zonhoren.phron.v1.ServerResizeOutcome" json:"outcome,omitempty"`
 	// Whether the guest would restart at `largest`.
 	Restarts bool `protobuf:"varint,6,opt,name=restarts,proto3" json:"restarts,omitempty"`
-	// When not fits: why, in a sentence you can show to a user.
+	// When not fits: why, in a sentence you can show to a user that never
+	// names a host.
 	UnavailableReason string `protobuf:"bytes,7,opt,name=unavailable_reason,json=unavailableReason,proto3" json:"unavailable_reason,omitempty"`
 	// When not fits because the two values asked for break a size rule whatever
 	// the third is: the problems, as QuoteServerResizeResponse.problems.
@@ -3531,10 +3536,10 @@ type CreateCustomOperatingSystemRequest struct {
 	//	*CreateCustomOperatingSystemRequest_CustomOperatingSystemId
 	Source isCreateCustomOperatingSystemRequest_Source `protobuf_oneof:"source"`
 	// The Location to store it in. Empty means the source's Location (a disk
-	// backup's Server's, a Custom Operating System's own). An object in a bucket needs
-	// one (the bucket's Location is not used: the disk is copied inside the platform).
-	// A disk backup cannot be saved to another Location (INVALID_ARGUMENT): copy
-	// the Custom Operating System instead.
+	// backup's Server's, a Custom Operating System's own). An object in a bucket
+	// needs one (the bucket's Location is not used: the disk is copied inside the
+	// platform). A disk backup cannot be saved to another Location
+	// (INVALID_ARGUMENT): copy the Custom Operating System instead.
 	Location string `protobuf:"bytes,8,opt,name=location,proto3" json:"location,omitempty"`
 	// The system runs cloud-init (see CustomOperatingSystem.cloud_init).
 	CloudInit bool `protobuf:"varint,9,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`

@@ -173,19 +173,18 @@ type ServerServiceClient interface {
 	ListOperatingSystems(context.Context, *connect.Request[v1.ListOperatingSystemsRequest]) (*connect.Response[v1.ListOperatingSystemsResponse], error)
 	// ListServerLocations lists every Location a Server can live in, each with
 	// whether new Servers can be created there now. A Location is offered while
-	// it has capacity that takes new Servers, read live; one that is
-	// not says why in available/unavailable_reason.
+	// it has capacity that takes new Servers, read live; one that is not says
+	// why in available/unavailable_reason.
 	ListServerLocations(context.Context, *connect.Request[v1.ListServerLocationsRequest]) (*connect.Response[v1.ListServerLocationsResponse], error)
 	// CreateServer creates a Server and starts its build. Billing starts when it
 	// is accepted. FAILED_PRECONDITION when the balance is not positive or the
 	// Organization has not passed its identity check (a pass never runs out);
-	// RESOURCE_EXHAUSTED when
-	// the platform has no room for another Server of that size in the chosen
-	// Location (the message says so and nothing is charged); INVALID_ARGUMENT
-	// for a Location that is unknown or not offered now; NOT_FOUND for an
-	// unknown or no longer offered Operating System or SSH key. There is no limit on the
-	// number of Servers an Organization may have beyond its balance and the
-	// platform's capacity.
+	// RESOURCE_EXHAUSTED when the platform has no room for another Server of that
+	// size in the chosen Location (the message says so and nothing is charged);
+	// INVALID_ARGUMENT for a Location that is unknown or not offered now;
+	// NOT_FOUND for an unknown or no longer offered Operating System or SSH key.
+	// There is no limit on the number of Servers an Organization may have beyond
+	// its balance and the platform's capacity.
 	//
 	// Idempotent on request_id: repeating a call with the same request_id and
 	// the same fields returns the same Server and creates no second one. The
@@ -233,10 +232,10 @@ type ServerServiceClient interface {
 	//   either way it keeps its address;
 	// - more disk only: grown in place with no restart;
 	// - another uplink tier (`uplink`; the size may stay as it is): to 10 Gbps
-	//   Shared it moves while it runs to a host with a 10 Gbit link in its series
-	//   and Location, or stays where it is when its host has one; to 1 Gbps Shared
-	//   it stays where it is. The tier's fee is charged for every hour in which
-	//   the Server held 10 Gbps Shared at any moment;
+	//   Shared it moves while it runs to a host with a 10 Gbit link in its
+	//   series and Location, or stays where it is when its host has one; to
+	//   1 Gbps Shared it stays where it is. The tier's fee is charged for every
+	//   hour in which the Server held 10 Gbps Shared at any moment;
 	// - an own /64 bought, given up (own_prefix), or removed because the new
 	//   size is below the series' threshold: it restarts with its new address,
 	//   on its own host when that holds the size.
@@ -254,10 +253,11 @@ type ServerServiceClient interface {
 	// the room was taken in the meantime. These refusals are answers (available
 	// false with a reason or the problems), not errors: no room for the size (with
 	// the series that could take it), a size that breaks the size rules, and a
-	// change ResizeServer rejects (another tier, a smaller disk, another kind of
-	// IPv6 address). FAILED_PRECONDITION for a Server that is not RUNNING or
-	// STOPPED, as ResizeServer; UNAVAILABLE when the answer cannot be determined
-	// right now (retry later). NOT_FOUND for a Server of another Organization.
+	// change ResizeServer rejects (another tier, a smaller disk, or an own /64
+	// the size may not buy). FAILED_PRECONDITION for a Server that is not RUNNING
+	// or STOPPED, as ResizeServer; UNAVAILABLE when the answer cannot be
+	// determined right now (retry later). NOT_FOUND for a Server of another
+	// Organization.
 	QuoteServerResize(context.Context, *connect.Request[v1.QuoteServerResizeRequest]) (*connect.Response[v1.QuoteServerResizeResponse], error)
 	// QuoteServerResizeLimit takes two of vCPUs, memory and disk and answers the
 	// smallest and the largest value of the third that ResizeServer would accept
@@ -327,17 +327,18 @@ type ServerServiceClient interface {
 	// EnrollServerDiskBackups turns scheduled disk backups on for a Server (they
 	// are optional; a new Server is not enrolled). From the next scheduled slot a
 	// copy is taken each day, and every hour the Server is enrolled is charged
-	// the scheduled disk backup rate, per GiB of its disk. The response carries
-	// the Server with scheduled_disk_backups_enrolled true. Idempotent on an
-	// enrolled Server. FAILED_PRECONDITION while the Server is not RUNNING or
-	// STOPPED, or is quarantined.
+	// the scheduled disk backup rate, per GiB of its disk (Server.price). The
+	// response carries the Server with scheduled_disk_backups_enrolled true.
+	// Idempotent on an enrolled Server. FAILED_PRECONDITION while the Server is
+	// not RUNNING or STOPPED, or is quarantined.
 	EnrollServerDiskBackups(context.Context, *connect.Request[v1.EnrollServerDiskBackupsRequest]) (*connect.Response[v1.EnrollServerDiskBackupsResponse], error)
 	// UnenrollServerDiskBackups turns scheduled disk backups off: no new
-	// scheduled copy is taken and the rate stops from the next hour. Copies
-	// already taken stay restorable until they expire (seven days after they
-	// were taken). The response carries the Server with
-	// scheduled_disk_backups_enrolled false. Idempotent on an unenrolled Server.
-	// FAILED_PRECONDITION while the Server is quarantined or DELETED.
+	// scheduled copy is taken and the scheduled disk backup rate stops from the
+	// next hour. Copies already taken stay restorable until they expire (seven
+	// days after they were taken); this call does not delete them. The response
+	// carries the Server with scheduled_disk_backups_enrolled false. Idempotent on
+	// an unenrolled Server. FAILED_PRECONDITION while the Server is quarantined or
+	// DELETED.
 	UnenrollServerDiskBackups(context.Context, *connect.Request[v1.UnenrollServerDiskBackupsRequest]) (*connect.Response[v1.UnenrollServerDiskBackupsResponse], error)
 	// ListServerDiskBackups lists a Server's disk backups: the scheduled ones, the
 	// on-demand ones and the "Before restore" copies, told apart by
@@ -976,19 +977,18 @@ type ServerServiceHandler interface {
 	ListOperatingSystems(context.Context, *connect.Request[v1.ListOperatingSystemsRequest]) (*connect.Response[v1.ListOperatingSystemsResponse], error)
 	// ListServerLocations lists every Location a Server can live in, each with
 	// whether new Servers can be created there now. A Location is offered while
-	// it has capacity that takes new Servers, read live; one that is
-	// not says why in available/unavailable_reason.
+	// it has capacity that takes new Servers, read live; one that is not says
+	// why in available/unavailable_reason.
 	ListServerLocations(context.Context, *connect.Request[v1.ListServerLocationsRequest]) (*connect.Response[v1.ListServerLocationsResponse], error)
 	// CreateServer creates a Server and starts its build. Billing starts when it
 	// is accepted. FAILED_PRECONDITION when the balance is not positive or the
 	// Organization has not passed its identity check (a pass never runs out);
-	// RESOURCE_EXHAUSTED when
-	// the platform has no room for another Server of that size in the chosen
-	// Location (the message says so and nothing is charged); INVALID_ARGUMENT
-	// for a Location that is unknown or not offered now; NOT_FOUND for an
-	// unknown or no longer offered Operating System or SSH key. There is no limit on the
-	// number of Servers an Organization may have beyond its balance and the
-	// platform's capacity.
+	// RESOURCE_EXHAUSTED when the platform has no room for another Server of that
+	// size in the chosen Location (the message says so and nothing is charged);
+	// INVALID_ARGUMENT for a Location that is unknown or not offered now;
+	// NOT_FOUND for an unknown or no longer offered Operating System or SSH key.
+	// There is no limit on the number of Servers an Organization may have beyond
+	// its balance and the platform's capacity.
 	//
 	// Idempotent on request_id: repeating a call with the same request_id and
 	// the same fields returns the same Server and creates no second one. The
@@ -1036,10 +1036,10 @@ type ServerServiceHandler interface {
 	//   either way it keeps its address;
 	// - more disk only: grown in place with no restart;
 	// - another uplink tier (`uplink`; the size may stay as it is): to 10 Gbps
-	//   Shared it moves while it runs to a host with a 10 Gbit link in its series
-	//   and Location, or stays where it is when its host has one; to 1 Gbps Shared
-	//   it stays where it is. The tier's fee is charged for every hour in which
-	//   the Server held 10 Gbps Shared at any moment;
+	//   Shared it moves while it runs to a host with a 10 Gbit link in its
+	//   series and Location, or stays where it is when its host has one; to
+	//   1 Gbps Shared it stays where it is. The tier's fee is charged for every
+	//   hour in which the Server held 10 Gbps Shared at any moment;
 	// - an own /64 bought, given up (own_prefix), or removed because the new
 	//   size is below the series' threshold: it restarts with its new address,
 	//   on its own host when that holds the size.
@@ -1057,10 +1057,11 @@ type ServerServiceHandler interface {
 	// the room was taken in the meantime. These refusals are answers (available
 	// false with a reason or the problems), not errors: no room for the size (with
 	// the series that could take it), a size that breaks the size rules, and a
-	// change ResizeServer rejects (another tier, a smaller disk, another kind of
-	// IPv6 address). FAILED_PRECONDITION for a Server that is not RUNNING or
-	// STOPPED, as ResizeServer; UNAVAILABLE when the answer cannot be determined
-	// right now (retry later). NOT_FOUND for a Server of another Organization.
+	// change ResizeServer rejects (another tier, a smaller disk, or an own /64
+	// the size may not buy). FAILED_PRECONDITION for a Server that is not RUNNING
+	// or STOPPED, as ResizeServer; UNAVAILABLE when the answer cannot be
+	// determined right now (retry later). NOT_FOUND for a Server of another
+	// Organization.
 	QuoteServerResize(context.Context, *connect.Request[v1.QuoteServerResizeRequest]) (*connect.Response[v1.QuoteServerResizeResponse], error)
 	// QuoteServerResizeLimit takes two of vCPUs, memory and disk and answers the
 	// smallest and the largest value of the third that ResizeServer would accept
@@ -1130,17 +1131,18 @@ type ServerServiceHandler interface {
 	// EnrollServerDiskBackups turns scheduled disk backups on for a Server (they
 	// are optional; a new Server is not enrolled). From the next scheduled slot a
 	// copy is taken each day, and every hour the Server is enrolled is charged
-	// the scheduled disk backup rate, per GiB of its disk. The response carries
-	// the Server with scheduled_disk_backups_enrolled true. Idempotent on an
-	// enrolled Server. FAILED_PRECONDITION while the Server is not RUNNING or
-	// STOPPED, or is quarantined.
+	// the scheduled disk backup rate, per GiB of its disk (Server.price). The
+	// response carries the Server with scheduled_disk_backups_enrolled true.
+	// Idempotent on an enrolled Server. FAILED_PRECONDITION while the Server is
+	// not RUNNING or STOPPED, or is quarantined.
 	EnrollServerDiskBackups(context.Context, *connect.Request[v1.EnrollServerDiskBackupsRequest]) (*connect.Response[v1.EnrollServerDiskBackupsResponse], error)
 	// UnenrollServerDiskBackups turns scheduled disk backups off: no new
-	// scheduled copy is taken and the rate stops from the next hour. Copies
-	// already taken stay restorable until they expire (seven days after they
-	// were taken). The response carries the Server with
-	// scheduled_disk_backups_enrolled false. Idempotent on an unenrolled Server.
-	// FAILED_PRECONDITION while the Server is quarantined or DELETED.
+	// scheduled copy is taken and the scheduled disk backup rate stops from the
+	// next hour. Copies already taken stay restorable until they expire (seven
+	// days after they were taken); this call does not delete them. The response
+	// carries the Server with scheduled_disk_backups_enrolled false. Idempotent on
+	// an unenrolled Server. FAILED_PRECONDITION while the Server is quarantined or
+	// DELETED.
 	UnenrollServerDiskBackups(context.Context, *connect.Request[v1.UnenrollServerDiskBackupsRequest]) (*connect.Response[v1.UnenrollServerDiskBackupsResponse], error)
 	// ListServerDiskBackups lists a Server's disk backups: the scheduled ones, the
 	// on-demand ones and the "Before restore" copies, told apart by

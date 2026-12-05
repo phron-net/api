@@ -22,7 +22,8 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Where a Server is in its life.
+// Where a Server is in its life. This is the whole set of states, and the hosts
+// behind them are never visible.
 //
 // A Server's state is its LIFECYCLE and its POWER together. Quarantine (see
 // Server.quarantined) is deliberately not a state: it can hold at any time
@@ -622,7 +623,8 @@ func (PrivateNetworkState) EnumDescriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{9}
 }
 
-// The bandwidth of a Server's network connection.
+// The bandwidth of a Server's network connection. The tier is chosen with the
+// Server.
 type ServerUplink int32
 
 const (
@@ -1432,7 +1434,8 @@ type ServerPrice struct {
 	// while the price has no rate for it (no own /64 can then be bought).
 	OwnPrefixHourlyPrice string `protobuf:"bytes,10,opt,name=own_prefix_hourly_price,json=ownPrefixHourlyPrice,proto3" json:"own_prefix_hourly_price,omitempty"`
 	// The price and included outbound traffic of each uplink tier a Server can
-	// hold (Server.uplink). 1 Gbps Shared is always listed; 10 Gbps Shared is
+	// hold (Server.uplink). A Server holds one tier, and its included traffic is
+	// that tier's allowance. 1 Gbps Shared is always listed; 10 Gbps Shared is
 	// listed while it is sold.
 	UplinkRates   []*ServerUplinkRate `protobuf:"bytes,11,rep,name=uplink_rates,json=uplinkRates,proto3" json:"uplink_rates,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1674,8 +1677,6 @@ type ServerSizeRules struct {
 	// (OperatingSystem.min_disk_gib), and the larger of the two applies. The
 	// largest disk is the size's own (ServerShapeSize.max_disk_gib).
 	MinDiskGib int32 `protobuf:"varint,9,opt,name=min_disk_gib,json=minDiskGib,proto3" json:"min_disk_gib,omitempty"`
-	// Reserved for platform use; clients can ignore it. A decimal string.
-	SharedVcpusPerThread string `protobuf:"bytes,13,opt,name=shared_vcpus_per_thread,json=sharedVcpusPerThread,proto3" json:"shared_vcpus_per_thread,omitempty"`
 	// The upper limits of each Server series, one entry per series that has a
 	// limit of its own. The maximums above apply to a series with no entry, and
 	// to a field an entry leaves out. The minimums are the same in every series.
@@ -1685,9 +1686,9 @@ type ServerSizeRules struct {
 	SeriesLimits []*ServerSeriesSizeLimits `protobuf:"bytes,14,rep,name=series_limits,json=seriesLimits,proto3" json:"series_limits,omitempty"`
 	// The memory options of each Server series and every size each one sells: a
 	// Server's memory is always the figure of one option of its series for its
-	// tier and vCPUs, never a free choice. A series can have several options
-	// (for example more or less memory per vCPU); two options may give the same
-	// figure for a size.
+	// tier and vCPUs, never a free choice. A series can have several options (for
+	// example more or less memory per vCPU); two options may give the same figure
+	// for a size. A series with no option sells no size.
 	HostShapes    []*ServerHostShape `protobuf:"bytes,17,rep,name=host_shapes,json=hostShapes,proto3" json:"host_shapes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1756,13 +1757,6 @@ func (x *ServerSizeRules) GetMinDiskGib() int32 {
 		return x.MinDiskGib
 	}
 	return 0
-}
-
-func (x *ServerSizeRules) GetSharedVcpusPerThread() string {
-	if x != nil {
-		return x.SharedVcpusPerThread
-	}
-	return ""
 }
 
 func (x *ServerSizeRules) GetSeriesLimits() []*ServerSeriesSizeLimits {
@@ -1924,8 +1918,7 @@ type ServerSeriesSizeLimits struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The series code (ServerSeries.code), e.g. "I-SPR".
 	SeriesCode string `protobuf:"bytes,1,opt,name=series_code,json=seriesCode,proto3" json:"series_code,omitempty"`
-	// Each limit is absent when the series has none of its own: the maximum of
-	// ServerSizeRules applies.
+	// Each limit is absent when the series has none of its own: the maximum of ServerSizeRules applies.
 	MaxSharedVcpus    *int32 `protobuf:"varint,2,opt,name=max_shared_vcpus,json=maxSharedVcpus,proto3,oneof" json:"max_shared_vcpus,omitempty"`
 	MaxDedicatedVcpus *int32 `protobuf:"varint,3,opt,name=max_dedicated_vcpus,json=maxDedicatedVcpus,proto3,oneof" json:"max_dedicated_vcpus,omitempty"`
 	// From this many vCPUs of the tier on, a Server of this series may buy its own
@@ -2021,8 +2014,8 @@ type ServerSizePrice struct {
 	// The own IPv6 /64's part of hourly_price (ServerPrice.own_prefix_hourly_price),
 	// "0" for a Server or a quote without one.
 	OwnPrefixHourlyPrice string `protobuf:"bytes,6,opt,name=own_prefix_hourly_price,json=ownPrefixHourlyPrice,proto3" json:"own_prefix_hourly_price,omitempty"`
-	// The uplink tier's part of hourly_price (ServerUplinkRate.hourly_price of
-	// the Server's or the quote's uplink), "0" on the 1 Gbps Shared uplink.
+	// The uplink tier's part of hourly_price (ServerUplinkRate.hourly_price of the
+	// Server's or the quote's uplink), "0" on the 1 Gbps Shared uplink.
 	UplinkHourlyPrice string `protobuf:"bytes,7,opt,name=uplink_hourly_price,json=uplinkHourlyPrice,proto3" json:"uplink_hourly_price,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
@@ -2626,23 +2619,19 @@ type Server struct {
 	// True when the Server's disk is no longer there and the platform marked the
 	// Server lost: it has no power and cannot be started, charging stopped at
 	// lost_at (nothing earned before it is changed), and the customer can delete
-	// it or start a new Server from a disk backup. state stays RUNNING or STOPPED.
+	// it; its disk backups stay, and a new Server can be created from one once it
+	// is deleted. It cannot be restored in place. state stays RUNNING or STOPPED.
 	Lost bool `protobuf:"varint,25,opt,name=lost,proto3" json:"lost,omitempty"`
 	// When the platform found the disk gone. Set exactly when lost is true.
 	LostAt *timestamppb.Timestamp `protobuf:"bytes,26,opt,name=lost_at,json=lostAt,proto3,oneof" json:"lost_at,omitempty"`
-	// The Private Networks the Server is attached to, with its address on each.
-	// Empty for a Server on none.
-	// The zero-balance lifecycle (while the Workspace's balance is not ok; a
-	// Workspace whose account is closed starts no clock). When the clock started:
-	// the day-0 notice. Absent while the balance is ok.
+	// The zero-balance lifecycle (while the Workspace's balance is not ok; a Workspace whose account is closed
+	// starts no clock). When the clock started: the day-0 notice. Absent while the balance is ok.
 	BalanceZeroSince *timestamppb.Timestamp `protobuf:"bytes,27,opt,name=balance_zero_since,json=balanceZeroSince,proto3,oneof" json:"balance_zero_since,omitempty"`
-	// When a running Server will be stopped for the balance (seven days after
-	// balance_zero_since). Absent once the Server is stopped or while no clock
-	// runs. Dates come from the server, never recomputed.
+	// When a running Server will be stopped for the balance (seven days after balance_zero_since). Absent
+	// once the Server is stopped or while no clock runs. Dates come from the server, never recomputed.
 	BalanceStopAt *timestamppb.Timestamp `protobuf:"bytes,28,opt,name=balance_stop_at,json=balanceStopAt,proto3,oneof" json:"balance_stop_at,omitempty"`
-	// True while the platform stopped this Server for the balance: its disk and
-	// address are kept, it is still billed, and it starts again by itself within
-	// minutes of credit being restored.
+	// True while the platform stopped this Server for the balance: its disk and address are kept, it is still
+	// billed, and it starts again by itself within minutes of credit being restored.
 	StoppedForBalance bool `protobuf:"varint,30,opt,name=stopped_for_balance,json=stoppedForBalance,proto3" json:"stopped_for_balance,omitempty"`
 	// The Server series the Server runs in ("I-SPR"): the customer's name for
 	// the processor above. Resizes stay inside it; ChangeServerSeries moves the
@@ -2651,12 +2640,10 @@ type Server struct {
 	// The Private Networks the Server is attached to, with its address on each.
 	// Empty for a Server on none.
 	PrivateNetworks []*ServerPrivateNetwork `protobuf:"bytes,32,rep,name=private_networks,json=privateNetworks,proto3" json:"private_networks,omitempty"`
-	// The day the deletion notice names: 00:00 UTC of the last day before the
-	// platform deletes this stopped Server (with its disks and disk backups, releasing
-	// its addresses), which it does after that day ends, if the balance is still
-	// used up (at least 7 full days after the notice was mailed). Show it as
-	// "after the end of <day> (UTC)", never as the instant. Absent until that
-	// notice has gone out and after credit returns.
+	// The day the deletion notice names: 00:00 UTC of the last day before the platform deletes this stopped Server (with its
+	// disks and disk backups, releasing its addresses), which it does after that day ends, if the balance is still used up (at least
+	// 7 full days after the notice was mailed). Show it as "after the end of <day> (UTC)", never as the instant. Absent until
+	// that notice has gone out and after credit returns.
 	BalanceDeleteAfter *timestamppb.Timestamp `protobuf:"bytes,33,opt,name=balance_delete_after,json=balanceDeleteAfter,proto3,oneof" json:"balance_delete_after,omitempty"`
 	// True while the Server is enrolled in scheduled disk backups. A new Server
 	// is not enrolled (EnrollServerDiskBackups turns them on). Enrolled: a
@@ -2930,8 +2917,9 @@ func (x *Server) GetUplink() ServerUplink {
 }
 
 // A Server series: a group of the platform's hosts with the same processor
-// generation. A series has a short code and a processor name; the code is
-// stable and is what the calls here take.
+// generation, so a Server can move between them while it runs. A series has a
+// short code and a processor name; the code is stable and is what the calls
+// here take.
 type ServerSeries struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The code ("I-SPR", "I-RPL", "A-RPH").
@@ -2942,7 +2930,8 @@ type ServerSeries struct {
 	// that offers Shared only.
 	AllowsDedicated bool `protobuf:"varint,3,opt,name=allows_dedicated,json=allowsDedicated,proto3" json:"allows_dedicated,omitempty"`
 	// True for a series with a small pool of machines: it may have no room when
-	// you create, resize or change series.
+	// you create, resize or change series. Clients should warn the customer
+	// before they choose such a series.
 	LimitedAvailability bool `protobuf:"varint,4,opt,name=limited_availability,json=limitedAvailability,proto3" json:"limited_availability,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
@@ -3438,23 +3427,22 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\vshared_vcpu\x18\x02 \x01(\v2!.zonhoren.phron.v1.ServerUnitRateR\n" +
 	"sharedVcpu\x12M\n" +
 	"\x0ededicated_vcpu\x18\x03 \x01(\v2!.zonhoren.phron.v1.ServerUnitRateH\x00R\rdedicatedVcpu\x88\x01\x01B\x11\n" +
-	"\x0f_dedicated_vcpu\"\xfa\x04\n" +
+	"\x0f_dedicated_vcpu\"\xad\x05\n" +
 	"\x0fServerSizeRules\x12(\n" +
 	"\x10min_shared_vcpus\x18\x01 \x01(\x05R\x0eminSharedVcpus\x12(\n" +
 	"\x10max_shared_vcpus\x18\x02 \x01(\x05R\x0emaxSharedVcpus\x12.\n" +
 	"\x13min_dedicated_vcpus\x18\x03 \x01(\x05R\x11minDedicatedVcpus\x12.\n" +
 	"\x13max_dedicated_vcpus\x18\x04 \x01(\x05R\x11maxDedicatedVcpus\x12 \n" +
 	"\fmin_disk_gib\x18\t \x01(\x05R\n" +
-	"minDiskGib\x125\n" +
-	"\x17shared_vcpus_per_thread\x18\r \x01(\tR\x14sharedVcpusPerThread\x12N\n" +
+	"minDiskGib\x12N\n" +
 	"\rseries_limits\x18\x0e \x03(\v2).zonhoren.phron.v1.ServerSeriesSizeLimitsR\fseriesLimits\x12C\n" +
 	"\vhost_shapes\x18\x11 \x03(\v2\".zonhoren.phron.v1.ServerHostShapeR\n" +
 	"hostShapesJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\n" +
-	"\x10\vJ\x04\b\v\x10\fJ\x04\b\f\x10\rR\x17min_memory_gib_per_vcpuR\x17max_memory_gib_per_vcpuR\x0emin_memory_gibR\x0emax_memory_gibR\fmax_disk_gibR\x1bown_prefix_min_shared_vcpusR\x1eown_prefix_min_dedicated_vcpus\"l\n" +
+	"\x10\vJ\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11R\x17min_memory_gib_per_vcpuR\x17max_memory_gib_per_vcpuR\x0emin_memory_gibR\x0emax_memory_gibR\fmax_disk_gibR\x1bown_prefix_min_shared_vcpusR\x1eown_prefix_min_dedicated_vcpusR\x17shared_vcpus_per_threadR\x1chost_memory_reserve_base_mibR\x1fhost_memory_reserve_mib_per_gib\"\xc7\x01\n" +
 	"\x0fServerHostShape\x12\x1f\n" +
 	"\vseries_code\x18\x02 \x01(\tR\n" +
 	"seriesCode\x128\n" +
-	"\x05sizes\x18\x06 \x03(\v2\".zonhoren.phron.v1.ServerShapeSizeR\x05sizes\"\x9e\x01\n" +
+	"\x05sizes\x18\x06 \x03(\v2\".zonhoren.phron.v1.ServerShapeSizeR\x05sizesJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x04nameR\x0fhost_memory_gibR\x15memory_mib_per_threadR\x13disk_gib_per_thread\"\x9e\x01\n" +
 	"\x0fServerShapeSize\x12\x12\n" +
 	"\x04tier\x18\x01 \x01(\tR\x04tier\x12\x14\n" +
 	"\x05vcpus\x18\x02 \x01(\x05R\x05vcpus\x12\x1d\n" +
