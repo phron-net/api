@@ -1,0 +1,63 @@
+name: publish
+
+# Every push to main: regenerate gen/, go.mod and go.sum from proto/, check the result (vet,
+# build), commit it when it changed, and tag the next minor version when proto/ changed since the
+# last tag. The protos arrive by an automated push from the source of the API; nobody regenerates
+# or tags by hand.
+#
+# A push made with GITHUB_TOKEN starts no workflow, so the regenerate commit and the tag do not
+# re-run this one.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: regenerate, check, tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.3"
+          cache: false
+      - name: Lint, regenerate and tidy
+        run: bash scripts/generate.sh
+      - name: go vet
+        run: go vet ./...
+      - name: go build
+        run: go build ./...
+      - name: Commit the generated code
+        run: |
+          git add -A gen go.mod go.sum
+          if git diff --cached --quiet; then
+            echo "gen/, go.mod and go.sum are up to date."
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -q -m "Regenerate Go"
+          git push -q origin HEAD:main
+      - name: Tag the next minor version
+        run: |
+          last=$(git tag -l 'v*' --sort=-v:refname | head -n1)
+          if [ -n "$last" ] && git diff --quiet "$last" HEAD -- proto; then
+            echo "proto/ is unchanged since ${last}; no tag." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          IFS=. read -r major minor _ <<<"${last#v}"
+          next="v${major:-0}.$(( ${minor:-0} + 1 )).0"
+          git tag "$next" HEAD
+          git push -q origin "$next"
+          echo "Tagged ${next} on $(git rev-parse --short HEAD)." | tee -a "$GITHUB_STEP_SUMMARY"

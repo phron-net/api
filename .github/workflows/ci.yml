@@ -1,8 +1,7 @@
 name: ci
 
+# Pull requests only: main is checked, regenerated and tagged by `publish`.
 on:
-  push:
-    branches: [main]
   pull_request:
 
 permissions:

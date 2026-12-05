@@ -85,15 +85,15 @@ The Go code in `gen/` is checked in so that `go get` works, and is generated fro
 (`protoc-gen-go` and `protoc-gen-connect-go`, versions in `scripts/tools.env`).
 Nothing is sent to a hosted generator.
 
-- `ci` (push to `main`, pull requests) lints the protos, regenerates, fails if
-  `gen/`, `go.mod` or `go.sum` differ from what is committed, then runs
-  `go vet ./...` and `go build ./...`.
-- Regenerating: the generators are not run on developer workstations. Push a
-  branch named `regen/<name>` (or dispatch the `regen` workflow); it runs
-  `scripts/generate.sh` and prints `gen/`, `go.mod` and `go.sum` as a base64
-  tarball in the job log between `-----BEGIN GEN-----` and `-----END GEN-----`.
-  Decode it (`base64 -d | tar xz`), compare the printed `sha256`, and commit the
-  result.
+- The protos are not edited here. They are copied in by an automated push from
+  the source of the API, the same files the service is built from, with only
+  comments and declarations meant for its developers left out.
+- `publish` (every push to `main`) lints the protos, regenerates `gen/`,
+  `go.mod` and `go.sum`, vets and builds the module, commits the generated code
+  when it changed, and tags the next minor version when `proto/` changed since
+  the last tag.
+- `ci` (pull requests) runs the same checks and fails if the generated code is
+  not up to date.
 
 The `.proto` files are the same contract the service serves. Field names and
 numbers never change incompatibly.
