@@ -216,7 +216,10 @@ type StorageUsage struct {
 	ObjectCount int64 `protobuf:"varint,2,opt,name=object_count,json=objectCount,proto3" json:"object_count,omitempty"`
 	BucketCount int32 `protobuf:"varint,3,opt,name=bucket_count,json=bucketCount,proto3" json:"bucket_count,omitempty"`
 	KeyCount    int32 `protobuf:"varint,4,opt,name=key_count,json=keyCount,proto3" json:"key_count,omitempty"`
-	// Bytes served this month. Recorded, not billed.
+	// Bytes sent to the internet this month, as billing counts them: raw bytes,
+	// before the month's free first tier (StoragePricing.egress_internet_free_gb)
+	// is applied. Until the split between the internet and Phron Servers ships,
+	// it counts both. Not to be shown when egress_unavailable is true.
 	EgressBytesThisMonth int64 `protobuf:"varint,5,opt,name=egress_bytes_this_month,json=egressBytesThisMonth,proto3" json:"egress_bytes_this_month,omitempty"`
 	// Storage charges so far this calendar month.
 	MonthToDateCostUsd string `protobuf:"bytes,6,opt,name=month_to_date_cost_usd,json=monthToDateCostUsd,proto3" json:"month_to_date_cost_usd,omitempty"`
@@ -226,9 +229,17 @@ type StorageUsage struct {
 	UsageIsStale bool                   `protobuf:"varint,9,opt,name=usage_is_stale,json=usageIsStale,proto3" json:"usage_is_stale,omitempty"`
 	// The ISO 4217 code `month_to_date_cost_usd` is in: the billing currency of the account that pays, not always USD (the field keeps its wire name).
 	// Empty while no account pays for the Organization.
-	Currency      string `protobuf:"bytes,10,opt,name=currency,proto3" json:"currency,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Currency string `protobuf:"bytes,10,opt,name=currency,proto3" json:"currency,omitempty"`
+	// Bytes sent to Phron Servers this month; not charged. 0 until the split
+	// between the internet and Phron Servers ships. Not to be shown when
+	// egress_unavailable is true.
+	EgressPhronBytesThisMonth int64 `protobuf:"varint,11,opt,name=egress_phron_bytes_this_month,json=egressPhronBytesThisMonth,proto3" json:"egress_phron_bytes_this_month,omitempty"`
+	// True when this month's egress could not be read from billing: the two
+	// egress figures are then absent or a lower bound and are not to be shown
+	// (never read them as 0).
+	EgressUnavailable bool `protobuf:"varint,12,opt,name=egress_unavailable,json=egressUnavailable,proto3" json:"egress_unavailable,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *StorageUsage) Reset() {
@@ -322,6 +333,20 @@ func (x *StorageUsage) GetCurrency() string {
 		return x.Currency
 	}
 	return ""
+}
+
+func (x *StorageUsage) GetEgressPhronBytesThisMonth() int64 {
+	if x != nil {
+		return x.EgressPhronBytesThisMonth
+	}
+	return 0
+}
+
+func (x *StorageUsage) GetEgressUnavailable() bool {
+	if x != nil {
+		return x.EgressUnavailable
+	}
+	return false
 }
 
 type StoragePricing struct {
@@ -3538,7 +3563,7 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x05phase\x18\x01 \x01(\tR\x05phase\x12\x18\n" +
 	"\apercent\x18\x02 \x01(\x05R\apercent\x12M\n" +
 	"\x12estimated_ready_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\x10estimatedReadyAt\x88\x01\x01B\x15\n" +
-	"\x13_estimated_ready_at\"\xae\x03\n" +
+	"\x13_estimated_ready_at\"\x9f\x04\n" +
 	"\fStorageUsage\x12!\n" +
 	"\fstored_bytes\x18\x01 \x01(\x03R\vstoredBytes\x12!\n" +
 	"\fobject_count\x18\x02 \x01(\x03R\vobjectCount\x12!\n" +
@@ -3550,7 +3575,9 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"sampled_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampH\x00R\tsampledAt\x88\x01\x01\x12$\n" +
 	"\x0eusage_is_stale\x18\t \x01(\bR\fusageIsStale\x12\x1a\n" +
 	"\bcurrency\x18\n" +
-	" \x01(\tR\bcurrencyB\r\n" +
+	" \x01(\tR\bcurrency\x12@\n" +
+	"\x1degress_phron_bytes_this_month\x18\v \x01(\x03R\x19egressPhronBytesThisMonth\x12-\n" +
+	"\x12egress_unavailable\x18\f \x01(\bR\x11egressUnavailableB\r\n" +
 	"\v_sampled_atJ\x04\b\a\x10\bR\x16minimum_charge_applies\"\xb9\x03\n" +
 	"\x0eStoragePricing\x122\n" +
 	"\x16price_per_gb_month_usd\x18\x01 \x01(\tR\x12pricePerGbMonthUsd\x12M\n" +
