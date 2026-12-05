@@ -683,17 +683,11 @@ message Server {
   // included each UTC month (ServerUplinkRate.traffic_allowance_gb). Never
   // UNSPECIFIED.
   ServerUplink uplink = 35;
-  // A 10 Gbps wish the platform has recorded (read-only): a create or a
-  // ResizeServer asked for 10 Gbps Shared and no host with a 10 Gbit link in
-  // the Server's series and Location had room. The Server keeps its uplink and
-  // is charged nothing for the tier. Once such a host has room the customer is
-  // emailed to change the tier with ResizeServer and the wish is cleared; a
-  // resize that applies the tier clears it too. Set to the wished tier, or
-  // SERVER_UPLINK_UNSPECIFIED when none is pending.
-  ServerUplink uplink_requested = 36;
-  // When the wish (uplink_requested) was first recorded; absent when none is
-  // pending. A repeat keeps the first instant.
-  optional google.protobuf.Timestamp uplink_requested_at = 37;
+  // Fields 36 and 37 were removed: a 10 Gbps Shared order that no host with a
+  // 10 Gbit link has room for is kept on 1 Gbps Shared, and nothing is stored
+  // on the Server for it.
+  reserved 36, 37;
+  reserved "uplink_requested", "uplink_requested_at";
 }
 
 // A Server series: a group of the platform's hosts with the same processor
