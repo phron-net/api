@@ -152,6 +152,12 @@ const (
 	// ServerServiceDetachServerFromPrivateNetworkProcedure is the fully-qualified name of the
 	// ServerService's DetachServerFromPrivateNetwork RPC.
 	ServerServiceDetachServerFromPrivateNetworkProcedure = "/zonhoren.phron.v1.ServerService/DetachServerFromPrivateNetwork"
+	// ServerServiceAttachInstallMediaProcedure is the fully-qualified name of the ServerService's
+	// AttachInstallMedia RPC.
+	ServerServiceAttachInstallMediaProcedure = "/zonhoren.phron.v1.ServerService/AttachInstallMedia"
+	// ServerServiceDetachInstallMediaProcedure is the fully-qualified name of the ServerService's
+	// DetachInstallMedia RPC.
+	ServerServiceDetachInstallMediaProcedure = "/zonhoren.phron.v1.ServerService/DetachInstallMedia"
 	// ServerServiceGetServerTrafficProcedure is the fully-qualified name of the ServerService's
 	// GetServerTraffic RPC.
 	ServerServiceGetServerTrafficProcedure = "/zonhoren.phron.v1.ServerService/GetServerTraffic"
@@ -383,7 +389,8 @@ type ServerServiceClient interface {
 	// caller needs read access to that bucket; the object's size is read before
 	// the import starts and a size over the platform's limit is
 	// INVALID_ARGUMENT; the object must be a raw or qcow2 disk image, not an ISO
-	// or an archive), or another Custom Operating System (a copy, optionally in
+	// or an archive, unless kind is INSTALL_MEDIA: then it is an ISO 9660 installer
+	// image), or another Custom Operating System (a copy, optionally in
 	// another Location). It is billed from the moment it is accepted.
 	// NOT_FOUND for a source, Workspace, bucket or object that is not the
 	// caller's. FAILED_PRECONDITION when the balance is not positive, when the
@@ -444,6 +451,25 @@ type ServerServiceClient interface {
 	// that is not attached. The Server's next start removes the interface's
 	// settings from the guest, where cloud-init configured it.
 	DetachServerFromPrivateNetwork(context.Context, *connect.Request[v1.DetachServerFromPrivateNetworkRequest]) (*connect.Response[v1.DetachServerFromPrivateNetworkResponse], error)
+	// AttachInstallMedia attaches an installer image (a Custom Operating System
+	// of kind INSTALL_MEDIA) to a Server as a CD-ROM, so the Server can install a
+	// system from it. The Server gets its own copy of the image, which counts in
+	// the Server's storage until it is detached or the Server is deleted. The
+	// image must be READY, and in the Server's Workspace and Location
+	// (INVALID_ARGUMENT otherwise). A Server holds at most 2 (a second one is for
+	// drivers an installer asks for); the Server boots its own disk first, and
+	// starts the installer from the first image when the disk has nothing to boot.
+	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
+	// quarantined: attaching changes the Server's hardware, which only a stopped
+	// Server takes (stop it, attach, start it). RESOURCE_EXHAUSTED past 2.
+	// NOT_FOUND for a Server or image that is not the caller's. Idempotent for an
+	// image already attached.
+	AttachInstallMedia(context.Context, *connect.Request[v1.AttachInstallMediaRequest]) (*connect.Response[v1.AttachInstallMediaResponse], error)
+	// DetachInstallMedia removes an installer image from a Server and deletes the
+	// Server's copy of it; the Custom Operating System itself stays.
+	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
+	// quarantined. Idempotent for an image that is not attached.
+	DetachInstallMedia(context.Context, *connect.Request[v1.DetachInstallMediaRequest]) (*connect.Response[v1.DetachInstallMediaResponse], error)
 	// GetServerTraffic returns a Server's network traffic in hourly buckets
 	// over a time range. An hour with no measurement has no bucket, which is not
 	// the same as zero traffic.
@@ -701,6 +727,18 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(serverServiceMethods.ByName("DetachServerFromPrivateNetwork")),
 			connect.WithClientOptions(opts...),
 		),
+		attachInstallMedia: connect.NewClient[v1.AttachInstallMediaRequest, v1.AttachInstallMediaResponse](
+			httpClient,
+			baseURL+ServerServiceAttachInstallMediaProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("AttachInstallMedia")),
+			connect.WithClientOptions(opts...),
+		),
+		detachInstallMedia: connect.NewClient[v1.DetachInstallMediaRequest, v1.DetachInstallMediaResponse](
+			httpClient,
+			baseURL+ServerServiceDetachInstallMediaProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("DetachInstallMedia")),
+			connect.WithClientOptions(opts...),
+		),
 		getServerTraffic: connect.NewClient[v1.GetServerTrafficRequest, v1.GetServerTrafficResponse](
 			httpClient,
 			baseURL+ServerServiceGetServerTrafficProcedure,
@@ -752,6 +790,8 @@ type serverServiceClient struct {
 	deletePrivateNetwork           *connect.Client[v1.DeletePrivateNetworkRequest, v1.DeletePrivateNetworkResponse]
 	attachServerToPrivateNetwork   *connect.Client[v1.AttachServerToPrivateNetworkRequest, v1.AttachServerToPrivateNetworkResponse]
 	detachServerFromPrivateNetwork *connect.Client[v1.DetachServerFromPrivateNetworkRequest, v1.DetachServerFromPrivateNetworkResponse]
+	attachInstallMedia             *connect.Client[v1.AttachInstallMediaRequest, v1.AttachInstallMediaResponse]
+	detachInstallMedia             *connect.Client[v1.DetachInstallMediaRequest, v1.DetachInstallMediaResponse]
 	getServerTraffic               *connect.Client[v1.GetServerTrafficRequest, v1.GetServerTrafficResponse]
 }
 
@@ -954,6 +994,16 @@ func (c *serverServiceClient) AttachServerToPrivateNetwork(ctx context.Context, 
 // zonhoren.phron.v1.ServerService.DetachServerFromPrivateNetwork.
 func (c *serverServiceClient) DetachServerFromPrivateNetwork(ctx context.Context, req *connect.Request[v1.DetachServerFromPrivateNetworkRequest]) (*connect.Response[v1.DetachServerFromPrivateNetworkResponse], error) {
 	return c.detachServerFromPrivateNetwork.CallUnary(ctx, req)
+}
+
+// AttachInstallMedia calls zonhoren.phron.v1.ServerService.AttachInstallMedia.
+func (c *serverServiceClient) AttachInstallMedia(ctx context.Context, req *connect.Request[v1.AttachInstallMediaRequest]) (*connect.Response[v1.AttachInstallMediaResponse], error) {
+	return c.attachInstallMedia.CallUnary(ctx, req)
+}
+
+// DetachInstallMedia calls zonhoren.phron.v1.ServerService.DetachInstallMedia.
+func (c *serverServiceClient) DetachInstallMedia(ctx context.Context, req *connect.Request[v1.DetachInstallMediaRequest]) (*connect.Response[v1.DetachInstallMediaResponse], error) {
+	return c.detachInstallMedia.CallUnary(ctx, req)
 }
 
 // GetServerTraffic calls zonhoren.phron.v1.ServerService.GetServerTraffic.
@@ -1187,7 +1237,8 @@ type ServerServiceHandler interface {
 	// caller needs read access to that bucket; the object's size is read before
 	// the import starts and a size over the platform's limit is
 	// INVALID_ARGUMENT; the object must be a raw or qcow2 disk image, not an ISO
-	// or an archive), or another Custom Operating System (a copy, optionally in
+	// or an archive, unless kind is INSTALL_MEDIA: then it is an ISO 9660 installer
+	// image), or another Custom Operating System (a copy, optionally in
 	// another Location). It is billed from the moment it is accepted.
 	// NOT_FOUND for a source, Workspace, bucket or object that is not the
 	// caller's. FAILED_PRECONDITION when the balance is not positive, when the
@@ -1248,6 +1299,25 @@ type ServerServiceHandler interface {
 	// that is not attached. The Server's next start removes the interface's
 	// settings from the guest, where cloud-init configured it.
 	DetachServerFromPrivateNetwork(context.Context, *connect.Request[v1.DetachServerFromPrivateNetworkRequest]) (*connect.Response[v1.DetachServerFromPrivateNetworkResponse], error)
+	// AttachInstallMedia attaches an installer image (a Custom Operating System
+	// of kind INSTALL_MEDIA) to a Server as a CD-ROM, so the Server can install a
+	// system from it. The Server gets its own copy of the image, which counts in
+	// the Server's storage until it is detached or the Server is deleted. The
+	// image must be READY, and in the Server's Workspace and Location
+	// (INVALID_ARGUMENT otherwise). A Server holds at most 2 (a second one is for
+	// drivers an installer asks for); the Server boots its own disk first, and
+	// starts the installer from the first image when the disk has nothing to boot.
+	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
+	// quarantined: attaching changes the Server's hardware, which only a stopped
+	// Server takes (stop it, attach, start it). RESOURCE_EXHAUSTED past 2.
+	// NOT_FOUND for a Server or image that is not the caller's. Idempotent for an
+	// image already attached.
+	AttachInstallMedia(context.Context, *connect.Request[v1.AttachInstallMediaRequest]) (*connect.Response[v1.AttachInstallMediaResponse], error)
+	// DetachInstallMedia removes an installer image from a Server and deletes the
+	// Server's copy of it; the Custom Operating System itself stays.
+	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
+	// quarantined. Idempotent for an image that is not attached.
+	DetachInstallMedia(context.Context, *connect.Request[v1.DetachInstallMediaRequest]) (*connect.Response[v1.DetachInstallMediaResponse], error)
 	// GetServerTraffic returns a Server's network traffic in hourly buckets
 	// over a time range. An hour with no measurement has no bucket, which is not
 	// the same as zero traffic.
@@ -1501,6 +1571,18 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(serverServiceMethods.ByName("DetachServerFromPrivateNetwork")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serverServiceAttachInstallMediaHandler := connect.NewUnaryHandler(
+		ServerServiceAttachInstallMediaProcedure,
+		svc.AttachInstallMedia,
+		connect.WithSchema(serverServiceMethods.ByName("AttachInstallMedia")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceDetachInstallMediaHandler := connect.NewUnaryHandler(
+		ServerServiceDetachInstallMediaProcedure,
+		svc.DetachInstallMedia,
+		connect.WithSchema(serverServiceMethods.ByName("DetachInstallMedia")),
+		connect.WithHandlerOptions(opts...),
+	)
 	serverServiceGetServerTrafficHandler := connect.NewUnaryHandler(
 		ServerServiceGetServerTrafficProcedure,
 		svc.GetServerTraffic,
@@ -1589,6 +1671,10 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 			serverServiceAttachServerToPrivateNetworkHandler.ServeHTTP(w, r)
 		case ServerServiceDetachServerFromPrivateNetworkProcedure:
 			serverServiceDetachServerFromPrivateNetworkHandler.ServeHTTP(w, r)
+		case ServerServiceAttachInstallMediaProcedure:
+			serverServiceAttachInstallMediaHandler.ServeHTTP(w, r)
+		case ServerServiceDetachInstallMediaProcedure:
+			serverServiceDetachInstallMediaHandler.ServeHTTP(w, r)
 		case ServerServiceGetServerTrafficProcedure:
 			serverServiceGetServerTrafficHandler.ServeHTTP(w, r)
 		default:
@@ -1758,6 +1844,14 @@ func (UnimplementedServerServiceHandler) AttachServerToPrivateNetwork(context.Co
 
 func (UnimplementedServerServiceHandler) DetachServerFromPrivateNetwork(context.Context, *connect.Request[v1.DetachServerFromPrivateNetworkRequest]) (*connect.Response[v1.DetachServerFromPrivateNetworkResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.DetachServerFromPrivateNetwork is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) AttachInstallMedia(context.Context, *connect.Request[v1.AttachInstallMediaRequest]) (*connect.Response[v1.AttachInstallMediaResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.AttachInstallMedia is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) DetachInstallMedia(context.Context, *connect.Request[v1.DetachInstallMediaRequest]) (*connect.Response[v1.DetachInstallMediaResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.DetachInstallMedia is not implemented"))
 }
 
 func (UnimplementedServerServiceHandler) GetServerTraffic(context.Context, *connect.Request[v1.GetServerTrafficRequest]) (*connect.Response[v1.GetServerTrafficResponse], error) {
