@@ -254,12 +254,35 @@ message CustomOperatingSystemDiskBackupSource {
 
 // An object in one of the Organization's own Object Storage buckets as the
 // source of a Custom Operating System. Only an object of the caller's own
-// Organization can be named: there is no URL source.
+// Organization can be named; a file elsewhere is CustomOperatingSystemUrlSource.
 message CustomOperatingSystemBucketSource {
   // The bucket's name, as StorageService lists it.
   string bucket = 1;
   // The object's key in that bucket.
   string object_key = 2;
+}
+
+// A file the platform downloads from the internet as the source of a Custom
+// Operating System: a raw or qcow2 disk image, or (kind INSTALL_MEDIA) an ISO
+// 9660 image. The file has the same limits as an object in a bucket (a disk of
+// at most 100 GiB, an ISO of at most 20 GiB; no archive, no VMDK, VHD or VHDX,
+// no qcow2 with a backing file or encryption) and the record is the same once
+// it is imported. The download runs on the platform's side, from a network
+// that reaches the public internet and nothing of Phron: a host that is
+// IPv4-only is reached through a public NAT64 gateway, which can be slow.
+message CustomOperatingSystemUrlSource {
+  // The address of the file. Required. It must be an https URL (INVALID_ARGUMENT
+  // for http, ftp or any other scheme), at most 2048 characters, with no user
+  // name or password in it (a private file belongs in a bucket), and a host name
+  // or a global IPv6 address in brackets, on port 443 or no port. Redirects are
+  // followed, to https only. A query string (a signed URL's token, for one) is
+  // used for the download and is not shown again: the CustomOperatingSystem
+  // that comes back has this address without its query string and fragment.
+  string https_url = 1;
+  // The SHA-256 of the file as downloaded, as 64 hexadecimal characters (the
+  // sha256sum of the file the URL serves, before any conversion). Optional.
+  // When it is set and the file's SHA-256 differs the import FAILS and says so.
+  string sha256 = 2;
 }
 
 // A bootable disk the customer brought or saved, or an installer image
@@ -284,6 +307,8 @@ message CustomOperatingSystem {
     CustomOperatingSystemBucketSource bucket_object = 8;
     // The id of the Custom Operating System this one is a copy of.
     string custom_operating_system_id = 9;
+    // The address it was downloaded from, without its query string and fragment.
+    CustomOperatingSystemUrlSource url = 19;
   }
   // The disk's size in bytes: the smallest disk a Server created from it can
   // have is min_disk_gib. Zero until the import knows it.
