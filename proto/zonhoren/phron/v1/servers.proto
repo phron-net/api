@@ -272,7 +272,8 @@ service ServerService {
   // caller needs read access to that bucket; the object's size is read before
   // the import starts and a size over the platform's limit is
   // INVALID_ARGUMENT; the object must be a raw or qcow2 disk image, not an ISO
-  // or an archive), or another Custom Operating System (a copy, optionally in
+  // or an archive, unless kind is INSTALL_MEDIA: then it is an ISO 9660 installer
+  // image), or another Custom Operating System (a copy, optionally in
   // another Location). It is billed from the moment it is accepted.
   // NOT_FOUND for a source, Workspace, bucket or object that is not the
   // caller's. FAILED_PRECONDITION when the balance is not positive, when the
@@ -334,6 +335,26 @@ service ServerService {
   // that is not attached. The Server's next start removes the interface's
   // settings from the guest, where cloud-init configured it.
   rpc DetachServerFromPrivateNetwork(DetachServerFromPrivateNetworkRequest) returns (DetachServerFromPrivateNetworkResponse);
+
+  // AttachInstallMedia attaches an installer image (a Custom Operating System
+  // of kind INSTALL_MEDIA) to a Server as a CD-ROM, so the Server can install a
+  // system from it. The Server gets its own copy of the image, which counts in
+  // the Server's storage until it is detached or the Server is deleted. The
+  // image must be READY, and in the Server's Workspace and Location
+  // (INVALID_ARGUMENT otherwise). A Server holds at most 2 (a second one is for
+  // drivers an installer asks for); the Server boots its own disk first, and
+  // starts the installer from the first image when the disk has nothing to boot.
+  // FAILED_PRECONDITION unless the Server is STOPPED, and while it is
+  // quarantined: attaching changes the Server's hardware, which only a stopped
+  // Server takes (stop it, attach, start it). RESOURCE_EXHAUSTED past 2.
+  // NOT_FOUND for a Server or image that is not the caller's. Idempotent for an
+  // image already attached.
+  rpc AttachInstallMedia(AttachInstallMediaRequest) returns (AttachInstallMediaResponse);
+  // DetachInstallMedia removes an installer image from a Server and deletes the
+  // Server's copy of it; the Custom Operating System itself stays.
+  // FAILED_PRECONDITION unless the Server is STOPPED, and while it is
+  // quarantined. Idempotent for an image that is not attached.
+  rpc DetachInstallMedia(DetachInstallMediaRequest) returns (DetachInstallMediaResponse);
 
   // GetServerTraffic returns a Server's network traffic in hourly buckets
   // over a time range. An hour with no measurement has no bucket, which is not
@@ -533,6 +554,31 @@ message CreateServerRequest {
   // "uplink" when the price book does not sell it. Part of what an idempotent
   // retry must repeat.
   ServerUplink uplink = 16;
+  // Create the Server to install a system of the customer's own: its disk is
+  // empty (of the size's disk) and these installer images (Custom Operating
+  // Systems of kind INSTALL_MEDIA, at most 2) are attached, so it boots the first
+  // one. Each must be READY, in the Server's Workspace and Location (INVALID_ARGUMENT
+  // for another; location may be empty and is then the first one's). NOT_FOUND
+  // for one that is not the caller's; FAILED_PRECONDITION when one is not READY.
+  // The Server has no cloud-init: no SSH key is installed (ssh_key_ids may be
+  // empty), no network settings are applied, and user_data is refused
+  // (INVALID_ARGUMENT). The installer sets up the network from the Server's
+  // addresses (Server.ipv6_prefix, Server.ssh_address). The Server's firmware
+  // and TPM come from the first image unless firmware and tpm below say
+  // otherwise. Exclusive with operating_system_id, custom_operating_system_id
+  // and restore_from_disk_backup_id. Part of what an idempotent retry must
+  // repeat.
+  repeated string install_media_ids = 17;
+  // The firmware the Server boots with. UNSPECIFIED takes the Custom Operating
+  // System's (or the first installer image's) firmware. Only with
+  // custom_operating_system_id or install_media_ids: INVALID_ARGUMENT with an
+  // Operating System of the platform, which boots as its image does, and with
+  // restore_from_disk_backup_id, which keeps the firmware of the Server the
+  // backup came from. Part of what an idempotent retry must repeat.
+  ServerFirmware firmware = 18;
+  // Give the Server a virtual TPM 2.0. Absent takes the Custom Operating System's
+  // (or the first installer image's) setting. The same rules as firmware.
+  optional bool tpm = 19;
 }
 
 message CreateServerResponse {
@@ -944,6 +990,18 @@ message CreateCustomOperatingSystemRequest {
   // The system's default user, required when cloud_init is set (at most 32
   // characters, lowercase letters, digits, hyphens and underscores).
   string login_user = 10;
+  // What the record holds. UNSPECIFIED is DISK, as before. INSTALL_MEDIA: the
+  // source is an ISO 9660 image of at most 20 GiB in one of the Organization's
+  // own buckets (INVALID_ARGUMENT for another file, size or source), or a copy
+  // of another INSTALL_MEDIA record; a disk backup is not a source. cloud_init
+  // and login_user are ignored for it. A copy keeps the kind of its source
+  // (INVALID_ARGUMENT for another).
+  CustomOperatingSystemKind kind = 11;
+  // The firmware a Server created from this record boots with. UNSPECIFIED is
+  // BIOS. A copy takes its source's, whatever this field says.
+  ServerFirmware firmware = 12;
+  // Whether a Server created from this record has a virtual TPM 2.0.
+  bool tpm = 13;
 }
 
 message CreateCustomOperatingSystemResponse {
@@ -961,6 +1019,9 @@ message GetCustomOperatingSystemResponse {
 message ListCustomOperatingSystemsRequest {
   // Only this Workspace's; empty means every Workspace of the Organization.
   string workspace_id = 1;
+  // Only this kind. UNSPECIFIED lists disks only (DISK), as before: ask for
+  // INSTALL_MEDIA to list installer images.
+  CustomOperatingSystemKind kind = 2;
 }
 
 message ListCustomOperatingSystemsResponse {
@@ -974,6 +1035,9 @@ message UpdateCustomOperatingSystemRequest {
   optional string description = 3;
   optional bool cloud_init = 4;
   optional string login_user = 5;
+  // Servers already created or attached are not affected.
+  optional ServerFirmware firmware = 6;
+  optional bool tpm = 7;
 }
 
 message UpdateCustomOperatingSystemResponse {
@@ -1064,6 +1128,26 @@ message DetachServerFromPrivateNetworkRequest {
 
 message DetachServerFromPrivateNetworkResponse {
   PrivateNetwork private_network = 1;
+}
+
+message AttachInstallMediaRequest {
+  string server_id = 1;
+  // The id of a Custom Operating System of kind INSTALL_MEDIA.
+  string install_media_id = 2;
+}
+
+message AttachInstallMediaResponse {
+  // The Server, with the image in install_media.
+  Server server = 1;
+}
+
+message DetachInstallMediaRequest {
+  string server_id = 1;
+  string install_media_id = 2;
+}
+
+message DetachInstallMediaResponse {
+  Server server = 1;
 }
 
 message GetServerTrafficRequest {

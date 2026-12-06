@@ -151,6 +151,38 @@ enum CustomOperatingSystemState {
   CUSTOM_OPERATING_SYSTEM_STATE_FAILED = 3;
 }
 
+// What a Custom Operating System holds.
+enum CustomOperatingSystemKind {
+  // In a request: DISK, so a client that does not know kinds works as before.
+  // Never returned.
+  CUSTOM_OPERATING_SYSTEM_KIND_UNSPECIFIED = 0;
+  // A bootable disk (raw or qcow2): a Server is created from it with
+  // CreateServerRequest.custom_operating_system_id.
+  CUSTOM_OPERATING_SYSTEM_KIND_DISK = 1;
+  // An installer image (an ISO 9660 file) that a Server boots from to install a
+  // system onto its own empty disk: a Server is created with it in
+  // CreateServerRequest.install_media_ids, or it is attached to a stopped Server
+  // with AttachInstallMedia. It is never a Server's own disk.
+  CUSTOM_OPERATING_SYSTEM_KIND_INSTALL_MEDIA = 2;
+}
+
+// The firmware a Server boots with: what the virtual machine runs before the
+// disk's own boot loader.
+enum ServerFirmware {
+  // In a request: the source's own (a Custom Operating System's firmware), and
+  // BIOS where the source has none. On a Server of a platform Operating System:
+  // the image's own, which the customer did not choose.
+  SERVER_FIRMWARE_UNSPECIFIED = 0;
+  // Legacy BIOS.
+  SERVER_FIRMWARE_BIOS = 1;
+  // UEFI, with Secure Boot off. The firmware's variables (boot entries) are
+  // kept across stops, starts and moves of the Server.
+  SERVER_FIRMWARE_UEFI = 2;
+  // UEFI with Secure Boot on: a signed boot loader (Windows 11, most Linux
+  // distributions) starts and an unsigned one does not.
+  SERVER_FIRMWARE_UEFI_SECURE = 3;
+}
+
 // The states of a Private Network.
 enum PrivateNetworkState {
   PRIVATE_NETWORK_STATE_UNSPECIFIED = 0;
@@ -230,10 +262,11 @@ message CustomOperatingSystemBucketSource {
   string object_key = 2;
 }
 
-// A bootable disk the customer brought or saved, in one Location of one
-// Workspace, that Servers of that Workspace can be created from next to the
-// platform's Operating Systems. It is billed by its stored GiB for as long as
-// it exists, at the on-demand disk backup rate.
+// A bootable disk the customer brought or saved, or an installer image
+// (kind), in one Location of one Workspace. Servers of that Workspace can be
+// created from a disk next to the platform's Operating Systems, and can boot an
+// installer image to install a system of their own. It is billed by its stored
+// GiB for as long as it exists, at the on-demand disk backup rate.
 message CustomOperatingSystem {
   // The Custom Operating System's id; pass it back in
   // CreateServerRequest.custom_operating_system_id.
@@ -268,6 +301,27 @@ message CustomOperatingSystem {
   // system's own default user), and the user the console shows for login.
   string login_user = 14;
   google.protobuf.Timestamp created_at = 15;
+  // DISK or INSTALL_MEDIA; never UNSPECIFIED. An INSTALL_MEDIA record has no
+  // cloud_init and no login_user, and its min_disk_gib is zero.
+  CustomOperatingSystemKind kind = 16;
+  // The firmware a Server created from this disk boots with, and the firmware
+  // a Server created with this installer image boots with unless the request
+  // names another. UNSPECIFIED is BIOS. A system installed for UEFI (Windows 11,
+  // for one) needs UEFI or UEFI_SECURE.
+  ServerFirmware firmware = 17;
+  // Whether a Server created from this record has a virtual TPM 2.0, whose
+  // state is kept across stops, starts and moves (Windows 11 needs one).
+  bool tpm = 18;
+}
+
+// An installer image attached to a Server, as Server.install_media lists it.
+message ServerInstallMedia {
+  // The id of the Custom Operating System (kind INSTALL_MEDIA) it is a copy of;
+  // pass it back in DetachInstallMedia.
+  string install_media_id = 1;
+  // Its name when it was attached.
+  string name = 2;
+  google.protobuf.Timestamp attached_at = 3;
 }
 
 // A Server's size within the size rules in effect (there are no named sizes):
@@ -686,6 +740,15 @@ message Server {
   // on the Server for it.
   reserved 36, 37;
   reserved "uplink_requested", "uplink_requested_at";
+  // The firmware the Server boots with, fixed at creation. UNSPECIFIED for a
+  // Server of a platform Operating System, which boots as the image does.
+  ServerFirmware firmware = 38;
+  // True when the Server has a virtual TPM 2.0.
+  bool tpm = 39;
+  // The installer images attached to the Server now (at most 2, in the order
+  // they were attached; the Server boots its own disk first, and falls back to
+  // them in that order). Empty for a Server with none.
+  repeated ServerInstallMedia install_media = 40;
 }
 
 // A Server series: a group of the platform's hosts with the same processor
