@@ -442,8 +442,8 @@ type ServerServiceClient interface {
 	// guest: cloud-init applies the platform's network settings at every boot,
 	// rewriting its own network settings file, so keep your own network settings
 	// in a separate file. A Server of a Custom Operating System that does not run
-	// cloud-init configures the interface itself, from the address and MAC the
-	// response gives.
+	// cloud-init gets the interface in its NoCloud network settings and applies
+	// it itself (or is configured from the address and MAC the response gives).
 	AttachServerToPrivateNetwork(context.Context, *connect.Request[v1.AttachServerToPrivateNetworkRequest]) (*connect.Response[v1.AttachServerToPrivateNetworkResponse], error)
 	// DetachServerFromPrivateNetwork removes the Server's interface on a
 	// Private Network and frees its address. FAILED_PRECONDITION unless the
@@ -1290,8 +1290,8 @@ type ServerServiceHandler interface {
 	// guest: cloud-init applies the platform's network settings at every boot,
 	// rewriting its own network settings file, so keep your own network settings
 	// in a separate file. A Server of a Custom Operating System that does not run
-	// cloud-init configures the interface itself, from the address and MAC the
-	// response gives.
+	// cloud-init gets the interface in its NoCloud network settings and applies
+	// it itself (or is configured from the address and MAC the response gives).
 	AttachServerToPrivateNetwork(context.Context, *connect.Request[v1.AttachServerToPrivateNetworkRequest]) (*connect.Response[v1.AttachServerToPrivateNetworkResponse], error)
 	// DetachServerFromPrivateNetwork removes the Server's interface on a
 	// Private Network and frees its address. FAILED_PRECONDITION unless the

@@ -1289,8 +1289,12 @@ type CustomOperatingSystem struct {
 	// in this Location: copy it to use another.
 	Location string `protobuf:"bytes,12,opt,name=location,proto3" json:"location,omitempty"`
 	// Whether the customer says the system runs cloud-init, so the platform's
-	// first-boot part (SSH keys, hostname, network) can be applied. Without it
-	// the Server boots the disk as it is, with no SSH key installed.
+	// first-boot part (SSH keys, hostname, guest agent) is joined with the
+	// customer's user data. Without it the Server boots the disk as it is: no SSH
+	// key is installed, and the customer's user data (exactly as given) and the
+	// Server's network settings are handed to the system in the NoCloud format
+	// for it to apply itself (Talos reads its machine configuration this way);
+	// the platform adds nothing of its own.
 	CloudInit bool `protobuf:"varint,13,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
 	// The user the SSH keys are installed for when cloud_init is set (the
 	// system's own default user), and the user the console shows for login.

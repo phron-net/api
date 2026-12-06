@@ -704,13 +704,18 @@ type CreateServerRequest struct {
 	// at creation. Empty means the Organization's default Workspace. A Workspace
 	// of another Organization answers NOT_FOUND.
 	WorkspaceId string `protobuf:"bytes,9,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	// Cloud-init user data the customer supplies, run once at the Server's first
-	// boot after the platform's own part (the SSH keys, the guest agent and the
-	// hot-plug rule); a `#cloud-config` document of the customer's adds its lists
-	// (packages, runcmd, write_files) to the platform's instead of replacing
-	// them. Plain text, at most 65536 bytes, whose first line is `#cloud-config`,
-	// `#!` (a script), `#cloud-boothook` or `#include` (INVALID_ARGUMENT
-	// otherwise, and for a MIME multipart message or gzip). Empty means none. Not a place for secrets: anyone who can
+	// User data the customer supplies. On a system that runs cloud-init (every
+	// platform Operating System, and a Custom Operating System with cloud_init)
+	// it runs once at the Server's first boot after the platform's own part (the
+	// SSH keys, the guest agent and the hot-plug rule); a `#cloud-config`
+	// document of the customer's adds its lists (packages, runcmd, write_files)
+	// to the platform's instead of replacing them. Plain text, at most 65536
+	// bytes, whose first line is `#cloud-config`, `#!` (a script),
+	// `#cloud-boothook` or `#include` (INVALID_ARGUMENT otherwise, and for a MIME
+	// multipart message or gzip). On a Custom Operating System without
+	// cloud_init it is handed to the system exactly as given (plain text, at most
+	// 65536 bytes, any first line: a Talos machine configuration, for one).
+	// Empty means none. Not a place for secrets: anyone who can
 	// read the guest's disk can read it. It is never returned by any call, and
 	// it is part of what an idempotent retry must repeat unchanged
 	// (ALREADY_EXISTS when the same request_id arrives with other user data).
@@ -726,7 +731,9 @@ type CreateServerRequest struct {
 	// its min_disk_gib. NOT_FOUND for one that is not the caller's;
 	// FAILED_PRECONDITION when it is not READY. The platform's first-boot part of
 	// the cloud-init user data is applied when the Custom Operating System says
-	// cloud_init; the Server's login_user is the Custom Operating System's.
+	// cloud_init; without it user_data and the network settings reach the system
+	// unchanged (see CustomOperatingSystem.cloud_init). The Server's login_user is
+	// the Custom Operating System's.
 	// Exclusive with restore_from_disk_backup_id.
 	CustomOperatingSystemId string `protobuf:"bytes,11,opt,name=custom_operating_system_id,json=customOperatingSystemId,proto3" json:"custom_operating_system_id,omitempty"`
 	// The Server series (ServerSeries.code, as QuoteServerResponse.series lists
