@@ -319,8 +319,12 @@ message CustomOperatingSystem {
   // in this Location: copy it to use another.
   string location = 12;
   // Whether the customer says the system runs cloud-init, so the platform's
-  // first-boot part (SSH keys, hostname, network) can be applied. Without it
-  // the Server boots the disk as it is, with no SSH key installed.
+  // first-boot part (SSH keys, hostname, guest agent) is joined with the
+  // customer's user data. Without it the Server boots the disk as it is: no SSH
+  // key is installed, and the customer's user data (exactly as given) and the
+  // Server's network settings are handed to the system in the NoCloud format
+  // for it to apply itself (Talos reads its machine configuration this way);
+  // the platform adds nothing of its own.
   bool cloud_init = 13;
   // The user the SSH keys are installed for when cloud_init is set (the
   // system's own default user), and the user the console shows for login.
