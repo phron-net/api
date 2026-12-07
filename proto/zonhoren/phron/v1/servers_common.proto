@@ -353,6 +353,14 @@ message ServerInstallMedia {
   google.protobuf.Timestamp attached_at = 3;
 }
 
+// A Server's rescue system, as Server.rescue states it.
+message ServerRescue {
+  // True while the rescue system is enabled (it boots at the next start or restart).
+  bool enabled = 1;
+  // When it was enabled. Unset when it is not enabled.
+  google.protobuf.Timestamp enabled_at = 2;
+}
+
 // A Server's size within the size rules in effect (there are no named sizes):
 // the tier and vCPUs are chosen, the memory is the figure of one memory option
 // of the Server's series for them (ServerSizeRules.host_shapes,
@@ -778,6 +786,9 @@ message Server {
   // they were attached; the Server boots its own disk first, and falls back to
   // them in that order). Empty for a Server with none.
   repeated ServerInstallMedia install_media = 40;
+  // The Server's rescue system (EnableRescue): enabled, and since when. Unset
+  // when rescue is not enabled.
+  ServerRescue rescue = 41;
 }
 
 // A Server series: a group of the platform's hosts with the same processor

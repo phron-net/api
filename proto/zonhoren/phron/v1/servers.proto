@@ -357,6 +357,25 @@ service ServerService {
   // Idempotent for an image that is not attached.
   rpc DetachInstallMedia(DetachInstallMediaRequest) returns (DetachInstallMediaResponse);
 
+  // EnableRescue boots a rescue system on a Server at its next start or restart
+  // (any power state; a running Server keeps its system until then, and the
+  // VirtualMachine is marked as needing a restart). The rescue system is a
+  // fresh copy of the platform's Debian 13 image, booted before the Server's own
+  // disk, which stays attached as the second disk and is never mounted for the
+  // customer. The rescue system logs in with the Server's SSH keys (hostname
+  // `rescue`) and never runs the customer's user data. The copy is billed like
+  // install media, hour by hour, until DisableRescue. Idempotent: enabling a
+  // Server that is in rescue already returns it as it is. FAILED_PRECONDITION
+  // while the Server is quarantined or still being built or removed. NOT_FOUND
+  // for a Server that is not the caller's.
+  rpc EnableRescue(EnableRescueRequest) returns (EnableRescueResponse);
+  // DisableRescue ends the rescue system: at the Server's next start or restart
+  // it boots its own disk again, with its own user data, as before. The rescue
+  // copy is deleted and its last hours are billed. Works in any power state.
+  // Idempotent for a Server that is not in rescue. FAILED_PRECONDITION while the
+  // Server is quarantined or still being built or removed.
+  rpc DisableRescue(DisableRescueRequest) returns (DisableRescueResponse);
+
   // GetServerTraffic returns a Server's network traffic in hourly buckets
   // over a time range. An hour with no measurement has no bucket, which is not
   // the same as zero traffic.
@@ -1162,6 +1181,23 @@ message DetachInstallMediaRequest {
 }
 
 message DetachInstallMediaResponse {
+  Server server = 1;
+}
+
+message EnableRescueRequest {
+  string server_id = 1;
+}
+
+message EnableRescueResponse {
+  // The Server, with its rescue set.
+  Server server = 1;
+}
+
+message DisableRescueRequest {
+  string server_id = 1;
+}
+
+message DisableRescueResponse {
   Server server = 1;
 }
 
