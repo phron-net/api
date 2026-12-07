@@ -98,8 +98,8 @@ const (
 // StorageServiceClient is a client for the zonhoren.phron.v1.StorageService service.
 type StorageServiceClient interface {
 	// GetStorageOverview returns the Organization's storage state, endpoint,
-	// usage, cost this month, price and any zero-balance countdown. Safe to call
-	// before a Tenant exists (state NOT_CREATED).
+	// usage, cost this month and price. Safe to call before a Tenant exists
+	// (state NOT_CREATED).
 	GetStorageOverview(context.Context, *connect.Request[v1.GetStorageOverviewRequest]) (*connect.Response[v1.GetStorageOverviewResponse], error)
 	// GetStorageUsageSeries returns the Organization's Object Storage usage of one
 	// UTC month, day by day: the average billed storage and the bytes sent out,
@@ -492,8 +492,8 @@ func (c *storageServiceClient) DeleteStorage(ctx context.Context, req *connect.R
 // StorageServiceHandler is an implementation of the zonhoren.phron.v1.StorageService service.
 type StorageServiceHandler interface {
 	// GetStorageOverview returns the Organization's storage state, endpoint,
-	// usage, cost this month, price and any zero-balance countdown. Safe to call
-	// before a Tenant exists (state NOT_CREATED).
+	// usage, cost this month and price. Safe to call before a Tenant exists
+	// (state NOT_CREATED).
 	GetStorageOverview(context.Context, *connect.Request[v1.GetStorageOverviewRequest]) (*connect.Response[v1.GetStorageOverviewResponse], error)
 	// GetStorageUsageSeries returns the Organization's Object Storage usage of one
 	// UTC month, day by day: the average billed storage and the bytes sent out,
