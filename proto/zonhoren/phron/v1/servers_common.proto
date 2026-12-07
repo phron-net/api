@@ -231,6 +231,9 @@ message PrivateNetworkMember {
   // The MAC address of the Server's interface on the network, so a guest that
   // does not run the platform's cloud-init can match the interface.
   string mac_address = 4;
+  // The extra addresses the Server's interface may send from and receive at,
+  // besides its own (see UpdatePrivateNetworkAttachment); empty when none.
+  repeated string allowed_addresses = 5;
 }
 
 // A Server's attachment to a Private Network, as Server.private_networks lists it.
@@ -240,6 +243,8 @@ message ServerPrivateNetwork {
   string ipv4_address = 3;
   string ipv6_address = 4;
   string mac_address = 5;
+  // The allowed addresses of this attachment, as in PrivateNetworkMember.
+  repeated string allowed_addresses = 6;
 }
 
 // A disk backup as the source of a Custom Operating System.

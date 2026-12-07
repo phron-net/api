@@ -334,13 +334,36 @@ service ServerService {
   // FAILED_PRECONDITION unless the Server is STOPPED, and while it is
   // quarantined: attaching changes the Server's hardware, which only a stopped
   // Server takes (stop it, attach, start it). Idempotent for a Server already
-  // attached. The Server's next start configures the new interface in the
+  // attached (its allowed addresses are then left as they are; change them with
+  // UpdatePrivateNetworkAttachment). Allowed addresses, when given, are checked
+  // as UpdatePrivateNetworkAttachment checks them (INVALID_ARGUMENT, and nothing
+  // is attached). The Server's next start configures the new interface in the
   // guest: cloud-init applies the platform's network settings at every boot,
   // rewriting its own network settings file, so keep your own network settings
   // in a separate file. A Server of a Custom Operating System that does not run
   // cloud-init gets the interface in its NoCloud network settings and applies
   // it itself (or is configured from the address and MAC the response gives).
   rpc AttachServerToPrivateNetwork(AttachServerToPrivateNetworkRequest) returns (AttachServerToPrivateNetworkResponse);
+  // UpdatePrivateNetworkAttachment replaces the allowed addresses of a Server's
+  // attachment to a Private Network: the extra addresses the Server's interface
+  // on that network may send from and receive at, besides its own. Software
+  // that moves one shared address between Servers (keepalived, kube-vip,
+  // MetalLB in layer 2 mode, a database's virtual address) needs the address
+  // listed here on every Server that may hold it; without it the network drops
+  // the traffic. The list is the whole list: an empty one removes them all.
+  // INVALID_ARGUMENT, naming the address, for one that is not an IPv4 address
+  // of the network's IPv4 range or an IPv6 address of its IPv6 range, is the
+  // network address or the broadcast address, is an address a Server of the
+  // network has been given (its own address, or another Server's), or is
+  // listed twice; and for more than 16. Two Servers of one network may list
+  // the same address: that is how a shared address is moved. The change
+  // takes effect within seconds, on a running Server too, without a restart,
+  // and stays across restarts and moves of the Server; it does not configure
+  // the address inside the guest, which is the guest software's to do.
+  // NOT_FOUND for a Server or network that is not the caller's, or a Server
+  // that is not attached; FAILED_PRECONDITION while the Server is
+  // quarantined.
+  rpc UpdatePrivateNetworkAttachment(UpdatePrivateNetworkAttachmentRequest) returns (UpdatePrivateNetworkAttachmentResponse);
   // DetachServerFromPrivateNetwork removes the Server's interface on a
   // Private Network and frees its address. FAILED_PRECONDITION unless the
   // Server is STOPPED, and while it is quarantined. Idempotent for a Server
@@ -1185,11 +1208,29 @@ message DeletePrivateNetworkResponse {
 message AttachServerToPrivateNetworkRequest {
   string private_network_id = 1;
   string server_id = 2;
+  // The Server's allowed addresses on this network, as
+  // UpdatePrivateNetworkAttachment describes them; empty for none.
+  repeated string allowed_addresses = 3;
 }
 
 message AttachServerToPrivateNetworkResponse {
   PrivateNetwork private_network = 1;
   // The Server's place on the network.
+  PrivateNetworkMember member = 2;
+}
+
+message UpdatePrivateNetworkAttachmentRequest {
+  string private_network_id = 1;
+  string server_id = 2;
+  // The whole list of allowed addresses, at most 16, each a single IPv4 or
+  // IPv6 address without a prefix length ("10.0.0.50", "fd12:3456:789a:1::50").
+  // Empty removes them all.
+  repeated string allowed_addresses = 3;
+}
+
+message UpdatePrivateNetworkAttachmentResponse {
+  PrivateNetwork private_network = 1;
+  // The Server's place on the network, with its allowed addresses now.
   PrivateNetworkMember member = 2;
 }
 
