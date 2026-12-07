@@ -360,9 +360,10 @@ message ServerInstallMedia {
 
 // A Server's rescue system, as Server.rescue states it.
 message ServerRescue {
-  // True while the rescue system is enabled (it boots at the next start or restart).
+  // True while a rescue boot is armed: the Server boots the rescue system at its next start or restart, once. The platform
+  // clears it when it has seen that boot, so it reads false again after the rescue system has run.
   bool enabled = 1;
-  // When it was enabled. Unset when it is not enabled.
+  // When the boot was armed. Unset when none was. Kept after the boot, as the record of the last arming.
   google.protobuf.Timestamp enabled_at = 2;
   // Whether the platform offers the rescue system now (its switch is on). While it is not offered, EnableRescue is refused
   // and a Server that is not in rescue shows no rescue system; a Server in rescue still shows it and can disable it.
