@@ -1,0 +1,239 @@
+syntax = "proto3";
+
+package zonhoren.phron.v1;
+
+import "zonhoren/phron/v1/filesystem_common.proto";
+
+option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
+
+// FileSystemService defines the customer-facing operations of Phron File
+// System, a Service sold with Object Storage: one shared file tree, with file
+// locks and in-place writes, that several Servers of one Workspace and
+// Location mount at a path they choose. Every file is copied to the
+// customer's bucket as a plain object shortly after it is closed, so it can
+// also be read over S3, even while the File System is down.
+//
+// Every call acts on the caller's own Organization (resolved from the
+// caller's verified sign-in, never from a request field). Calls that change a
+// File System return at once; its state moves later, so read it again with
+// GetFileSystem. Money is a decimal string in the currency the message
+// names; sizes are GiB (2^30 bytes) unless a field says bytes.
+service FileSystemService {
+  // QuoteFileSystem prices a cache size before the customer confirms, in the
+  // currency of the Wallet that pays for the Workspace, and says whether a
+  // File System of that size can be created or resized to now. With
+  // file_system_id it answers a resize of that File System. Safe to call
+  // before any File System exists. INVALID_ARGUMENT for a size that is not
+  // allowed or an unknown Location.
+  rpc QuoteFileSystem(QuoteFileSystemRequest) returns (QuoteFileSystemResponse);
+
+  // CreateFileSystem creates a File System in a Workspace and Location over a
+  // bucket of the Organization's Object Storage in that Workspace and Location,
+  // and returns it at once in state PROVISIONING; it is built in the background
+  // and moves to ACTIVE (or FAILED). Phron makes the File System's Private
+  // Network and a Workspace Key limited to the bucket, turns versioning on in
+  // the bucket and sets its noncurrent versions to expire after 7 days.
+  // INVALID_ARGUMENT for a cache size that is not allowed (see
+  // FileSystem.cache_size_gib), a name that is not 1 to 63 characters, or an
+  // unknown Location; NOT_FOUND for a Workspace or bucket that is not the
+  // caller's, or a bucket in another Location; ALREADY_EXISTS for a name a live
+  // File System of the Workspace already has, for a bucket another File System
+  // already uses, or for a request_id sent before with other fields;
+  // RESOURCE_EXHAUSTED once the Workspace holds its limit of File Systems;
+  // FAILED_PRECONDITION when the Workspace's Spend state does not allow new
+  // spending, when no File System can be created in the Location now, and when
+  // accepted_hourly_price or accepted_currency differs from what
+  // QuoteFileSystem answers now (the price changed: quote again). Billing of
+  // the cache starts at the first whole hour the File System is ACTIVE.
+  rpc CreateFileSystem(CreateFileSystemRequest) returns (CreateFileSystemResponse);
+  rpc GetFileSystem(GetFileSystemRequest) returns (GetFileSystemResponse);
+  // ListFileSystems lists the Organization's File Systems that are not deleted
+  // (or one Workspace's), newest first, with the Workspace's limit.
+  rpc ListFileSystems(ListFileSystemsRequest) returns (ListFileSystemsResponse);
+
+  // ResizeFileSystem grows or shrinks the reserved cache and returns the File
+  // System in state RESIZING; Mounted Servers keep working. The new size is
+  // billed from the hour the change is complete. FAILED_PRECONDITION when the
+  // File System is not ACTIVE, when a shrink would leave less cache than the
+  // files not yet copied to the bucket need (the export in the File System says
+  // how many changes wait; try again once they are copied), when the Workspace's Spend state
+  // does not allow new spending (for a grow), and when accepted_hourly_price
+  // or accepted_currency differs from what QuoteFileSystem answers now.
+  // INVALID_ARGUMENT for a size that is not allowed. Idempotent on request_id,
+  // as CreateFileSystem.
+  rpc ResizeFileSystem(ResizeFileSystemRequest) returns (ResizeFileSystemResponse);
+
+  // DeleteFileSystem removes the File System and its cache and stops its
+  // billing. The bucket and every object in it are kept. The Workspace Key
+  // made for the File System is removed with it.
+  // FAILED_PRECONDITION while the File System still has Mounts (detach them
+  // first), and while files not yet copied to the bucket would be lost, unless
+  // discard_unexported_files is set; the reason names how many changes wait. Idempotent for
+  // a File System that is already being deleted or gone.
+  rpc DeleteFileSystem(DeleteFileSystemRequest) returns (DeleteFileSystemResponse);
+
+  // AttachMount mounts the File System on a Server at a path. The Server must
+  // be STOPPED and in the File System's Workspace and Location
+  // (FAILED_PRECONDITION or INVALID_ARGUMENT otherwise); it is attached to the
+  // File System's Private Network, which counts against the Server's limit of
+  // networks (RESOURCE_EXHAUSTED), and Phron installs and keeps running the
+  // client that mounts the tree, which comes up at the Server's next start.
+  // The File System must be ACTIVE (or DEGRADED). ALREADY_EXISTS for a path the
+  // Server already uses for another Mount; INVALID_ARGUMENT for a path that is
+  // not absolute or sits inside a system directory; RESOURCE_EXHAUSTED past 64
+  // Mounts of one File System. Idempotent for a Server already holding a Mount
+  // of this File System at the same path.
+  rpc AttachMount(AttachMountRequest) returns (AttachMountResponse);
+  // DetachMount removes a Mount. The Server must be STOPPED
+  // (FAILED_PRECONDITION otherwise), so a running process never loses its path.
+  // The Server stays on the File System's Private Network until the customer
+  // detaches it with DetachServerFromPrivateNetwork. Idempotent for a Mount
+  // that is already being removed or gone.
+  rpc DetachMount(DetachMountRequest) returns (DetachMountResponse);
+  // ListMounts lists Mounts, newest first, of one File System or of one Server.
+  rpc ListMounts(ListMountsRequest) returns (ListMountsResponse);
+
+  // ResyncFileSystem makes the File System read the bucket again, so objects
+  // uploaded straight to the bucket with S3 appear in the tree. Objects
+  // uploaded over S3 do not appear until a resync. It returns at once; files
+  // already in the tree and files not yet copied are untouched. FAILED_PRECONDITION
+  // unless the File System is ACTIVE (or DEGRADED).
+  rpc ResyncFileSystem(ResyncFileSystemRequest) returns (ResyncFileSystemResponse);
+}
+
+message QuoteFileSystemRequest {
+  // The Workspace whose paying Wallet's currency the price is in; empty is the
+  // Organization's default Workspace.
+  string workspace_id = 1;
+  // The Location (Location.id). Required unless file_system_id is set.
+  string location = 2;
+  // The cache size in GiB asked about.
+  int32 cache_size_gib = 3;
+  // Set to quote a resize of this File System; its Workspace and Location then
+  // replace the two fields above.
+  string file_system_id = 4;
+}
+
+message QuoteFileSystemResponse {
+  // The price of the size asked about.
+  FileSystemPrice price = 1;
+  // Whether a File System of this size can be created, or the File System
+  // resized to it, now.
+  bool available = 2;
+  // Why not, in words for the customer, when available is false.
+  string unavailable_reason = 3;
+  // The File Systems of the Workspace that are not deleted, and the limit.
+  int32 in_use = 4;
+  int32 limit = 5;
+}
+
+message CreateFileSystemRequest {
+  // A UUID the caller makes up for this attempt. Required. The same request_id
+  // and fields return the same File System; other fields are ALREADY_EXISTS.
+  string request_id = 1;
+  // The customer's name, 1 to 63 characters, unique among the Workspace's File
+  // Systems.
+  string name = 2;
+  // The Workspace it belongs to; empty is the Organization's default Workspace.
+  string workspace_id = 3;
+  // The Location (Location.id). Required. Never changes afterwards.
+  string location = 4;
+  // The name of an existing bucket of the Organization's Object Storage in this
+  // Workspace and Location. Required. One bucket serves one File System.
+  string bucket = 5;
+  // The reserved cache in GiB: 50 to 2040 in steps of 10, or 2048 (2 TiB).
+  int32 cache_size_gib = 6;
+  // The price the customer was shown by QuoteFileSystem. Required.
+  string accepted_hourly_price = 7;
+  string accepted_currency = 8;
+}
+
+message CreateFileSystemResponse {
+  FileSystem file_system = 1;
+}
+
+message GetFileSystemRequest {
+  string file_system_id = 1;
+}
+
+message GetFileSystemResponse {
+  FileSystem file_system = 1;
+}
+
+message ListFileSystemsRequest {
+  // Only this Workspace's; empty means every Workspace of the Organization.
+  string workspace_id = 1;
+}
+
+message ListFileSystemsResponse {
+  repeated FileSystem file_systems = 1;
+  // The most File Systems one Workspace may hold.
+  int32 limit = 2;
+}
+
+message ResizeFileSystemRequest {
+  // A UUID for this attempt, as CreateFileSystemRequest.request_id. Required.
+  string request_id = 1;
+  string file_system_id = 2;
+  // The new cache size in GiB, with the same rules as at creation.
+  int32 cache_size_gib = 3;
+  // The price the customer was shown by QuoteFileSystem for the new size.
+  string accepted_hourly_price = 4;
+  string accepted_currency = 5;
+}
+
+message ResizeFileSystemResponse {
+  FileSystem file_system = 1;
+}
+
+message DeleteFileSystemRequest {
+  string file_system_id = 1;
+  // Delete although files not yet copied to the bucket would be lost.
+  bool discard_unexported_files = 2;
+}
+
+message DeleteFileSystemResponse {
+  FileSystem file_system = 1;
+}
+
+message AttachMountRequest {
+  string file_system_id = 1;
+  // The Server (Server.id) to mount on.
+  string server_id = 2;
+  // The absolute path in the Server. Empty: /mnt/<File System name>.
+  string path = 3;
+}
+
+message AttachMountResponse {
+  Mount mount = 1;
+}
+
+message DetachMountRequest {
+  string mount_id = 1;
+}
+
+message DetachMountResponse {
+  Mount mount = 1;
+}
+
+message ListMountsRequest {
+  // Only this File System's Mounts. At least one of the two filters is required.
+  string file_system_id = 1;
+  // Only this Server's Mounts.
+  string server_id = 2;
+}
+
+message ListMountsResponse {
+  repeated Mount mounts = 1;
+}
+
+message ResyncFileSystemRequest {
+  string file_system_id = 1;
+  // Read only the objects whose keys start with this prefix. Empty: the whole
+  // bucket.
+  string key_prefix = 2;
+}
+
+message ResyncFileSystemResponse {
+  FileSystem file_system = 1;
+}

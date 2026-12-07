@@ -1,0 +1,140 @@
+syntax = "proto3";
+
+package zonhoren.phron.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
+
+// Types used by FileSystemService.
+
+// Where a File System is in its life.
+enum FileSystemState {
+  FILE_SYSTEM_STATE_UNSPECIFIED = 0;
+  // Accepted and recorded; billing has not started. The cache is being built.
+  FILE_SYSTEM_STATE_PROVISIONING = 1;
+  // Serving. Mounted Servers read and write.
+  FILE_SYSTEM_STATE_ACTIVE = 2;
+  // The cache is being grown or shrunk. Mounted Servers keep working.
+  FILE_SYSTEM_STATE_RESIZING = 3;
+  // Serving, but one copy of the cache is missing and is being rebuilt, so
+  // another failure would stop the File System. Files already copied to the
+  // bucket are unaffected.
+  FILE_SYSTEM_STATE_DEGRADED = 4;
+  // Stopped because the balance stayed used up (the same days as Object
+  // Storage's countdown). Mounts return errors; the bucket and its objects are
+  // untouched and still readable over S3. A top-up starts it again while it is
+  // not yet removed.
+  FILE_SYSTEM_STATE_STOPPED = 5;
+  // Being removed after DeleteFileSystem, or by the platform after the deletion
+  // notice. The bucket is never part of it.
+  FILE_SYSTEM_STATE_DELETING = 6;
+  // Building it ended without a working File System; whatever was started has
+  // been removed and billing stopped.
+  FILE_SYSTEM_STATE_FAILED = 7;
+}
+
+// Where a Mount is in its life.
+enum MountState {
+  MOUNT_STATE_UNSPECIFIED = 0;
+  // Recorded while the Server is stopped. The Server mounts the File System at
+  // its next start.
+  MOUNT_STATE_ATTACHED = 1;
+  // Being removed after DetachMount.
+  MOUNT_STATE_DETACHING = 2;
+}
+
+// How far the changes made on the Mounts have got into the bucket. Every closed
+// file is copied to the bucket as a plain object a moment later; this is the
+// queue of those copies. The queue counts changes, not files: creating a file
+// takes several (the file, its size, its directory), so the figures run several
+// times the number of files.
+message FileSystemExport {
+  // Changes made but not yet in the bucket. A count of changes, not of files
+  // (the field name says files; the figure counts changes).
+  int64 pending_files = 1;
+  // Their size in bytes.
+  int64 pending_bytes = 2;
+  // Changes whose copy failed and is being retried. A count of changes, not of
+  // files.
+  int64 failed_files = 3;
+  // True when the copies have stopped moving although changes are waiting (for
+  // example the bucket refuses writes). A File System with a stalled export
+  // still serves its Mounts.
+  bool stalled = 4;
+  // When the oldest waiting change was made; unset when nothing waits.
+  google.protobuf.Timestamp oldest_pending_at = 5;
+  // When a file last reached the bucket; unset before the first.
+  google.protobuf.Timestamp last_exported_at = 6;
+}
+
+// What a File System costs, in the currency of the Wallet that pays for its
+// Workspace. Money is a decimal string.
+message FileSystemPrice {
+  // The ISO 4217 code every amount here is in.
+  string currency = 1;
+  // The hourly charge for the reserved cache of the size asked about (for a
+  // File System, its own cache_size_gib), whether the cache is full or not.
+  string cache_hourly_price = 2;
+  // The hourly charge of one GiB of cache, so a client can price any size.
+  string cache_gib_hourly_price = 3;
+  // The hourly charge for the File System itself, on top of its cache. It may
+  // be "0".
+  string file_system_hourly_price = 4;
+  // The price of one million file operations above the monthly allowance.
+  string operations_price_per_million = 5;
+  // The operations included each calendar month at no charge.
+  int64 free_operations_per_month = 6;
+  // cache_hourly_price plus file_system_hourly_price: what one hour costs
+  // before any operations above the allowance.
+  string hourly_price = 7;
+  // The bucket is not part of these amounts: it is billed by Object Storage's
+  // own rates, which include the requests the File System makes to it.
+}
+
+// A File System attached to one Server at a path.
+message Mount {
+  string id = 1;
+  string file_system_id = 2;
+  // The Server (Server.id) that holds it.
+  string server_id = 3;
+  // The absolute path in the Server where the File System appears.
+  string path = 4;
+  MountState state = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+// A File System: one shared POSIX file tree over a bucket the Organization
+// already has in its Object Storage, with a reserved cache in front. It
+// belongs to one Workspace and one Location for good.
+message FileSystem {
+  string id = 1;
+  // The customer's name, 1 to 63 characters; the default Mount path is
+  // /mnt/<name>.
+  string name = 2;
+  // The Workspace it belongs to, for good.
+  string workspace_id = 3;
+  // The Location (Location.id) it is in, for good: only Servers of that
+  // Location can attach.
+  string location = 4;
+  // The bucket it is made of. Exactly one File System uses a bucket.
+  string bucket = 5;
+  // The reserved cache in GiB (2^30 bytes), billed whether it is full or not.
+  int32 cache_size_gib = 6;
+  FileSystemState state = 7;
+  // Why the state is not ACTIVE, in words for the customer; empty otherwise.
+  string state_reason = 8;
+  FileSystemExport export = 9;
+  // The Private Network (PrivateNetwork.id) the File System is reachable on.
+  // It is made with the File System, belongs to it alone, and every Mounted
+  // Server is attached to it.
+  string private_network_id = 10;
+  // The Workspace Key (StorageKey.id) that gives the File System access to the
+  // bucket. It is limited to that bucket, named "used by File System <name>",
+  // and cannot be deleted while the File System exists.
+  string storage_key_id = 11;
+  repeated Mount mounts = 12;
+  // What the File System costs now.
+  FileSystemPrice price = 13;
+  google.protobuf.Timestamp created_at = 14;
+}
