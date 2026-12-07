@@ -158,6 +158,12 @@ const (
 	// ServerServiceDetachInstallMediaProcedure is the fully-qualified name of the ServerService's
 	// DetachInstallMedia RPC.
 	ServerServiceDetachInstallMediaProcedure = "/zonhoren.phron.v1.ServerService/DetachInstallMedia"
+	// ServerServiceEnableRescueProcedure is the fully-qualified name of the ServerService's
+	// EnableRescue RPC.
+	ServerServiceEnableRescueProcedure = "/zonhoren.phron.v1.ServerService/EnableRescue"
+	// ServerServiceDisableRescueProcedure is the fully-qualified name of the ServerService's
+	// DisableRescue RPC.
+	ServerServiceDisableRescueProcedure = "/zonhoren.phron.v1.ServerService/DisableRescue"
 	// ServerServiceGetServerTrafficProcedure is the fully-qualified name of the ServerService's
 	// GetServerTraffic RPC.
 	ServerServiceGetServerTrafficProcedure = "/zonhoren.phron.v1.ServerService/GetServerTraffic"
@@ -471,6 +477,24 @@ type ServerServiceClient interface {
 	// unless the Server is built (running or stopped) and not quarantined.
 	// Idempotent for an image that is not attached.
 	DetachInstallMedia(context.Context, *connect.Request[v1.DetachInstallMediaRequest]) (*connect.Response[v1.DetachInstallMediaResponse], error)
+	// EnableRescue boots a rescue system on a Server at its next start or restart
+	// (any power state; a running Server keeps its system until then, and the
+	// VirtualMachine is marked as needing a restart). The rescue system is a
+	// fresh copy of the platform's Debian 13 image, booted before the Server's own
+	// disk, which stays attached as the second disk and is never mounted for the
+	// customer. The rescue system logs in with the Server's SSH keys (hostname
+	// `rescue`) and never runs the customer's user data. The copy is billed like
+	// install media, hour by hour, until DisableRescue. Idempotent: enabling a
+	// Server that is in rescue already returns it as it is. FAILED_PRECONDITION
+	// while the Server is quarantined or still being built or removed. NOT_FOUND
+	// for a Server that is not the caller's.
+	EnableRescue(context.Context, *connect.Request[v1.EnableRescueRequest]) (*connect.Response[v1.EnableRescueResponse], error)
+	// DisableRescue ends the rescue system: at the Server's next start or restart
+	// it boots its own disk again, with its own user data, as before. The rescue
+	// copy is deleted and its last hours are billed. Works in any power state.
+	// Idempotent for a Server that is not in rescue. FAILED_PRECONDITION while the
+	// Server is quarantined or still being built or removed.
+	DisableRescue(context.Context, *connect.Request[v1.DisableRescueRequest]) (*connect.Response[v1.DisableRescueResponse], error)
 	// GetServerTraffic returns a Server's network traffic in hourly buckets
 	// over a time range. An hour with no measurement has no bucket, which is not
 	// the same as zero traffic.
@@ -740,6 +764,18 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(serverServiceMethods.ByName("DetachInstallMedia")),
 			connect.WithClientOptions(opts...),
 		),
+		enableRescue: connect.NewClient[v1.EnableRescueRequest, v1.EnableRescueResponse](
+			httpClient,
+			baseURL+ServerServiceEnableRescueProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("EnableRescue")),
+			connect.WithClientOptions(opts...),
+		),
+		disableRescue: connect.NewClient[v1.DisableRescueRequest, v1.DisableRescueResponse](
+			httpClient,
+			baseURL+ServerServiceDisableRescueProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("DisableRescue")),
+			connect.WithClientOptions(opts...),
+		),
 		getServerTraffic: connect.NewClient[v1.GetServerTrafficRequest, v1.GetServerTrafficResponse](
 			httpClient,
 			baseURL+ServerServiceGetServerTrafficProcedure,
@@ -793,6 +829,8 @@ type serverServiceClient struct {
 	detachServerFromPrivateNetwork *connect.Client[v1.DetachServerFromPrivateNetworkRequest, v1.DetachServerFromPrivateNetworkResponse]
 	attachInstallMedia             *connect.Client[v1.AttachInstallMediaRequest, v1.AttachInstallMediaResponse]
 	detachInstallMedia             *connect.Client[v1.DetachInstallMediaRequest, v1.DetachInstallMediaResponse]
+	enableRescue                   *connect.Client[v1.EnableRescueRequest, v1.EnableRescueResponse]
+	disableRescue                  *connect.Client[v1.DisableRescueRequest, v1.DisableRescueResponse]
 	getServerTraffic               *connect.Client[v1.GetServerTrafficRequest, v1.GetServerTrafficResponse]
 }
 
@@ -1005,6 +1043,16 @@ func (c *serverServiceClient) AttachInstallMedia(ctx context.Context, req *conne
 // DetachInstallMedia calls zonhoren.phron.v1.ServerService.DetachInstallMedia.
 func (c *serverServiceClient) DetachInstallMedia(ctx context.Context, req *connect.Request[v1.DetachInstallMediaRequest]) (*connect.Response[v1.DetachInstallMediaResponse], error) {
 	return c.detachInstallMedia.CallUnary(ctx, req)
+}
+
+// EnableRescue calls zonhoren.phron.v1.ServerService.EnableRescue.
+func (c *serverServiceClient) EnableRescue(ctx context.Context, req *connect.Request[v1.EnableRescueRequest]) (*connect.Response[v1.EnableRescueResponse], error) {
+	return c.enableRescue.CallUnary(ctx, req)
+}
+
+// DisableRescue calls zonhoren.phron.v1.ServerService.DisableRescue.
+func (c *serverServiceClient) DisableRescue(ctx context.Context, req *connect.Request[v1.DisableRescueRequest]) (*connect.Response[v1.DisableRescueResponse], error) {
+	return c.disableRescue.CallUnary(ctx, req)
 }
 
 // GetServerTraffic calls zonhoren.phron.v1.ServerService.GetServerTraffic.
@@ -1320,6 +1368,24 @@ type ServerServiceHandler interface {
 	// unless the Server is built (running or stopped) and not quarantined.
 	// Idempotent for an image that is not attached.
 	DetachInstallMedia(context.Context, *connect.Request[v1.DetachInstallMediaRequest]) (*connect.Response[v1.DetachInstallMediaResponse], error)
+	// EnableRescue boots a rescue system on a Server at its next start or restart
+	// (any power state; a running Server keeps its system until then, and the
+	// VirtualMachine is marked as needing a restart). The rescue system is a
+	// fresh copy of the platform's Debian 13 image, booted before the Server's own
+	// disk, which stays attached as the second disk and is never mounted for the
+	// customer. The rescue system logs in with the Server's SSH keys (hostname
+	// `rescue`) and never runs the customer's user data. The copy is billed like
+	// install media, hour by hour, until DisableRescue. Idempotent: enabling a
+	// Server that is in rescue already returns it as it is. FAILED_PRECONDITION
+	// while the Server is quarantined or still being built or removed. NOT_FOUND
+	// for a Server that is not the caller's.
+	EnableRescue(context.Context, *connect.Request[v1.EnableRescueRequest]) (*connect.Response[v1.EnableRescueResponse], error)
+	// DisableRescue ends the rescue system: at the Server's next start or restart
+	// it boots its own disk again, with its own user data, as before. The rescue
+	// copy is deleted and its last hours are billed. Works in any power state.
+	// Idempotent for a Server that is not in rescue. FAILED_PRECONDITION while the
+	// Server is quarantined or still being built or removed.
+	DisableRescue(context.Context, *connect.Request[v1.DisableRescueRequest]) (*connect.Response[v1.DisableRescueResponse], error)
 	// GetServerTraffic returns a Server's network traffic in hourly buckets
 	// over a time range. An hour with no measurement has no bucket, which is not
 	// the same as zero traffic.
@@ -1585,6 +1651,18 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(serverServiceMethods.ByName("DetachInstallMedia")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serverServiceEnableRescueHandler := connect.NewUnaryHandler(
+		ServerServiceEnableRescueProcedure,
+		svc.EnableRescue,
+		connect.WithSchema(serverServiceMethods.ByName("EnableRescue")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceDisableRescueHandler := connect.NewUnaryHandler(
+		ServerServiceDisableRescueProcedure,
+		svc.DisableRescue,
+		connect.WithSchema(serverServiceMethods.ByName("DisableRescue")),
+		connect.WithHandlerOptions(opts...),
+	)
 	serverServiceGetServerTrafficHandler := connect.NewUnaryHandler(
 		ServerServiceGetServerTrafficProcedure,
 		svc.GetServerTraffic,
@@ -1677,6 +1755,10 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 			serverServiceAttachInstallMediaHandler.ServeHTTP(w, r)
 		case ServerServiceDetachInstallMediaProcedure:
 			serverServiceDetachInstallMediaHandler.ServeHTTP(w, r)
+		case ServerServiceEnableRescueProcedure:
+			serverServiceEnableRescueHandler.ServeHTTP(w, r)
+		case ServerServiceDisableRescueProcedure:
+			serverServiceDisableRescueHandler.ServeHTTP(w, r)
 		case ServerServiceGetServerTrafficProcedure:
 			serverServiceGetServerTrafficHandler.ServeHTTP(w, r)
 		default:
@@ -1854,6 +1936,14 @@ func (UnimplementedServerServiceHandler) AttachInstallMedia(context.Context, *co
 
 func (UnimplementedServerServiceHandler) DetachInstallMedia(context.Context, *connect.Request[v1.DetachInstallMediaRequest]) (*connect.Response[v1.DetachInstallMediaResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.DetachInstallMedia is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) EnableRescue(context.Context, *connect.Request[v1.EnableRescueRequest]) (*connect.Response[v1.EnableRescueResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.EnableRescue is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) DisableRescue(context.Context, *connect.Request[v1.DisableRescueRequest]) (*connect.Response[v1.DisableRescueResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.DisableRescue is not implemented"))
 }
 
 func (UnimplementedServerServiceHandler) GetServerTraffic(context.Context, *connect.Request[v1.GetServerTrafficRequest]) (*connect.Response[v1.GetServerTrafficResponse], error) {
