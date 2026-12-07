@@ -37,13 +37,13 @@ const (
 	// another failure would stop the File System. Files already copied to the
 	// bucket are unaffected.
 	FileSystemState_FILE_SYSTEM_STATE_DEGRADED FileSystemState = 4
-	// Stopped because the balance stayed used up (the same days as Object
-	// Storage's countdown). Mounts return errors; the bucket and its objects are
-	// untouched and still readable over S3. A top-up starts it again while it is
-	// not yet removed.
+	// Stopped because the Workspace cannot run it: a spending limit stopped it or
+	// no paying account is set up (a used-up balance removes it at once instead).
+	// Mounts return errors; the bucket and its objects are untouched and still
+	// readable over S3. Restoring the balance or the limit starts it again.
 	FileSystemState_FILE_SYSTEM_STATE_STOPPED FileSystemState = 5
-	// Being removed after DeleteFileSystem, or by the platform after the deletion
-	// notice. The bucket is never part of it.
+	// Being removed after DeleteFileSystem, or by the platform because the balance
+	// was used up. The bucket is never part of it.
 	FileSystemState_FILE_SYSTEM_STATE_DELETING FileSystemState = 6
 	// Building it ended without a working File System; whatever was started has
 	// been removed and billing stopped.
