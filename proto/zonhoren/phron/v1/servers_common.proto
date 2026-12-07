@@ -3,6 +3,7 @@ syntax = "proto3";
 package zonhoren.phron.v1;
 
 import "google/protobuf/timestamp.proto";
+import "zonhoren/phron/v1/storage_common.proto";
 
 option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 
@@ -793,6 +794,11 @@ message Server {
   // The Server's rescue system (EnableRescue): enabled, since when, and whether
   // the platform offers it now. Always set.
   ServerRescue rescue = 41;
+  // The Spend state of the Server's Workspace, the state the Storage overview also reports (WorkspaceSpendState). CLOSED:
+  // the payer's account is closed, so the Server is stopped and its data is deleted 90 days after the closure; no balance
+  // restores it, and it is not deleted at once. A used-up balance reads EXHAUSTED, a spending limit STOPPED and no paying
+  // account NOT_DECLARED. Set on every answer.
+  WorkspaceSpendState spend_state = 42;
 }
 
 // A Server series: a group of the platform's hosts with the same processor
