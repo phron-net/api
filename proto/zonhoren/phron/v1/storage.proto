@@ -20,8 +20,8 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // name is historical); sizes are bytes (decimal GB = 10^9).
 service StorageService {
   // GetStorageOverview returns the Organization's storage state, endpoint,
-  // usage, cost this month, price and any zero-balance countdown. Safe to call
-  // before a Tenant exists (state NOT_CREATED).
+  // usage, cost this month and price. Safe to call before a Tenant exists
+  // (state NOT_CREATED).
   rpc GetStorageOverview(GetStorageOverviewRequest) returns (GetStorageOverviewResponse);
 
   // GetStorageUsageSeries returns the Organization's Object Storage usage of one
@@ -300,22 +300,6 @@ message StoragePricing {
   int32 egress_internet_free_gb = 8;
 }
 
-// When the balance reached zero, and when each consequence lands. Absent from
-// the overview while the balance is positive.
-message StorageDelinquency {
-  google.protobuf.Timestamp balance_zero_since = 1;
-  google.protobuf.Timestamp writes_blocked_at = 2;
-  google.protobuf.Timestamp frozen_at = 3;
-  reserved 4;
-  reserved "flagged_for_review_at";
-  // The day the deletion notice names: 00:00 UTC of the last day before the
-  // platform deletes the storage, which it does after that day ends, if the
-  // balance is still used up (at least 7 full days after the notice was
-  // mailed). Present only once that notice has gone out (the storage has been
-  // frozen). Show it as "after the end of <day> (UTC)", never as the instant.
-  google.protobuf.Timestamp delete_after = 5;
-}
-
 message GetStorageOverviewResponse {
   StorageTenantState state = 1;
   // https://<opaque-id>.s3.phron.net, empty until the Tenant exists. S3 tools
@@ -327,7 +311,8 @@ message GetStorageOverviewResponse {
   optional StorageProvisioningProgress provisioning = 4;
   StorageUsage usage = 5;
   StoragePricing pricing = 6;
-  optional StorageDelinquency delinquency = 7;
+  reserved 7;
+  reserved "delinquency";
   // 8 (self_service_ceiling_bytes) and 9 (latest_capacity_request) were removed.
   reserved 8, 9;
   reserved "self_service_ceiling_bytes", "latest_capacity_request";
@@ -349,7 +334,7 @@ message GetStorageOverviewResponse {
   // Every shared Cell of the Workspace, one per Location. Empty for a
   // Workspace whose storage is a Tenant or does not exist yet. With two Cells
   // and no location in the request, the fields above that belong to one Cell
-  // (state, endpoint_url, region, usage, delinquency, location, provisioning,
+  // (state, endpoint_url, region, usage, location, provisioning,
   // bucket_name_prefix) are left empty and this list carries both.
   repeated StorageCellSummary cells = 14;
   // The Spend state of the Workspace the overview is about. A page offers
@@ -358,7 +343,7 @@ message GetStorageOverviewResponse {
   WorkspaceSpendState spend_state = 15;
   // The dedicated storage the overview describes, when the request named one;
   // the fields above that belong to one storage (state, endpoint_url, region,
-  // usage, delinquency, location, provisioning) are then that storage's, and
+  // usage, location, provisioning) are then that storage's, and
   // `cells` is empty.
   string dedicated_hive_id = 16;
 }
@@ -378,7 +363,8 @@ message StorageCellSummary {
   string bucket_name_prefix = 6;
   optional StorageProvisioningProgress provisioning = 7;
   StorageUsage usage = 8;
-  optional StorageDelinquency delinquency = 9;
+  reserved 9;
+  reserved "delinquency";
   google.protobuf.Timestamp created_at = 10;
   // Set when the platform found the storage behind the Cell gone and rebuilt it
   // empty: what the Cell held before this moment is lost, and what is stored
@@ -810,7 +796,8 @@ message DedicatedHive {
   // Set only while state is PROVISIONING.
   optional StorageProvisioningProgress provisioning = 7;
   StorageUsage usage = 8;
-  optional StorageDelinquency delinquency = 9;
+  reserved 9;
+  reserved "delinquency";
   google.protobuf.Timestamp created_at = 10;
   // The Workspace (Workspace.id) it belongs to, for good.
   string workspace_id = 11;

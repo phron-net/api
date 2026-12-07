@@ -19,11 +19,12 @@ enum StorageTenantState {
   // Being prepared; the first bucket is created once it is ready.
   STORAGE_TENANT_STATE_PROVISIONING = 2;
   STORAGE_TENANT_STATE_ACTIVE = 3;
-  // Balance at zero for 3 days: writes denied, reads continue.
-  STORAGE_TENANT_STATE_WRITES_BLOCKED = 4;
-  // Balance at zero for 7 days: all access blocked, data kept until the
-  // deletion day (StorageDelinquency.delete_after) if the balance is still
-  // used up then.
+  // Retired: the writes-blocked stage that came before FROZEN.
+  reserved 4;
+  reserved "STORAGE_TENANT_STATE_WRITES_BLOCKED";
+  // The Workspace's balance is used up, or a Budget stopped it: all access is
+  // blocked and the data is kept. A used-up balance deletes the storage at
+  // once; a Budget stop keeps it until the Workspace's Spend state is ok again.
   STORAGE_TENANT_STATE_FROZEN = 5;
   reserved 6;
   reserved "STORAGE_TENANT_STATE_FLAGGED_FOR_REVIEW";
@@ -33,8 +34,8 @@ enum StorageTenantState {
   // The Organization is suspended by Phron: the same freeze as FROZEN, but
   // a top-up does not lift it.
   STORAGE_TENANT_STATE_SUSPENDED = 8;
-  // The customer deleted the storage, or the platform did after the
-  // deletion notice; the teardown is in progress.
+  // The customer deleted the storage, or the platform did because the
+  // balance was used up; the teardown is in progress.
   STORAGE_TENANT_STATE_DELETING = 9;
   // Preparing the Tenant ended without working storage; whatever was
   // started has been removed. Asking for a bucket again prepares it again.

@@ -739,16 +739,14 @@ message Server {
   bool lost = 25;
   // When the platform found the disk gone. Set exactly when lost is true.
   optional google.protobuf.Timestamp lost_at = 26;
-  // The zero-balance lifecycle (while the Workspace's balance is not ok; a Workspace whose account is closed
-  // starts no clock). When the clock started: the day-0 notice. Absent while the balance is ok.
-  optional google.protobuf.Timestamp balance_zero_since = 27;
-  // When a running Server will be stopped for the balance (seven days after balance_zero_since). Absent
-  // once the Server is stopped or while no clock runs. Dates come from the server, never recomputed.
-  optional google.protobuf.Timestamp balance_stop_at = 28;
+  // Retired: the zero-balance clock and its stop date.
+  reserved 27, 28;
+  reserved "balance_zero_since", "balance_stop_at";
   reserved 29;
   reserved "balance_review_at";
-  // True while the platform stopped this Server for the balance: its disk and address are kept, it is still
-  // billed, and it starts again by itself within minutes of credit being restored.
+  // True while the platform stopped this Server because the Workspace cannot run it: its balance is used up, a spending
+  // limit stopped it, or no paying account is set up. Its disk and address are kept, it is still billed, and it starts
+  // again by itself within minutes of credit being restored. A Server whose balance is used up is deleted at once instead.
   bool stopped_for_balance = 30;
   // The Server series the Server runs in ("I-SPR"): the customer's name for
   // the processor above. Resizes stay inside it; ChangeServerSeries moves the
@@ -757,11 +755,8 @@ message Server {
   // The Private Networks the Server is attached to, with its address on each.
   // Empty for a Server on none.
   repeated ServerPrivateNetwork private_networks = 32;
-  // The day the deletion notice names: 00:00 UTC of the last day before the platform deletes this stopped Server (with its
-  // disks and disk backups, releasing its addresses), which it does after that day ends, if the balance is still used up (at least
-  // 7 full days after the notice was mailed). Show it as "after the end of <day> (UTC)", never as the instant. Absent until
-  // that notice has gone out and after credit returns.
-  optional google.protobuf.Timestamp balance_delete_after = 33;
+  reserved 33;
+  reserved "balance_delete_after";
   // True while the Server is enrolled in scheduled disk backups. A new Server
   // is not enrolled (EnrollServerDiskBackups turns them on). Enrolled: a
   // scheduled disk backup is taken each day and the hours are charged the
