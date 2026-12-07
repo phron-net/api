@@ -459,16 +459,17 @@ type ServerServiceClient interface {
 	// (INVALID_ARGUMENT otherwise). A Server holds at most 2 (a second one is for
 	// drivers an installer asks for); the Server boots its own disk first, and
 	// starts the installer from the first image when the disk has nothing to boot.
-	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
-	// quarantined: attaching changes the Server's hardware, which only a stopped
-	// Server takes (stop it, attach, start it). RESOURCE_EXHAUSTED past 2.
-	// NOT_FOUND for a Server or image that is not the caller's. Idempotent for an
-	// image already attached.
+	// Works in any power state: on a running Server the image appears in the guest
+	// at once, and the Server boots from it at its next start or restart. The
+	// Server must be built (running or stopped) and not quarantined, else
+	// FAILED_PRECONDITION. RESOURCE_EXHAUSTED past 2. NOT_FOUND for a Server or
+	// image that is not the caller's. Idempotent for an image already attached.
 	AttachInstallMedia(context.Context, *connect.Request[v1.AttachInstallMediaRequest]) (*connect.Response[v1.AttachInstallMediaResponse], error)
 	// DetachInstallMedia removes an installer image from a Server and deletes the
-	// Server's copy of it; the Custom Operating System itself stays.
-	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
-	// quarantined. Idempotent for an image that is not attached.
+	// Server's copy of it; the Custom Operating System itself stays. Works in any
+	// power state: a running guest's CD-ROM is ejected at once. FAILED_PRECONDITION
+	// unless the Server is built (running or stopped) and not quarantined.
+	// Idempotent for an image that is not attached.
 	DetachInstallMedia(context.Context, *connect.Request[v1.DetachInstallMediaRequest]) (*connect.Response[v1.DetachInstallMediaResponse], error)
 	// GetServerTraffic returns a Server's network traffic in hourly buckets
 	// over a time range. An hour with no measurement has no bucket, which is not
@@ -1307,16 +1308,17 @@ type ServerServiceHandler interface {
 	// (INVALID_ARGUMENT otherwise). A Server holds at most 2 (a second one is for
 	// drivers an installer asks for); the Server boots its own disk first, and
 	// starts the installer from the first image when the disk has nothing to boot.
-	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
-	// quarantined: attaching changes the Server's hardware, which only a stopped
-	// Server takes (stop it, attach, start it). RESOURCE_EXHAUSTED past 2.
-	// NOT_FOUND for a Server or image that is not the caller's. Idempotent for an
-	// image already attached.
+	// Works in any power state: on a running Server the image appears in the guest
+	// at once, and the Server boots from it at its next start or restart. The
+	// Server must be built (running or stopped) and not quarantined, else
+	// FAILED_PRECONDITION. RESOURCE_EXHAUSTED past 2. NOT_FOUND for a Server or
+	// image that is not the caller's. Idempotent for an image already attached.
 	AttachInstallMedia(context.Context, *connect.Request[v1.AttachInstallMediaRequest]) (*connect.Response[v1.AttachInstallMediaResponse], error)
 	// DetachInstallMedia removes an installer image from a Server and deletes the
-	// Server's copy of it; the Custom Operating System itself stays.
-	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
-	// quarantined. Idempotent for an image that is not attached.
+	// Server's copy of it; the Custom Operating System itself stays. Works in any
+	// power state: a running guest's CD-ROM is ejected at once. FAILED_PRECONDITION
+	// unless the Server is built (running or stopped) and not quarantined.
+	// Idempotent for an image that is not attached.
 	DetachInstallMedia(context.Context, *connect.Request[v1.DetachInstallMediaRequest]) (*connect.Response[v1.DetachInstallMediaResponse], error)
 	// GetServerTraffic returns a Server's network traffic in hourly buckets
 	// over a time range. An hour with no measurement has no bucket, which is not

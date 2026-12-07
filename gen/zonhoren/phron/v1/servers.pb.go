@@ -776,8 +776,11 @@ type CreateServerRequest struct {
 	// for one that is not the caller's; FAILED_PRECONDITION when one is not READY.
 	// The Server has no cloud-init: no SSH key is installed (ssh_key_ids may be
 	// empty), no network settings are applied, and user_data is refused
-	// (INVALID_ARGUMENT). The installer sets up the network from the Server's
-	// addresses (Server.ipv6_prefix, Server.ssh_address). The Server's firmware
+	// (INVALID_ARGUMENT). The installer configures the network itself, from the
+	// DHCPv6 and router advertisements that every Server Subnet answers. The one
+	// exception is Debian's netinst installer, which asks DHCPv6 with IAID 0, a
+	// request the network does not answer: the customer types the Server's address
+	// (Server.ssh_address) into it. The Server's firmware
 	// and TPM come from the first image unless firmware and tpm below say
 	// otherwise. Exclusive with operating_system_id, custom_operating_system_id
 	// and restore_from_disk_backup_id. Part of what an idempotent retry must
