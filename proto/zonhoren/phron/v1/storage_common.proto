@@ -112,4 +112,7 @@ enum WorkspaceSpendState {
   WORKSPACE_SPEND_STATE_STOPPED = 3;
   // No payer is set for the Workspace yet; a create is refused.
   WORKSPACE_SPEND_STATE_NOT_DECLARED = 4;
+  // The payer's account is closed: a create is refused, and no balance deletes the Workspace's content. The content is
+  // erased on the closure's schedule.
+  WORKSPACE_SPEND_STATE_CLOSED = 5;
 }
