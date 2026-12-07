@@ -114,9 +114,12 @@ service ServerService {
   //   restarts with the new size when none has room or prefer_restart is set;
   //   either way it keeps its address. A move copies the Server's disk to the
   //   other host while it runs; QuoteServerResize says about how long that takes
-  //   (disk_copy_minutes). A Server whose disk cannot move while it runs (it is
-  //   stopped, or the platform cannot copy its disk yet) is refused when its own
-  //   host has no room;
+  //   (disk_copy_minutes). A Server that cannot move while it runs (it is
+  //   stopped, or its guest cannot migrate) is moved cold when its own host has
+  //   no room: it is stopped for the copy of its disk and started on the other
+  //   host, which QuoteServerResize says with downtime_minutes. A running Server
+  //   that cannot migrate is moved cold only when the request sets
+  //   prefer_restart;
   // - more disk only: grown in place with no restart, unless the host has no room
   //   for the growth: then the Server moves as above, with the copy of its disk;
   // - another uplink tier (`uplink`; the size may stay as it is): to 10 Gbps
@@ -174,10 +177,11 @@ service ServerService {
   // started again, so it restarts (a Server that was stopped stays stopped);
   // its disk, address, firewall, disk backups and billing are kept, except that
   // a bought own /64 is removed when the size is below the target series'
-  // A series change moves the Server's disk to another host too, and the platform does not
-  // copy a disk for it yet: until it does, the change is refused (RESOURCE_EXHAUSTED with the
-  // reason), and QuoteServerSeriesChange answers has_room false with the same reason.
-  // threshold (the Server gets a /120 block and a new address). The new boot
+  // threshold (the Server gets a /120 block and a new address). The Server's
+  // disk and its firmware state move to a host of the target series with it:
+  // they are copied while the Server is stopped, so a running Server is down
+  // for about the option's downtime_minutes (QuoteServerSeriesChange); a stopped
+  // one is copied and stays stopped. The new boot
   // sees the new series' processor, so software tied to the old one's
   // instructions may need checking. `size`, when given, is applied in the same
   // restart (the same rules as ResizeServer; the tier stays); when absent the
@@ -740,9 +744,11 @@ enum ServerResizeOutcome {
   // A running Server moves to another host while it keeps running and keeps its
   // address; the guest can pause during the hand-over.
   SERVER_RESIZE_OUTCOME_LIVE_MOVE = 4;
-  // The Server moves to another host with a restart, because its own host
-  // cannot hold the size and a live move does not apply (restarts is true for a
-  // running Server; a stopped one starts there).
+  // The Server moves to another host cold, because its own host cannot hold
+  // the size and a live move does not apply: a running Server is stopped while
+  // its disk is copied and started on the other host (restarts is true,
+  // downtime_minutes says for about how long); a stopped one is copied and
+  // stays stopped.
   SERVER_RESIZE_OUTCOME_COLD_MOVE = 5;
 }
 
@@ -785,10 +791,17 @@ message QuoteServerResizeResponse {
   bool uplink_10g_available = 11;
   // When the resize moves the Server to another host (outcome LIVE_MOVE or
   // COLD_MOVE): about how many minutes the copy of its disk takes, in whole
-  // minutes, rounded up. The copy runs while the Server keeps running. It is an
-  // estimate at the platform's copy rate; a Server whose guest writes a lot can
-  // take longer. Absent when no disk is copied.
+  // minutes, rounded up. For a LIVE_MOVE the copy runs while the Server keeps
+  // running; for a COLD_MOVE the Server is stopped for it (downtime_minutes). It
+  // is an estimate at the platform's copy rate; a Server whose guest writes a
+  // lot can take longer. Absent when no disk is copied.
   optional uint32 disk_copy_minutes = 12;
+  // When a RUNNING Server would be stopped for the move (outcome COLD_MOVE):
+  // about how many minutes it is down, in whole minutes, rounded up: the copy
+  // of its disk and its firmware state, then the start. Absent for a LIVE_MOVE
+  // (the guest can only pause during the hand-over), for a stopped Server and
+  // when no disk is copied.
+  optional uint32 downtime_minutes = 13;
 }
 
 message QuoteServerResizeLimitRequest {
@@ -868,6 +881,14 @@ message ServerSeriesChangeOption {
   // series cannot sell the Server at all (allows_tier is false, or
   // no_room_reason says why, for instance more vCPUs than it sells).
   optional ServerSize target_size = 7;
+  // When has_room: about how many minutes a RUNNING Server is down for the
+  // change, in whole minutes, rounded up. A series change is a cold move: the
+  // Server is stopped while its disk and its firmware state are copied to a
+  // host of the series, then started there. An estimate at the platform's copy
+  // rate for the disk of target_size; a Server whose disk is busy can take
+  // longer. Absent for a STOPPED Server (it is copied and stays stopped) and
+  // when has_room is false.
+  optional uint32 downtime_minutes = 8;
 }
 
 message QuoteServerSeriesChangeResponse {
