@@ -1593,7 +1593,10 @@ type ServerRescue struct {
 	// True while the rescue system is enabled (it boots at the next start or restart).
 	Enabled bool `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	// When it was enabled. Unset when it is not enabled.
-	EnabledAt     *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=enabled_at,json=enabledAt,proto3" json:"enabled_at,omitempty"`
+	EnabledAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=enabled_at,json=enabledAt,proto3" json:"enabled_at,omitempty"`
+	// Whether the platform offers the rescue system now (its switch is on). While it is not offered, EnableRescue is refused
+	// and a Server that is not in rescue shows no rescue system; a Server in rescue still shows it and can disable it.
+	Available     bool `protobuf:"varint,3,opt,name=available,proto3" json:"available,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1640,6 +1643,13 @@ func (x *ServerRescue) GetEnabledAt() *timestamppb.Timestamp {
 		return x.EnabledAt
 	}
 	return nil
+}
+
+func (x *ServerRescue) GetAvailable() bool {
+	if x != nil {
+		return x.Available
+	}
+	return false
 }
 
 // A Server's size within the size rules in effect (there are no named sizes):
@@ -3030,8 +3040,8 @@ type Server struct {
 	// they were attached; the Server boots its own disk first, and falls back to
 	// them in that order). Empty for a Server with none.
 	InstallMedia []*ServerInstallMedia `protobuf:"bytes,40,rep,name=install_media,json=installMedia,proto3" json:"install_media,omitempty"`
-	// The Server's rescue system (EnableRescue): enabled, and since when. Unset
-	// when rescue is not enabled.
+	// The Server's rescue system (EnableRescue): enabled, since when, and whether
+	// the platform offers it now. Always set.
 	Rescue        *ServerRescue `protobuf:"bytes,41,opt,name=rescue,proto3" json:"rescue,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3810,11 +3820,12 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x10install_media_id\x18\x01 \x01(\tR\x0einstallMediaId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12;\n" +
 	"\vattached_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"attachedAt\"c\n" +
+	"attachedAt\"\x81\x01\n" +
 	"\fServerRescue\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x129\n" +
 	"\n" +
-	"enabled_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\tenabledAt\"\x8f\x01\n" +
+	"enabled_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\tenabledAt\x12\x1c\n" +
+	"\tavailable\x18\x03 \x01(\bR\tavailable\"\x8f\x01\n" +
 	"\n" +
 	"ServerSize\x121\n" +
 	"\x04tier\x18\x01 \x01(\x0e2\x1d.zonhoren.phron.v1.ServerTierR\x04tier\x12\x14\n" +
