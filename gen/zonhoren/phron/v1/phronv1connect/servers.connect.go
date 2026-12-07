@@ -241,8 +241,13 @@ type ServerServiceClient interface {
 	// - fewer vCPUs or less memory, or Dedicated: it restarts with the new size;
 	// - more vCPUs or memory, Shared: it moves to another host while it runs, or
 	//   restarts with the new size when none has room or prefer_restart is set;
-	//   either way it keeps its address;
-	// - more disk only: grown in place with no restart;
+	//   either way it keeps its address. A move copies the Server's disk to the
+	//   other host while it runs; QuoteServerResize says about how long that takes
+	//   (disk_copy_minutes). A Server whose disk cannot move while it runs (it is
+	//   stopped, or the platform cannot copy its disk yet) is refused when its own
+	//   host has no room;
+	// - more disk only: grown in place with no restart, unless the host has no room
+	//   for the growth: then the Server moves as above, with the copy of its disk;
 	// - another uplink tier (`uplink`; the size may stay as it is): to 10 Gbps
 	//   Shared it moves while it runs to a host with a 10 Gbit link in its
 	//   series and Location, or stays where it is when its host has one; to
@@ -298,6 +303,9 @@ type ServerServiceClient interface {
 	// started again, so it restarts (a Server that was stopped stays stopped);
 	// its disk, address, firewall, disk backups and billing are kept, except that
 	// a bought own /64 is removed when the size is below the target series'
+	// A series change moves the Server's disk to another host too, and the platform does not
+	// copy a disk for it yet: until it does, the change is refused (RESOURCE_EXHAUSTED with the
+	// reason), and QuoteServerSeriesChange answers has_room false with the same reason.
 	// threshold (the Server gets a /120 block and a new address). The new boot
 	// sees the new series' processor, so software tied to the old one's
 	// instructions may need checking. `size`, when given, is applied in the same
@@ -1135,8 +1143,13 @@ type ServerServiceHandler interface {
 	// - fewer vCPUs or less memory, or Dedicated: it restarts with the new size;
 	// - more vCPUs or memory, Shared: it moves to another host while it runs, or
 	//   restarts with the new size when none has room or prefer_restart is set;
-	//   either way it keeps its address;
-	// - more disk only: grown in place with no restart;
+	//   either way it keeps its address. A move copies the Server's disk to the
+	//   other host while it runs; QuoteServerResize says about how long that takes
+	//   (disk_copy_minutes). A Server whose disk cannot move while it runs (it is
+	//   stopped, or the platform cannot copy its disk yet) is refused when its own
+	//   host has no room;
+	// - more disk only: grown in place with no restart, unless the host has no room
+	//   for the growth: then the Server moves as above, with the copy of its disk;
 	// - another uplink tier (`uplink`; the size may stay as it is): to 10 Gbps
 	//   Shared it moves while it runs to a host with a 10 Gbit link in its
 	//   series and Location, or stays where it is when its host has one; to
@@ -1192,6 +1205,9 @@ type ServerServiceHandler interface {
 	// started again, so it restarts (a Server that was stopped stays stopped);
 	// its disk, address, firewall, disk backups and billing are kept, except that
 	// a bought own /64 is removed when the size is below the target series'
+	// A series change moves the Server's disk to another host too, and the platform does not
+	// copy a disk for it yet: until it does, the change is refused (RESOURCE_EXHAUSTED with the
+	// reason), and QuoteServerSeriesChange answers has_room false with the same reason.
 	// threshold (the Server gets a /120 block and a new address). The new boot
 	// sees the new series' processor, so software tied to the old one's
 	// instructions may need checking. `size`, when given, is applied in the same

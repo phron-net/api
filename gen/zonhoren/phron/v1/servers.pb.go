@@ -1802,8 +1802,14 @@ type QuoteServerResizeResponse struct {
 	// room for the size asked on 10 Gbps Shared and the tier is sold, whatever the
 	// request's uplink, so a form can offer the choice.
 	Uplink_10GAvailable bool `protobuf:"varint,11,opt,name=uplink_10g_available,json=uplink10gAvailable,proto3" json:"uplink_10g_available,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// When the resize moves the Server to another host (outcome LIVE_MOVE or
+	// COLD_MOVE): about how many minutes the copy of its disk takes, in whole
+	// minutes, rounded up. The copy runs while the Server keeps running. It is an
+	// estimate at the platform's copy rate; a Server whose guest writes a lot can
+	// take longer. Absent when no disk is copied.
+	DiskCopyMinutes *uint32 `protobuf:"varint,12,opt,name=disk_copy_minutes,json=diskCopyMinutes,proto3,oneof" json:"disk_copy_minutes,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *QuoteServerResizeResponse) Reset() {
@@ -1911,6 +1917,13 @@ func (x *QuoteServerResizeResponse) GetUplink_10GAvailable() bool {
 		return x.Uplink_10GAvailable
 	}
 	return false
+}
+
+func (x *QuoteServerResizeResponse) GetDiskCopyMinutes() uint32 {
+	if x != nil && x.DiskCopyMinutes != nil {
+		return *x.DiskCopyMinutes
+	}
+	return 0
 }
 
 type QuoteServerResizeLimitRequest struct {
@@ -5545,7 +5558,7 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\n" +
 	"own_prefix\x18\x04 \x01(\bH\x00R\townPrefix\x88\x01\x01\x127\n" +
 	"\x06uplink\x18\x05 \x01(\x0e2\x1f.zonhoren.phron.v1.ServerUplinkR\x06uplinkB\r\n" +
-	"\v_own_prefix\"\xad\x04\n" +
+	"\v_own_prefix\"\xf4\x04\n" +
 	"\x19QuoteServerResizeResponse\x12\x1c\n" +
 	"\tavailable\x18\x01 \x01(\bR\tavailable\x12-\n" +
 	"\x12unavailable_reason\x18\x02 \x01(\tR\x11unavailableReason\x12@\n" +
@@ -5558,8 +5571,10 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x05price\x18\t \x01(\v2\".zonhoren.phron.v1.ServerSizePriceH\x00R\x05price\x88\x01\x01\x12,\n" +
 	"\x12own_prefix_removed\x18\n" +
 	" \x01(\bR\x10ownPrefixRemoved\x120\n" +
-	"\x14uplink_10g_available\x18\v \x01(\bR\x12uplink10gAvailableB\b\n" +
-	"\x06_price\"\xc1\x01\n" +
+	"\x14uplink_10g_available\x18\v \x01(\bR\x12uplink10gAvailable\x12/\n" +
+	"\x11disk_copy_minutes\x18\f \x01(\rH\x01R\x0fdiskCopyMinutes\x88\x01\x01B\b\n" +
+	"\x06_priceB\x14\n" +
+	"\x12_disk_copy_minutes\"\xc1\x01\n" +
 	"\x1dQuoteServerResizeLimitRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12\x19\n" +
 	"\x05vcpus\x18\x02 \x01(\x05H\x00R\x05vcpus\x88\x01\x01\x12\"\n" +
