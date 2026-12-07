@@ -37,9 +37,11 @@ const (
 	// A running Server moves to another host while it keeps running and keeps its
 	// address; the guest can pause during the hand-over.
 	ServerResizeOutcome_SERVER_RESIZE_OUTCOME_LIVE_MOVE ServerResizeOutcome = 4
-	// The Server moves to another host with a restart, because its own host
-	// cannot hold the size and a live move does not apply (restarts is true for a
-	// running Server; a stopped one starts there).
+	// The Server moves to another host cold, because its own host cannot hold
+	// the size and a live move does not apply: a running Server is stopped while
+	// its disk is copied and started on the other host (restarts is true,
+	// downtime_minutes says for about how long); a stopped one is copied and
+	// stays stopped.
 	ServerResizeOutcome_SERVER_RESIZE_OUTCOME_COLD_MOVE ServerResizeOutcome = 5
 )
 
@@ -1804,10 +1806,17 @@ type QuoteServerResizeResponse struct {
 	Uplink_10GAvailable bool `protobuf:"varint,11,opt,name=uplink_10g_available,json=uplink10gAvailable,proto3" json:"uplink_10g_available,omitempty"`
 	// When the resize moves the Server to another host (outcome LIVE_MOVE or
 	// COLD_MOVE): about how many minutes the copy of its disk takes, in whole
-	// minutes, rounded up. The copy runs while the Server keeps running. It is an
-	// estimate at the platform's copy rate; a Server whose guest writes a lot can
-	// take longer. Absent when no disk is copied.
+	// minutes, rounded up. For a LIVE_MOVE the copy runs while the Server keeps
+	// running; for a COLD_MOVE the Server is stopped for it (downtime_minutes). It
+	// is an estimate at the platform's copy rate; a Server whose guest writes a
+	// lot can take longer. Absent when no disk is copied.
 	DiskCopyMinutes *uint32 `protobuf:"varint,12,opt,name=disk_copy_minutes,json=diskCopyMinutes,proto3,oneof" json:"disk_copy_minutes,omitempty"`
+	// When a RUNNING Server would be stopped for the move (outcome COLD_MOVE):
+	// about how many minutes it is down, in whole minutes, rounded up: the copy
+	// of its disk and its firmware state, then the start. Absent for a LIVE_MOVE
+	// (the guest can only pause during the hand-over), for a stopped Server and
+	// when no disk is copied.
+	DowntimeMinutes *uint32 `protobuf:"varint,13,opt,name=downtime_minutes,json=downtimeMinutes,proto3,oneof" json:"downtime_minutes,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1922,6 +1931,13 @@ func (x *QuoteServerResizeResponse) GetUplink_10GAvailable() bool {
 func (x *QuoteServerResizeResponse) GetDiskCopyMinutes() uint32 {
 	if x != nil && x.DiskCopyMinutes != nil {
 		return *x.DiskCopyMinutes
+	}
+	return 0
+}
+
+func (x *QuoteServerResizeResponse) GetDowntimeMinutes() uint32 {
+	if x != nil && x.DowntimeMinutes != nil {
+		return *x.DowntimeMinutes
 	}
 	return 0
 }
@@ -2190,9 +2206,17 @@ type ServerSeriesChangeOption struct {
 	// Pass it as ChangeServerSeriesRequest.size to apply it. Absent when this
 	// series cannot sell the Server at all (allows_tier is false, or
 	// no_room_reason says why, for instance more vCPUs than it sells).
-	TargetSize    *ServerSize `protobuf:"bytes,7,opt,name=target_size,json=targetSize,proto3,oneof" json:"target_size,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	TargetSize *ServerSize `protobuf:"bytes,7,opt,name=target_size,json=targetSize,proto3,oneof" json:"target_size,omitempty"`
+	// When has_room: about how many minutes a RUNNING Server is down for the
+	// change, in whole minutes, rounded up. A series change is a cold move: the
+	// Server is stopped while its disk and its firmware state are copied to a
+	// host of the series, then started there. An estimate at the platform's copy
+	// rate for the disk of target_size; a Server whose disk is busy can take
+	// longer. Absent for a STOPPED Server (it is copied and stays stopped) and
+	// when has_room is false.
+	DowntimeMinutes *uint32 `protobuf:"varint,8,opt,name=downtime_minutes,json=downtimeMinutes,proto3,oneof" json:"downtime_minutes,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ServerSeriesChangeOption) Reset() {
@@ -2272,6 +2296,13 @@ func (x *ServerSeriesChangeOption) GetTargetSize() *ServerSize {
 		return x.TargetSize
 	}
 	return nil
+}
+
+func (x *ServerSeriesChangeOption) GetDowntimeMinutes() uint32 {
+	if x != nil && x.DowntimeMinutes != nil {
+		return *x.DowntimeMinutes
+	}
+	return 0
 }
 
 type QuoteServerSeriesChangeResponse struct {
@@ -5558,7 +5589,7 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\n" +
 	"own_prefix\x18\x04 \x01(\bH\x00R\townPrefix\x88\x01\x01\x127\n" +
 	"\x06uplink\x18\x05 \x01(\x0e2\x1f.zonhoren.phron.v1.ServerUplinkR\x06uplinkB\r\n" +
-	"\v_own_prefix\"\xf4\x04\n" +
+	"\v_own_prefix\"\xb9\x05\n" +
 	"\x19QuoteServerResizeResponse\x12\x1c\n" +
 	"\tavailable\x18\x01 \x01(\bR\tavailable\x12-\n" +
 	"\x12unavailable_reason\x18\x02 \x01(\tR\x11unavailableReason\x12@\n" +
@@ -5572,9 +5603,11 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x12own_prefix_removed\x18\n" +
 	" \x01(\bR\x10ownPrefixRemoved\x120\n" +
 	"\x14uplink_10g_available\x18\v \x01(\bR\x12uplink10gAvailable\x12/\n" +
-	"\x11disk_copy_minutes\x18\f \x01(\rH\x01R\x0fdiskCopyMinutes\x88\x01\x01B\b\n" +
+	"\x11disk_copy_minutes\x18\f \x01(\rH\x01R\x0fdiskCopyMinutes\x88\x01\x01\x12.\n" +
+	"\x10downtime_minutes\x18\r \x01(\rH\x02R\x0fdowntimeMinutes\x88\x01\x01B\b\n" +
 	"\x06_priceB\x14\n" +
-	"\x12_disk_copy_minutes\"\xc1\x01\n" +
+	"\x12_disk_copy_minutesB\x13\n" +
+	"\x11_downtime_minutes\"\xc1\x01\n" +
 	"\x1dQuoteServerResizeLimitRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12\x19\n" +
 	"\x05vcpus\x18\x02 \x01(\x05H\x00R\x05vcpus\x88\x01\x01\x12\"\n" +
@@ -5597,7 +5630,7 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x1eQuoteServerSeriesChangeRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\x126\n" +
 	"\x04size\x18\x02 \x01(\v2\x1d.zonhoren.phron.v1.ServerSizeH\x00R\x04size\x88\x01\x01B\a\n" +
-	"\x05_size\"\x81\x03\n" +
+	"\x05_size\"\xc6\x03\n" +
 	"\x18ServerSeriesChangeOption\x127\n" +
 	"\x06series\x18\x01 \x01(\v2\x1f.zonhoren.phron.v1.ServerSeriesR\x06series\x12\x1f\n" +
 	"\vallows_tier\x18\x02 \x01(\bR\n" +
@@ -5607,9 +5640,11 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x05price\x18\x05 \x01(\v2\".zonhoren.phron.v1.ServerSizePriceH\x00R\x05price\x88\x01\x01\x12,\n" +
 	"\x12own_prefix_removed\x18\x06 \x01(\bR\x10ownPrefixRemoved\x12C\n" +
 	"\vtarget_size\x18\a \x01(\v2\x1d.zonhoren.phron.v1.ServerSizeH\x01R\n" +
-	"targetSize\x88\x01\x01B\b\n" +
+	"targetSize\x88\x01\x01\x12.\n" +
+	"\x10downtime_minutes\x18\b \x01(\rH\x02R\x0fdowntimeMinutes\x88\x01\x01B\b\n" +
 	"\x06_priceB\x0e\n" +
-	"\f_target_size\"\xa3\x01\n" +
+	"\f_target_sizeB\x13\n" +
+	"\x11_downtime_minutes\"\xa3\x01\n" +
 	"\x1fQuoteServerSeriesChangeResponse\x129\n" +
 	"\acurrent\x18\x01 \x01(\v2\x1f.zonhoren.phron.v1.ServerSeriesR\acurrent\x12E\n" +
 	"\aoptions\x18\x02 \x03(\v2+.zonhoren.phron.v1.ServerSeriesChangeOptionR\aoptions\"\xb9\x01\n" +

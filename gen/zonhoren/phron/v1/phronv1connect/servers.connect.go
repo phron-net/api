@@ -243,9 +243,12 @@ type ServerServiceClient interface {
 	//   restarts with the new size when none has room or prefer_restart is set;
 	//   either way it keeps its address. A move copies the Server's disk to the
 	//   other host while it runs; QuoteServerResize says about how long that takes
-	//   (disk_copy_minutes). A Server whose disk cannot move while it runs (it is
-	//   stopped, or the platform cannot copy its disk yet) is refused when its own
-	//   host has no room;
+	//   (disk_copy_minutes). A Server that cannot move while it runs (it is
+	//   stopped, or its guest cannot migrate) is moved cold when its own host has
+	//   no room: it is stopped for the copy of its disk and started on the other
+	//   host, which QuoteServerResize says with downtime_minutes. A running Server
+	//   that cannot migrate is moved cold only when the request sets
+	//   prefer_restart;
 	// - more disk only: grown in place with no restart, unless the host has no room
 	//   for the growth: then the Server moves as above, with the copy of its disk;
 	// - another uplink tier (`uplink`; the size may stay as it is): to 10 Gbps
@@ -303,10 +306,11 @@ type ServerServiceClient interface {
 	// started again, so it restarts (a Server that was stopped stays stopped);
 	// its disk, address, firewall, disk backups and billing are kept, except that
 	// a bought own /64 is removed when the size is below the target series'
-	// A series change moves the Server's disk to another host too, and the platform does not
-	// copy a disk for it yet: until it does, the change is refused (RESOURCE_EXHAUSTED with the
-	// reason), and QuoteServerSeriesChange answers has_room false with the same reason.
-	// threshold (the Server gets a /120 block and a new address). The new boot
+	// threshold (the Server gets a /120 block and a new address). The Server's
+	// disk and its firmware state move to a host of the target series with it:
+	// they are copied while the Server is stopped, so a running Server is down
+	// for about the option's downtime_minutes (QuoteServerSeriesChange); a stopped
+	// one is copied and stays stopped. The new boot
 	// sees the new series' processor, so software tied to the old one's
 	// instructions may need checking. `size`, when given, is applied in the same
 	// restart (the same rules as ResizeServer; the tier stays); when absent the
@@ -1145,9 +1149,12 @@ type ServerServiceHandler interface {
 	//   restarts with the new size when none has room or prefer_restart is set;
 	//   either way it keeps its address. A move copies the Server's disk to the
 	//   other host while it runs; QuoteServerResize says about how long that takes
-	//   (disk_copy_minutes). A Server whose disk cannot move while it runs (it is
-	//   stopped, or the platform cannot copy its disk yet) is refused when its own
-	//   host has no room;
+	//   (disk_copy_minutes). A Server that cannot move while it runs (it is
+	//   stopped, or its guest cannot migrate) is moved cold when its own host has
+	//   no room: it is stopped for the copy of its disk and started on the other
+	//   host, which QuoteServerResize says with downtime_minutes. A running Server
+	//   that cannot migrate is moved cold only when the request sets
+	//   prefer_restart;
 	// - more disk only: grown in place with no restart, unless the host has no room
 	//   for the growth: then the Server moves as above, with the copy of its disk;
 	// - another uplink tier (`uplink`; the size may stay as it is): to 10 Gbps
@@ -1205,10 +1212,11 @@ type ServerServiceHandler interface {
 	// started again, so it restarts (a Server that was stopped stays stopped);
 	// its disk, address, firewall, disk backups and billing are kept, except that
 	// a bought own /64 is removed when the size is below the target series'
-	// A series change moves the Server's disk to another host too, and the platform does not
-	// copy a disk for it yet: until it does, the change is refused (RESOURCE_EXHAUSTED with the
-	// reason), and QuoteServerSeriesChange answers has_room false with the same reason.
-	// threshold (the Server gets a /120 block and a new address). The new boot
+	// threshold (the Server gets a /120 block and a new address). The Server's
+	// disk and its firmware state move to a host of the target series with it:
+	// they are copied while the Server is stopped, so a running Server is down
+	// for about the option's downtime_minutes (QuoteServerSeriesChange); a stopped
+	// one is copied and stays stopped. The new boot
 	// sees the new series' processor, so software tied to the old one's
 	// instructions may need checking. `size`, when given, is applied in the same
 	// restart (the same rules as ResizeServer; the tier stays); when absent the
