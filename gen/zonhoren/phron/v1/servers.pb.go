@@ -2211,7 +2211,8 @@ type ServerSeriesChangeOption struct {
 	// change, in whole minutes, rounded up. A series change is a cold move: the
 	// Server is stopped while its disk and its firmware state are copied to a
 	// host of the series, then started there. An estimate at the platform's copy
-	// rate for the disk of target_size; a Server whose disk is busy can take
+	// rate for the disk the Server has now (a copy reads what it holds, not a
+	// larger disk target_size asks for); a Server whose disk is busy can take
 	// longer. Absent for a STOPPED Server (it is copied and stays stopped) and
 	// when has_room is false.
 	DowntimeMinutes *uint32 `protobuf:"varint,8,opt,name=downtime_minutes,json=downtimeMinutes,proto3,oneof" json:"downtime_minutes,omitempty"`

@@ -1609,9 +1609,10 @@ func (x *ServerInstallMedia) GetAttachedAt() *timestamppb.Timestamp {
 // A Server's rescue system, as Server.rescue states it.
 type ServerRescue struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// True while the rescue system is enabled (it boots at the next start or restart).
+	// True while a rescue boot is armed: the Server boots the rescue system at its next start or restart, once. The platform
+	// clears it when it has seen that boot, so it reads false again after the rescue system has run.
 	Enabled bool `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	// When it was enabled. Unset when it is not enabled.
+	// When the boot was armed. Unset when none was. Kept after the boot, as the record of the last arming.
 	EnabledAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=enabled_at,json=enabledAt,proto3" json:"enabled_at,omitempty"`
 	// Whether the platform offers the rescue system now (its switch is on). While it is not offered, EnableRescue is refused
 	// and a Server that is not in rescue shows no rescue system; a Server in rescue still shows it and can disable it.
@@ -3051,7 +3052,12 @@ type Server struct {
 	InstallMedia []*ServerInstallMedia `protobuf:"bytes,40,rep,name=install_media,json=installMedia,proto3" json:"install_media,omitempty"`
 	// The Server's rescue system (EnableRescue): enabled, since when, and whether
 	// the platform offers it now. Always set.
-	Rescue        *ServerRescue `protobuf:"bytes,41,opt,name=rescue,proto3" json:"rescue,omitempty"`
+	Rescue *ServerRescue `protobuf:"bytes,41,opt,name=rescue,proto3" json:"rescue,omitempty"`
+	// The Spend state of the Server's Workspace, the state the Storage overview also reports (WorkspaceSpendState). CLOSED:
+	// the payer's account is closed, so the Server is stopped and its data is deleted 90 days after the closure; no balance
+	// restores it, and it is not deleted at once. A used-up balance reads EXHAUSTED, a spending limit STOPPED and no paying
+	// account NOT_DECLARED. Set on every answer.
+	SpendState    WorkspaceSpendState `protobuf:"varint,42,opt,name=spend_state,json=spendState,proto3,enum=zonhoren.phron.v1.WorkspaceSpendState" json:"spend_state,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3315,6 +3321,13 @@ func (x *Server) GetRescue() *ServerRescue {
 		return x.Rescue
 	}
 	return nil
+}
+
+func (x *Server) GetSpendState() WorkspaceSpendState {
+	if x != nil {
+		return x.SpendState
+	}
+	return WorkspaceSpendState_WORKSPACE_SPEND_STATE_UNSPECIFIED
 }
 
 // A Server series: a group of the platform's hosts with the same processor
@@ -3741,7 +3754,7 @@ var File_zonhoren_phron_v1_servers_common_proto protoreflect.FileDescriptor
 
 const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\n" +
-	"&zonhoren/phron/v1/servers_common.proto\x12\x11zonhoren.phron.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe9\x02\n" +
+	"&zonhoren/phron/v1/servers_common.proto\x12\x11zonhoren.phron.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a&zonhoren/phron/v1/storage_common.proto\"\xe9\x02\n" +
 	"\x0ePrivateNetwork\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
@@ -3925,7 +3938,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"public_key\x18\x03 \x01(\tR\tpublicKey\x12 \n" +
 	"\vfingerprint\x18\x04 \x01(\tR\vfingerprint\x129\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xf4\r\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xbd\x0e\n" +
 	"\x06Server\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
@@ -3967,7 +3980,9 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\bfirmware\x18& \x01(\x0e2!.zonhoren.phron.v1.ServerFirmwareR\bfirmware\x12\x10\n" +
 	"\x03tpm\x18' \x01(\bR\x03tpm\x12J\n" +
 	"\rinstall_media\x18( \x03(\v2%.zonhoren.phron.v1.ServerInstallMediaR\finstallMedia\x127\n" +
-	"\x06rescue\x18) \x01(\v2\x1f.zonhoren.phron.v1.ServerRescueR\x06rescueB\r\n" +
+	"\x06rescue\x18) \x01(\v2\x1f.zonhoren.phron.v1.ServerRescueR\x06rescue\x12G\n" +
+	"\vspend_state\x18* \x01(\x0e2&.zonhoren.phron.v1.WorkspaceSpendStateR\n" +
+	"spendStateB\r\n" +
 	"\v_deleted_atB\x14\n" +
 	"\x12_power_observed_atB\n" +
 	"\n" +
@@ -4145,6 +4160,7 @@ var file_zonhoren_phron_v1_servers_common_proto_goTypes = []any{
 	(*ServerDiskBackup)(nil),                      // 42: zonhoren.phron.v1.ServerDiskBackup
 	(*ServerTrafficBucket)(nil),                   // 43: zonhoren.phron.v1.ServerTrafficBucket
 	(*timestamppb.Timestamp)(nil),                 // 44: google.protobuf.Timestamp
+	(WorkspaceSpendState)(0),                      // 45: zonhoren.phron.v1.WorkspaceSpendState
 }
 var file_zonhoren_phron_v1_servers_common_proto_depIdxs = []int32{
 	11, // 0: zonhoren.phron.v1.PrivateNetwork.state:type_name -> zonhoren.phron.v1.PrivateNetworkState
@@ -4193,17 +4209,18 @@ var file_zonhoren_phron_v1_servers_common_proto_depIdxs = []int32{
 	10, // 43: zonhoren.phron.v1.Server.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
 	20, // 44: zonhoren.phron.v1.Server.install_media:type_name -> zonhoren.phron.v1.ServerInstallMedia
 	21, // 45: zonhoren.phron.v1.Server.rescue:type_name -> zonhoren.phron.v1.ServerRescue
-	6,  // 46: zonhoren.phron.v1.ServerDiskBackup.kind:type_name -> zonhoren.phron.v1.ServerDiskBackupKind
-	7,  // 47: zonhoren.phron.v1.ServerDiskBackup.state:type_name -> zonhoren.phron.v1.ServerDiskBackupState
-	44, // 48: zonhoren.phron.v1.ServerDiskBackup.created_at:type_name -> google.protobuf.Timestamp
-	44, // 49: zonhoren.phron.v1.ServerDiskBackup.expires_at:type_name -> google.protobuf.Timestamp
-	41, // 50: zonhoren.phron.v1.ServerDiskBackup.progress:type_name -> zonhoren.phron.v1.ServerDiskBackupProgress
-	44, // 51: zonhoren.phron.v1.ServerTrafficBucket.hour_start:type_name -> google.protobuf.Timestamp
-	52, // [52:52] is the sub-list for method output_type
-	52, // [52:52] is the sub-list for method input_type
-	52, // [52:52] is the sub-list for extension type_name
-	52, // [52:52] is the sub-list for extension extendee
-	0,  // [0:52] is the sub-list for field type_name
+	45, // 46: zonhoren.phron.v1.Server.spend_state:type_name -> zonhoren.phron.v1.WorkspaceSpendState
+	6,  // 47: zonhoren.phron.v1.ServerDiskBackup.kind:type_name -> zonhoren.phron.v1.ServerDiskBackupKind
+	7,  // 48: zonhoren.phron.v1.ServerDiskBackup.state:type_name -> zonhoren.phron.v1.ServerDiskBackupState
+	44, // 49: zonhoren.phron.v1.ServerDiskBackup.created_at:type_name -> google.protobuf.Timestamp
+	44, // 50: zonhoren.phron.v1.ServerDiskBackup.expires_at:type_name -> google.protobuf.Timestamp
+	41, // 51: zonhoren.phron.v1.ServerDiskBackup.progress:type_name -> zonhoren.phron.v1.ServerDiskBackupProgress
+	44, // 52: zonhoren.phron.v1.ServerTrafficBucket.hour_start:type_name -> google.protobuf.Timestamp
+	53, // [53:53] is the sub-list for method output_type
+	53, // [53:53] is the sub-list for method input_type
+	53, // [53:53] is the sub-list for extension type_name
+	53, // [53:53] is the sub-list for extension extendee
+	0,  // [0:53] is the sub-list for field type_name
 }
 
 func init() { file_zonhoren_phron_v1_servers_common_proto_init() }
@@ -4211,6 +4228,7 @@ func file_zonhoren_phron_v1_servers_common_proto_init() {
 	if File_zonhoren_phron_v1_servers_common_proto != nil {
 		return
 	}
+	file_zonhoren_phron_v1_storage_common_proto_init()
 	file_zonhoren_phron_v1_servers_common_proto_msgTypes[6].OneofWrappers = []any{
 		(*CustomOperatingSystem_DiskBackup)(nil),
 		(*CustomOperatingSystem_BucketObject)(nil),

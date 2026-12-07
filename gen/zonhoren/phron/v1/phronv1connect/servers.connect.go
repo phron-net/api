@@ -515,26 +515,25 @@ type ServerServiceClient interface {
 	// unless the Server is built (running or stopped) and not quarantined.
 	// Idempotent for an image that is not attached.
 	DetachInstallMedia(context.Context, *connect.Request[v1.DetachInstallMediaRequest]) (*connect.Response[v1.DetachInstallMediaResponse], error)
-	// EnableRescue boots a rescue system on a Server at its next start or restart
-	// (any power state; a running Server keeps its system until then, and the
-	// VirtualMachine is marked as needing a restart). The rescue system is the
-	// platform's Debian 13 image, booted before the Server's own disk, which stays
-	// attached as the second disk and is never mounted for the customer. The image
-	// is read fresh at each start: nothing is copied and nothing is billed, and
-	// what is written inside the rescue system is lost when it stops. The rescue
-	// system logs in with the Server's SSH keys (hostname `rescue`) and never runs
-	// the customer's user data. Idempotent: enabling a Server that is in rescue
-	// already returns it as it is. FAILED_PRECONDITION while the rescue system is
-	// not offered (ServerRescue.available is false, even for a Server already in
-	// rescue), while the Server is quarantined or still being built or removed.
-	// NOT_FOUND for a Server that is not the caller's.
+	// EnableRescue boots the platform's rescue system once, at the Server's next
+	// start or restart (any power state; a running Server keeps its own system until
+	// then, and is marked as needing a restart). The rescue system is a platform
+	// rescue ISO, attached as an installer image with boot order first: the Server
+	// boots from it at that one start, then boots its own disk again at every later
+	// start (the platform clears the request once it has seen the boot). The Server's
+	// disk is attached and is not changed by the rescue system. The rescue system
+	// logs in with the Server's SSH keys or the root password the console shows, and
+	// what is written inside it is lost when it stops. Idempotent: a Server whose
+	// boot is armed already returns it as it is. FAILED_PRECONDITION while the rescue
+	// system is not offered (ServerRescue.available is false), while the Server is
+	// quarantined or still being built or removed. NOT_FOUND for a Server that is
+	// not the caller's.
 	EnableRescue(context.Context, *connect.Request[v1.EnableRescueRequest]) (*connect.Response[v1.EnableRescueResponse], error)
-	// DisableRescue ends the rescue system: at the Server's next start or restart
-	// it boots its own disk again, with its own user data, as before. Works in any
-	// power state and whether or not the rescue system is offered, so a Server in
-	// rescue can always leave it. Idempotent for a Server that is not in rescue.
-	// FAILED_PRECONDITION while the Server is quarantined or still being built or
-	// removed.
+	// DisableRescue cancels a rescue boot that is armed and has not happened yet,
+	// and otherwise does nothing: a Server boots its own disk at every start that is
+	// not a rescue boot. Works in any power state and whether or not the rescue system
+	// is offered. Idempotent for a Server with no armed rescue boot. FAILED_PRECONDITION
+	// while the Server is quarantined or still being built or removed.
 	DisableRescue(context.Context, *connect.Request[v1.DisableRescueRequest]) (*connect.Response[v1.DisableRescueResponse], error)
 	// GetServerTraffic returns a Server's network traffic in hourly buckets
 	// over a time range. An hour with no measurement has no bucket, which is not
@@ -1457,26 +1456,25 @@ type ServerServiceHandler interface {
 	// unless the Server is built (running or stopped) and not quarantined.
 	// Idempotent for an image that is not attached.
 	DetachInstallMedia(context.Context, *connect.Request[v1.DetachInstallMediaRequest]) (*connect.Response[v1.DetachInstallMediaResponse], error)
-	// EnableRescue boots a rescue system on a Server at its next start or restart
-	// (any power state; a running Server keeps its system until then, and the
-	// VirtualMachine is marked as needing a restart). The rescue system is the
-	// platform's Debian 13 image, booted before the Server's own disk, which stays
-	// attached as the second disk and is never mounted for the customer. The image
-	// is read fresh at each start: nothing is copied and nothing is billed, and
-	// what is written inside the rescue system is lost when it stops. The rescue
-	// system logs in with the Server's SSH keys (hostname `rescue`) and never runs
-	// the customer's user data. Idempotent: enabling a Server that is in rescue
-	// already returns it as it is. FAILED_PRECONDITION while the rescue system is
-	// not offered (ServerRescue.available is false, even for a Server already in
-	// rescue), while the Server is quarantined or still being built or removed.
-	// NOT_FOUND for a Server that is not the caller's.
+	// EnableRescue boots the platform's rescue system once, at the Server's next
+	// start or restart (any power state; a running Server keeps its own system until
+	// then, and is marked as needing a restart). The rescue system is a platform
+	// rescue ISO, attached as an installer image with boot order first: the Server
+	// boots from it at that one start, then boots its own disk again at every later
+	// start (the platform clears the request once it has seen the boot). The Server's
+	// disk is attached and is not changed by the rescue system. The rescue system
+	// logs in with the Server's SSH keys or the root password the console shows, and
+	// what is written inside it is lost when it stops. Idempotent: a Server whose
+	// boot is armed already returns it as it is. FAILED_PRECONDITION while the rescue
+	// system is not offered (ServerRescue.available is false), while the Server is
+	// quarantined or still being built or removed. NOT_FOUND for a Server that is
+	// not the caller's.
 	EnableRescue(context.Context, *connect.Request[v1.EnableRescueRequest]) (*connect.Response[v1.EnableRescueResponse], error)
-	// DisableRescue ends the rescue system: at the Server's next start or restart
-	// it boots its own disk again, with its own user data, as before. Works in any
-	// power state and whether or not the rescue system is offered, so a Server in
-	// rescue can always leave it. Idempotent for a Server that is not in rescue.
-	// FAILED_PRECONDITION while the Server is quarantined or still being built or
-	// removed.
+	// DisableRescue cancels a rescue boot that is armed and has not happened yet,
+	// and otherwise does nothing: a Server boots its own disk at every start that is
+	// not a rescue boot. Works in any power state and whether or not the rescue system
+	// is offered. Idempotent for a Server with no armed rescue boot. FAILED_PRECONDITION
+	// while the Server is quarantined or still being built or removed.
 	DisableRescue(context.Context, *connect.Request[v1.DisableRescueRequest]) (*connect.Response[v1.DisableRescueResponse], error)
 	// GetServerTraffic returns a Server's network traffic in hourly buckets
 	// over a time range. An hour with no measurement has no bucket, which is not
