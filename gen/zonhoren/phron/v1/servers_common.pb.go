@@ -1612,7 +1612,7 @@ type ServerRescue struct {
 	// True while a rescue boot is armed: the Server boots the rescue system at its next start or restart, once. The platform
 	// clears it when it has seen that boot, so it reads false again after the rescue system has run.
 	Enabled bool `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	// When the boot was armed. Unset when none was. Kept after the boot, as the record of the last arming.
+	// When the boot was armed. Unset when no rescue boot is armed (before the first arming, and after the platform has seen the boot).
 	EnabledAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=enabled_at,json=enabledAt,proto3" json:"enabled_at,omitempty"`
 	// Whether the platform offers the rescue system now (its switch is on). While it is not offered, EnableRescue is refused
 	// and a Server that is not in rescue shows no rescue system; a Server in rescue still shows it and can disable it.
