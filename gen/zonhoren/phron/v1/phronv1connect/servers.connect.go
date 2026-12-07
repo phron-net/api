@@ -149,6 +149,9 @@ const (
 	// ServerServiceAttachServerToPrivateNetworkProcedure is the fully-qualified name of the
 	// ServerService's AttachServerToPrivateNetwork RPC.
 	ServerServiceAttachServerToPrivateNetworkProcedure = "/zonhoren.phron.v1.ServerService/AttachServerToPrivateNetwork"
+	// ServerServiceUpdatePrivateNetworkAttachmentProcedure is the fully-qualified name of the
+	// ServerService's UpdatePrivateNetworkAttachment RPC.
+	ServerServiceUpdatePrivateNetworkAttachmentProcedure = "/zonhoren.phron.v1.ServerService/UpdatePrivateNetworkAttachment"
 	// ServerServiceDetachServerFromPrivateNetworkProcedure is the fully-qualified name of the
 	// ServerService's DetachServerFromPrivateNetwork RPC.
 	ServerServiceDetachServerFromPrivateNetworkProcedure = "/zonhoren.phron.v1.ServerService/DetachServerFromPrivateNetwork"
@@ -456,13 +459,36 @@ type ServerServiceClient interface {
 	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
 	// quarantined: attaching changes the Server's hardware, which only a stopped
 	// Server takes (stop it, attach, start it). Idempotent for a Server already
-	// attached. The Server's next start configures the new interface in the
+	// attached (its allowed addresses are then left as they are; change them with
+	// UpdatePrivateNetworkAttachment). Allowed addresses, when given, are checked
+	// as UpdatePrivateNetworkAttachment checks them (INVALID_ARGUMENT, and nothing
+	// is attached). The Server's next start configures the new interface in the
 	// guest: cloud-init applies the platform's network settings at every boot,
 	// rewriting its own network settings file, so keep your own network settings
 	// in a separate file. A Server of a Custom Operating System that does not run
 	// cloud-init gets the interface in its NoCloud network settings and applies
 	// it itself (or is configured from the address and MAC the response gives).
 	AttachServerToPrivateNetwork(context.Context, *connect.Request[v1.AttachServerToPrivateNetworkRequest]) (*connect.Response[v1.AttachServerToPrivateNetworkResponse], error)
+	// UpdatePrivateNetworkAttachment replaces the allowed addresses of a Server's
+	// attachment to a Private Network: the extra addresses the Server's interface
+	// on that network may send from and receive at, besides its own. Software
+	// that moves one shared address between Servers (keepalived, kube-vip,
+	// MetalLB in layer 2 mode, a database's virtual address) needs the address
+	// listed here on every Server that may hold it; without it the network drops
+	// the traffic. The list is the whole list: an empty one removes them all.
+	// INVALID_ARGUMENT, naming the address, for one that is not an IPv4 address
+	// of the network's IPv4 range or an IPv6 address of its IPv6 range, is the
+	// network address or the broadcast address, is an address a Server of the
+	// network has been given (its own address, or another Server's), or is
+	// listed twice; and for more than 16. Two Servers of one network may list
+	// the same address: that is how a shared address is moved. The change
+	// takes effect within seconds, on a running Server too, without a restart,
+	// and stays across restarts and moves of the Server; it does not configure
+	// the address inside the guest, which is the guest software's to do.
+	// NOT_FOUND for a Server or network that is not the caller's, or a Server
+	// that is not attached; FAILED_PRECONDITION while the Server is
+	// quarantined.
+	UpdatePrivateNetworkAttachment(context.Context, *connect.Request[v1.UpdatePrivateNetworkAttachmentRequest]) (*connect.Response[v1.UpdatePrivateNetworkAttachmentResponse], error)
 	// DetachServerFromPrivateNetwork removes the Server's interface on a
 	// Private Network and frees its address. FAILED_PRECONDITION unless the
 	// Server is STOPPED, and while it is quarantined. Idempotent for a Server
@@ -761,6 +787,12 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(serverServiceMethods.ByName("AttachServerToPrivateNetwork")),
 			connect.WithClientOptions(opts...),
 		),
+		updatePrivateNetworkAttachment: connect.NewClient[v1.UpdatePrivateNetworkAttachmentRequest, v1.UpdatePrivateNetworkAttachmentResponse](
+			httpClient,
+			baseURL+ServerServiceUpdatePrivateNetworkAttachmentProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("UpdatePrivateNetworkAttachment")),
+			connect.WithClientOptions(opts...),
+		),
 		detachServerFromPrivateNetwork: connect.NewClient[v1.DetachServerFromPrivateNetworkRequest, v1.DetachServerFromPrivateNetworkResponse](
 			httpClient,
 			baseURL+ServerServiceDetachServerFromPrivateNetworkProcedure,
@@ -841,6 +873,7 @@ type serverServiceClient struct {
 	updatePrivateNetwork           *connect.Client[v1.UpdatePrivateNetworkRequest, v1.UpdatePrivateNetworkResponse]
 	deletePrivateNetwork           *connect.Client[v1.DeletePrivateNetworkRequest, v1.DeletePrivateNetworkResponse]
 	attachServerToPrivateNetwork   *connect.Client[v1.AttachServerToPrivateNetworkRequest, v1.AttachServerToPrivateNetworkResponse]
+	updatePrivateNetworkAttachment *connect.Client[v1.UpdatePrivateNetworkAttachmentRequest, v1.UpdatePrivateNetworkAttachmentResponse]
 	detachServerFromPrivateNetwork *connect.Client[v1.DetachServerFromPrivateNetworkRequest, v1.DetachServerFromPrivateNetworkResponse]
 	attachInstallMedia             *connect.Client[v1.AttachInstallMediaRequest, v1.AttachInstallMediaResponse]
 	detachInstallMedia             *connect.Client[v1.DetachInstallMediaRequest, v1.DetachInstallMediaResponse]
@@ -1042,6 +1075,12 @@ func (c *serverServiceClient) DeletePrivateNetwork(ctx context.Context, req *con
 // AttachServerToPrivateNetwork calls zonhoren.phron.v1.ServerService.AttachServerToPrivateNetwork.
 func (c *serverServiceClient) AttachServerToPrivateNetwork(ctx context.Context, req *connect.Request[v1.AttachServerToPrivateNetworkRequest]) (*connect.Response[v1.AttachServerToPrivateNetworkResponse], error) {
 	return c.attachServerToPrivateNetwork.CallUnary(ctx, req)
+}
+
+// UpdatePrivateNetworkAttachment calls
+// zonhoren.phron.v1.ServerService.UpdatePrivateNetworkAttachment.
+func (c *serverServiceClient) UpdatePrivateNetworkAttachment(ctx context.Context, req *connect.Request[v1.UpdatePrivateNetworkAttachmentRequest]) (*connect.Response[v1.UpdatePrivateNetworkAttachmentResponse], error) {
+	return c.updatePrivateNetworkAttachment.CallUnary(ctx, req)
 }
 
 // DetachServerFromPrivateNetwork calls
@@ -1362,13 +1401,36 @@ type ServerServiceHandler interface {
 	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
 	// quarantined: attaching changes the Server's hardware, which only a stopped
 	// Server takes (stop it, attach, start it). Idempotent for a Server already
-	// attached. The Server's next start configures the new interface in the
+	// attached (its allowed addresses are then left as they are; change them with
+	// UpdatePrivateNetworkAttachment). Allowed addresses, when given, are checked
+	// as UpdatePrivateNetworkAttachment checks them (INVALID_ARGUMENT, and nothing
+	// is attached). The Server's next start configures the new interface in the
 	// guest: cloud-init applies the platform's network settings at every boot,
 	// rewriting its own network settings file, so keep your own network settings
 	// in a separate file. A Server of a Custom Operating System that does not run
 	// cloud-init gets the interface in its NoCloud network settings and applies
 	// it itself (or is configured from the address and MAC the response gives).
 	AttachServerToPrivateNetwork(context.Context, *connect.Request[v1.AttachServerToPrivateNetworkRequest]) (*connect.Response[v1.AttachServerToPrivateNetworkResponse], error)
+	// UpdatePrivateNetworkAttachment replaces the allowed addresses of a Server's
+	// attachment to a Private Network: the extra addresses the Server's interface
+	// on that network may send from and receive at, besides its own. Software
+	// that moves one shared address between Servers (keepalived, kube-vip,
+	// MetalLB in layer 2 mode, a database's virtual address) needs the address
+	// listed here on every Server that may hold it; without it the network drops
+	// the traffic. The list is the whole list: an empty one removes them all.
+	// INVALID_ARGUMENT, naming the address, for one that is not an IPv4 address
+	// of the network's IPv4 range or an IPv6 address of its IPv6 range, is the
+	// network address or the broadcast address, is an address a Server of the
+	// network has been given (its own address, or another Server's), or is
+	// listed twice; and for more than 16. Two Servers of one network may list
+	// the same address: that is how a shared address is moved. The change
+	// takes effect within seconds, on a running Server too, without a restart,
+	// and stays across restarts and moves of the Server; it does not configure
+	// the address inside the guest, which is the guest software's to do.
+	// NOT_FOUND for a Server or network that is not the caller's, or a Server
+	// that is not attached; FAILED_PRECONDITION while the Server is
+	// quarantined.
+	UpdatePrivateNetworkAttachment(context.Context, *connect.Request[v1.UpdatePrivateNetworkAttachmentRequest]) (*connect.Response[v1.UpdatePrivateNetworkAttachmentResponse], error)
 	// DetachServerFromPrivateNetwork removes the Server's interface on a
 	// Private Network and frees its address. FAILED_PRECONDITION unless the
 	// Server is STOPPED, and while it is quarantined. Idempotent for a Server
@@ -1663,6 +1725,12 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(serverServiceMethods.ByName("AttachServerToPrivateNetwork")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serverServiceUpdatePrivateNetworkAttachmentHandler := connect.NewUnaryHandler(
+		ServerServiceUpdatePrivateNetworkAttachmentProcedure,
+		svc.UpdatePrivateNetworkAttachment,
+		connect.WithSchema(serverServiceMethods.ByName("UpdatePrivateNetworkAttachment")),
+		connect.WithHandlerOptions(opts...),
+	)
 	serverServiceDetachServerFromPrivateNetworkHandler := connect.NewUnaryHandler(
 		ServerServiceDetachServerFromPrivateNetworkProcedure,
 		svc.DetachServerFromPrivateNetwork,
@@ -1779,6 +1847,8 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 			serverServiceDeletePrivateNetworkHandler.ServeHTTP(w, r)
 		case ServerServiceAttachServerToPrivateNetworkProcedure:
 			serverServiceAttachServerToPrivateNetworkHandler.ServeHTTP(w, r)
+		case ServerServiceUpdatePrivateNetworkAttachmentProcedure:
+			serverServiceUpdatePrivateNetworkAttachmentHandler.ServeHTTP(w, r)
 		case ServerServiceDetachServerFromPrivateNetworkProcedure:
 			serverServiceDetachServerFromPrivateNetworkHandler.ServeHTTP(w, r)
 		case ServerServiceAttachInstallMediaProcedure:
@@ -1954,6 +2024,10 @@ func (UnimplementedServerServiceHandler) DeletePrivateNetwork(context.Context, *
 
 func (UnimplementedServerServiceHandler) AttachServerToPrivateNetwork(context.Context, *connect.Request[v1.AttachServerToPrivateNetworkRequest]) (*connect.Response[v1.AttachServerToPrivateNetworkResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.AttachServerToPrivateNetwork is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) UpdatePrivateNetworkAttachment(context.Context, *connect.Request[v1.UpdatePrivateNetworkAttachmentRequest]) (*connect.Response[v1.UpdatePrivateNetworkAttachmentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.UpdatePrivateNetworkAttachment is not implemented"))
 }
 
 func (UnimplementedServerServiceHandler) DetachServerFromPrivateNetwork(context.Context, *connect.Request[v1.DetachServerFromPrivateNetworkRequest]) (*connect.Response[v1.DetachServerFromPrivateNetworkResponse], error) {
