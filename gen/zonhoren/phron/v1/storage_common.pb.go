@@ -346,6 +346,9 @@ const (
 	WorkspaceSpendState_WORKSPACE_SPEND_STATE_STOPPED WorkspaceSpendState = 3
 	// No payer is set for the Workspace yet; a create is refused.
 	WorkspaceSpendState_WORKSPACE_SPEND_STATE_NOT_DECLARED WorkspaceSpendState = 4
+	// The payer's account is closed: a create is refused, and no balance deletes the Workspace's content. The content is
+	// erased on the closure's schedule.
+	WorkspaceSpendState_WORKSPACE_SPEND_STATE_CLOSED WorkspaceSpendState = 5
 )
 
 // Enum value maps for WorkspaceSpendState.
@@ -356,6 +359,7 @@ var (
 		2: "WORKSPACE_SPEND_STATE_EXHAUSTED",
 		3: "WORKSPACE_SPEND_STATE_STOPPED",
 		4: "WORKSPACE_SPEND_STATE_NOT_DECLARED",
+		5: "WORKSPACE_SPEND_STATE_CLOSED",
 	}
 	WorkspaceSpendState_value = map[string]int32{
 		"WORKSPACE_SPEND_STATE_UNSPECIFIED":  0,
@@ -363,6 +367,7 @@ var (
 		"WORKSPACE_SPEND_STATE_EXHAUSTED":    2,
 		"WORKSPACE_SPEND_STATE_STOPPED":      3,
 		"WORKSPACE_SPEND_STATE_NOT_DECLARED": 4,
+		"WORKSPACE_SPEND_STATE_CLOSED":       5,
 	}
 )
 
@@ -495,13 +500,14 @@ const file_zonhoren_phron_v1_storage_common_proto_rawDesc = "" +
 	"\x1cSTORAGE_LIMIT_PHASE_APPLYING\x10\x01\x12\x1f\n" +
 	"\x1bSTORAGE_LIMIT_PHASE_APPLIED\x10\x02\x12%\n" +
 	"!STORAGE_LIMIT_PHASE_NOT_CONVERGED\x10\x03\x12&\n" +
-	"\"STORAGE_LIMIT_PHASE_NOT_VERIFIABLE\x10\x04*\xca\x01\n" +
+	"\"STORAGE_LIMIT_PHASE_NOT_VERIFIABLE\x10\x04*\xec\x01\n" +
 	"\x13WorkspaceSpendState\x12%\n" +
 	"!WORKSPACE_SPEND_STATE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18WORKSPACE_SPEND_STATE_OK\x10\x01\x12#\n" +
 	"\x1fWORKSPACE_SPEND_STATE_EXHAUSTED\x10\x02\x12!\n" +
 	"\x1dWORKSPACE_SPEND_STATE_STOPPED\x10\x03\x12&\n" +
-	"\"WORKSPACE_SPEND_STATE_NOT_DECLARED\x10\x04B8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
+	"\"WORKSPACE_SPEND_STATE_NOT_DECLARED\x10\x04\x12 \n" +
+	"\x1cWORKSPACE_SPEND_STATE_CLOSED\x10\x05B8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
 
 var (
 	file_zonhoren_phron_v1_storage_common_proto_rawDescOnce sync.Once
