@@ -44,8 +44,12 @@ type Location struct {
 	// Why not, in words for the customer, when available is false. Never names
 	// a host or a piece of hardware.
 	UnavailableReason string `protobuf:"bytes,5,opt,name=unavailable_reason,json=unavailableReason,proto3" json:"unavailable_reason,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Whether a Phron Load Balancer can be created in this Location now: it has
+	// load-balancer ranges (the platform's, not a customer's). Independent of
+	// `available`, which is about Servers. Not a reason to refuse anything else.
+	LoadBalancersAvailable bool `protobuf:"varint,6,opt,name=load_balancers_available,json=loadBalancersAvailable,proto3" json:"load_balancers_available,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *Location) Reset() {
@@ -113,17 +117,25 @@ func (x *Location) GetUnavailableReason() string {
 	return ""
 }
 
+func (x *Location) GetLoadBalancersAvailable() bool {
+	if x != nil {
+		return x.LoadBalancersAvailable
+	}
+	return false
+}
+
 var File_zonhoren_phron_v1_locations_proto protoreflect.FileDescriptor
 
 const file_zonhoren_phron_v1_locations_proto_rawDesc = "" +
 	"\n" +
-	"!zonhoren/phron/v1/locations.proto\x12\x11zonhoren.phron.v1\"\x95\x01\n" +
+	"!zonhoren/phron/v1/locations.proto\x12\x11zonhoren.phron.v1\"\xcf\x01\n" +
 	"\bLocation\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
 	"\acountry\x18\x03 \x01(\tR\acountry\x12\x1c\n" +
 	"\tavailable\x18\x04 \x01(\bR\tavailable\x12-\n" +
-	"\x12unavailable_reason\x18\x05 \x01(\tR\x11unavailableReasonB8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
+	"\x12unavailable_reason\x18\x05 \x01(\tR\x11unavailableReason\x128\n" +
+	"\x18load_balancers_available\x18\x06 \x01(\bR\x16loadBalancersAvailableB8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
 
 var (
 	file_zonhoren_phron_v1_locations_proto_rawDescOnce sync.Once
