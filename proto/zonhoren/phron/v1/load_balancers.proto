@@ -248,6 +248,10 @@ message LoadBalancerTypePrice {
   // The price of one hour the load balancer exists, a decimal string in
   // `GetLoadBalancerPricingResponse.currency`.
   string hourly_price = 2;
+  // The price of a month of 730 hours, the same currency, two decimals: the
+  // hourly price times 730 (no monthly cap: a balancer kept a month pays
+  // this, one kept for part of a month pays the hours it existed).
+  string monthly_price = 3;
 }
 
 message GetLoadBalancerPricingResponse {
