@@ -1,0 +1,267 @@
+syntax = "proto3";
+
+package zonhoren.phron.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
+
+// LoadBalancerService defines the customer-facing operations of Phron Load
+// Balancers: a TCP load balancer with one public IPv6 address of its own for as
+// long as it exists, that spreads connections over Servers of its Workspace and
+// Location.
+//
+// Every call acts on the caller's own Organization (resolved from the verified
+// sign-in, never from a request field). A load balancer or Server of another
+// Organization is NOT_FOUND, never PERMISSION_DENIED, so ids cannot be probed.
+//
+// Calls return as soon as the request is accepted; the load balancer reaches
+// the new configuration later, so callers read it again with GetLoadBalancer.
+service LoadBalancerService {
+  // CreateLoadBalancer makes a load balancer and gives it its address.
+  // INVALID_ARGUMENT for a request that breaks a rule (the message says which),
+  // NOT_FOUND for a target that is not a Server of the Organization,
+  // FAILED_PRECONDITION in a Location that offers no load balancers,
+  // ALREADY_EXISTS for a request_id used before with different fields.
+  rpc CreateLoadBalancer(CreateLoadBalancerRequest) returns (CreateLoadBalancerResponse);
+  rpc GetLoadBalancer(GetLoadBalancerRequest) returns (GetLoadBalancerResponse);
+  // ListLoadBalancers lists the Organization's load balancers (or one
+  // Workspace's), newest first.
+  rpc ListLoadBalancers(ListLoadBalancersRequest) returns (ListLoadBalancersResponse);
+  // UpdateLoadBalancer changes the name, type, algorithm, listeners or targets.
+  // A field left out stays as it is; listeners and targets that are given
+  // replace the whole list. The result must satisfy the same rules as a create,
+  // or nothing changes. The Workspace, Location and address never change.
+  rpc UpdateLoadBalancer(UpdateLoadBalancerRequest) returns (UpdateLoadBalancerResponse);
+  // DeleteLoadBalancer removes a load balancer and gives up its address.
+  // Deleting a load balancer that is already deleted succeeds. The target
+  // Servers are not touched.
+  rpc DeleteLoadBalancer(DeleteLoadBalancerRequest) returns (DeleteLoadBalancerResponse);
+  // GetLoadBalancerPricing returns the load balancer prices in effect, in the
+  // currency of the Workspace's paying Wallet: an hourly price per type and
+  // the outbound traffic each load balancer includes per UTC month. The
+  // prices are absent while the Prices of that currency are not available.
+  rpc GetLoadBalancerPricing(GetLoadBalancerPricingRequest) returns (GetLoadBalancerPricingResponse);
+}
+
+// The size of a load balancer. Each type bounds the number of listeners,
+// targets and concurrent connections:
+//
+//   LB11:  5 listeners,  25 targets, 10,000 connections
+//   LB21: 15 listeners,  75 targets, 20,000 connections
+//   LB31: 30 listeners, 150 targets, 40,000 connections
+enum LoadBalancerType {
+  LOAD_BALANCER_TYPE_UNSPECIFIED = 0;
+  LOAD_BALANCER_TYPE_LB11 = 1;
+  LOAD_BALANCER_TYPE_LB21 = 2;
+  LOAD_BALANCER_TYPE_LB31 = 3;
+}
+
+// How a new connection picks its target.
+enum LoadBalancerAlgorithm {
+  LOAD_BALANCER_ALGORITHM_UNSPECIFIED = 0;
+  // Each target in turn.
+  LOAD_BALANCER_ALGORITHM_ROUND_ROBIN = 1;
+  // The target with the fewest open connections.
+  LOAD_BALANCER_ALGORITHM_LEAST_CONNECTIONS = 2;
+  // The same client address reaches the same target while the set of healthy
+  // targets stays the same.
+  LOAD_BALANCER_ALGORITHM_SOURCE_HASH = 3;
+}
+
+// Whether the load balancer tells the target the client's address with the
+// PROXY protocol. The target's software must expect it.
+enum LoadBalancerProxyProtocol {
+  // The same as NONE.
+  LOAD_BALANCER_PROXY_PROTOCOL_UNSPECIFIED = 0;
+  LOAD_BALANCER_PROXY_PROTOCOL_NONE = 1;
+  LOAD_BALANCER_PROXY_PROTOCOL_V1 = 2;
+  LOAD_BALANCER_PROXY_PROTOCOL_V2 = 3;
+}
+
+enum LoadBalancerHealthCheckProtocol {
+  // The same as TCP.
+  LOAD_BALANCER_HEALTH_CHECK_PROTOCOL_UNSPECIFIED = 0;
+  // A TCP connection to the target port must succeed.
+  LOAD_BALANCER_HEALTH_CHECK_PROTOCOL_TCP = 1;
+  // An HTTP GET of the path on the target port must answer with a 2xx or 3xx
+  // status.
+  LOAD_BALANCER_HEALTH_CHECK_PROTOCOL_HTTP = 2;
+}
+
+// How the load balancer decides that a target can take connections of one
+// listener.
+message LoadBalancerHealthCheck {
+  LoadBalancerHealthCheckProtocol protocol = 1;
+  // The path of an HTTP check, starting with "/", at most 255 characters of
+  // visible ASCII. Required for HTTP and empty for TCP.
+  string http_path = 2;
+}
+
+// One TCP port the load balancer accepts connections on.
+message LoadBalancerListener {
+  // The port on the load balancer's address, 1 to 65535. Unique within one
+  // load balancer.
+  uint32 port = 1;
+  // The port on the targets, 1 to 65535.
+  uint32 target_port = 2;
+  LoadBalancerProxyProtocol proxy_protocol = 3;
+  // Left out: a TCP connect check.
+  LoadBalancerHealthCheck health_check = 4;
+}
+
+enum LoadBalancerState {
+  LOAD_BALANCER_STATE_UNSPECIFIED = 0;
+  // The load balancer is being set up and does not accept connections yet.
+  LOAD_BALANCER_STATE_PROVISIONING = 1;
+  LOAD_BALANCER_STATE_ACTIVE = 2;
+}
+
+enum LoadBalancerTargetHealthStatus {
+  LOAD_BALANCER_TARGET_HEALTH_STATUS_UNSPECIFIED = 0;
+  // Not checked yet.
+  LOAD_BALANCER_TARGET_HEALTH_STATUS_UNKNOWN = 1;
+  LOAD_BALANCER_TARGET_HEALTH_STATUS_HEALTHY = 2;
+  LOAD_BALANCER_TARGET_HEALTH_STATUS_UNHEALTHY = 3;
+}
+
+// A target's health on one listener.
+message LoadBalancerTargetHealth {
+  // LoadBalancerListener.port.
+  uint32 listener_port = 1;
+  LoadBalancerTargetHealthStatus status = 2;
+}
+
+// A Server the load balancer sends connections to.
+message LoadBalancerTarget {
+  string server_id = 1;
+  // One entry per listener.
+  repeated LoadBalancerTargetHealth health = 2;
+}
+
+message LoadBalancer {
+  string id = 1;
+  string name = 2;
+  // The Workspace it belongs to, for good.
+  string workspace_id = 3;
+  // The Location (Location.id) it is in, for good.
+  string location = 4;
+  LoadBalancerType type = 5;
+  LoadBalancerAlgorithm algorithm = 6;
+  LoadBalancerState state = 7;
+  // The public IPv6 address, fixed for the life of the load balancer.
+  string ipv6_address = 8;
+  // Ordered by port.
+  repeated LoadBalancerListener listeners = 9;
+  // A Server that is deleted leaves this list.
+  repeated LoadBalancerTarget targets = 10;
+  google.protobuf.Timestamp created_at = 11;
+}
+
+message CreateLoadBalancerRequest {
+  // A UUID the caller makes up for this attempt: a retry with the same id and
+  // the same fields returns the load balancer the first attempt made. Required.
+  string request_id = 1;
+  // The customer's name, 1 to 63 characters.
+  string name = 2;
+  // The Workspace it belongs to; empty is the Organization's default
+  // Workspace.
+  string workspace_id = 3;
+  // The Location (Location.id) it is in. Required.
+  string location = 4;
+  // Required.
+  LoadBalancerType type = 5;
+  // UNSPECIFIED is ROUND_ROBIN.
+  LoadBalancerAlgorithm algorithm = 6;
+  repeated LoadBalancerListener listeners = 7;
+  // The Servers to send connections to, by id: Servers of the same Workspace
+  // and Location. An address cannot be a target.
+  repeated string target_server_ids = 8;
+}
+
+message CreateLoadBalancerResponse {
+  LoadBalancer load_balancer = 1;
+}
+
+message GetLoadBalancerRequest {
+  string load_balancer_id = 1;
+}
+
+message GetLoadBalancerResponse {
+  LoadBalancer load_balancer = 1;
+}
+
+message ListLoadBalancersRequest {
+  // Only this Workspace's; empty means every Workspace of the Organization.
+  string workspace_id = 1;
+}
+
+message ListLoadBalancersResponse {
+  repeated LoadBalancer load_balancers = 1;
+}
+
+// A whole list of listeners, so that "no listeners" and "leave them" differ.
+message LoadBalancerListenerList {
+  repeated LoadBalancerListener listeners = 1;
+}
+
+// A whole list of targets, so that "no targets" and "leave them" differ.
+message LoadBalancerTargetList {
+  repeated string server_ids = 1;
+}
+
+message UpdateLoadBalancerRequest {
+  string load_balancer_id = 1;
+  // The new name; empty leaves it.
+  string name = 2;
+  // UNSPECIFIED leaves it.
+  LoadBalancerType type = 3;
+  // UNSPECIFIED leaves it.
+  LoadBalancerAlgorithm algorithm = 4;
+  // Left out leaves the listeners.
+  LoadBalancerListenerList listeners = 5;
+  // Left out leaves the targets.
+  LoadBalancerTargetList targets = 6;
+}
+
+message UpdateLoadBalancerResponse {
+  LoadBalancer load_balancer = 1;
+}
+
+message DeleteLoadBalancerRequest {
+  string load_balancer_id = 1;
+}
+
+message DeleteLoadBalancerResponse {
+  string load_balancer_id = 1;
+}
+
+message GetLoadBalancerPricingRequest {
+  // The Workspace (Workspace.id) whose paying Wallet's currency the prices
+  // are in. Empty means the Organization's default Workspace.
+  string workspace_id = 1;
+}
+
+// One load balancer type's price.
+message LoadBalancerTypePrice {
+  LoadBalancerType type = 1;
+  // The price of one hour the load balancer exists, a decimal string in
+  // `GetLoadBalancerPricingResponse.currency`.
+  string hourly_price = 2;
+}
+
+message GetLoadBalancerPricingResponse {
+  // The ISO 4217 code of every amount here: the currency of the Wallet that
+  // pays for the Workspace (USD while no Wallet pays).
+  string currency = 1;
+  // One entry per type, LB11 first. Empty while the prices in `currency` are
+  // not available.
+  repeated LoadBalancerTypePrice types = 2;
+  // The outbound traffic one load balancer includes per UTC month, in GB
+  // (10^9 bytes). Absent while the prices are not available.
+  optional uint64 traffic_allowance_gb = 3;
+  // The price of outbound traffic beyond that allowance, a decimal string per
+  // TB (10^12 bytes) in `currency`, rounded up to a whole TB for each load
+  // balancer and month. Absent while the prices are not available.
+  optional string traffic_price_per_tb = 4;
+}
