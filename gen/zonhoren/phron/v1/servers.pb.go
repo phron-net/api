@@ -32,7 +32,9 @@ const (
 	// Only the disk grows: online, no restart, the Server stays where it is.
 	ServerResizeOutcome_SERVER_RESIZE_OUTCOME_DISK_ONLY ServerResizeOutcome = 2
 	// The Server keeps its host. A running Server restarts there (restarts is
-	// true); a stopped one starts with the new size.
+	// true); a stopped one starts with the new size. When the resize also grows
+	// the disk, a running Server stays stopped while the disk grows
+	// (downtime_minutes says for about how long).
 	ServerResizeOutcome_SERVER_RESIZE_OUTCOME_STAY ServerResizeOutcome = 3
 	// A running Server moves to another host while it keeps running and keeps its
 	// address; the guest can pause during the hand-over.
@@ -1811,11 +1813,13 @@ type QuoteServerResizeResponse struct {
 	// is an estimate at the platform's copy rate; a Server whose guest writes a
 	// lot can take longer. Absent when no disk is copied.
 	DiskCopyMinutes *uint32 `protobuf:"varint,12,opt,name=disk_copy_minutes,json=diskCopyMinutes,proto3,oneof" json:"disk_copy_minutes,omitempty"`
-	// When a RUNNING Server would be stopped for the move (outcome COLD_MOVE):
-	// about how many minutes it is down, in whole minutes, rounded up: the copy
-	// of its disk and its firmware state, then the start. Absent for a LIVE_MOVE
-	// (the guest can only pause during the hand-over), for a stopped Server and
-	// when no disk is copied.
+	// When a RUNNING Server would be down for the resize: about how many
+	// minutes, in whole minutes, rounded up. For a COLD_MOVE, the copy of its
+	// disk and its firmware state, then the start; for a STAY that also grows
+	// the disk, the stop, the growth and the start. Absent for a LIVE_MOVE (the
+	// guest can only pause during the hand-over), for a STAY that keeps the
+	// disk's size (a plain restart), for a stopped Server and when no disk is
+	// copied or grown.
 	DowntimeMinutes *uint32 `protobuf:"varint,13,opt,name=downtime_minutes,json=downtimeMinutes,proto3,oneof" json:"downtime_minutes,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
