@@ -1408,7 +1408,11 @@ type LoadBalancerTypePrice struct {
 	Type  LoadBalancerType       `protobuf:"varint,1,opt,name=type,proto3,enum=zonhoren.phron.v1.LoadBalancerType" json:"type,omitempty"`
 	// The price of one hour the load balancer exists, a decimal string in
 	// `GetLoadBalancerPricingResponse.currency`.
-	HourlyPrice   string `protobuf:"bytes,2,opt,name=hourly_price,json=hourlyPrice,proto3" json:"hourly_price,omitempty"`
+	HourlyPrice string `protobuf:"bytes,2,opt,name=hourly_price,json=hourlyPrice,proto3" json:"hourly_price,omitempty"`
+	// The price of a month of 730 hours, the same currency, two decimals: the
+	// hourly price times 730 (no monthly cap: a balancer kept a month pays
+	// this, one kept for part of a month pays the hours it existed).
+	MonthlyPrice  string `protobuf:"bytes,3,opt,name=monthly_price,json=monthlyPrice,proto3" json:"monthly_price,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1453,6 +1457,13 @@ func (x *LoadBalancerTypePrice) GetType() LoadBalancerType {
 func (x *LoadBalancerTypePrice) GetHourlyPrice() string {
 	if x != nil {
 		return x.HourlyPrice
+	}
+	return ""
+}
+
+func (x *LoadBalancerTypePrice) GetMonthlyPrice() string {
+	if x != nil {
+		return x.MonthlyPrice
 	}
 	return ""
 }
@@ -1607,10 +1618,11 @@ const file_zonhoren_phron_v1_load_balancers_proto_rawDesc = "" +
 	"\x1aDeleteLoadBalancerResponse\x12(\n" +
 	"\x10load_balancer_id\x18\x01 \x01(\tR\x0eloadBalancerId\"B\n" +
 	"\x1dGetLoadBalancerPricingRequest\x12!\n" +
-	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"s\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"\x98\x01\n" +
 	"\x15LoadBalancerTypePrice\x127\n" +
 	"\x04type\x18\x01 \x01(\x0e2#.zonhoren.phron.v1.LoadBalancerTypeR\x04type\x12!\n" +
-	"\fhourly_price\x18\x02 \x01(\tR\vhourlyPrice\"\x9b\x02\n" +
+	"\fhourly_price\x18\x02 \x01(\tR\vhourlyPrice\x12#\n" +
+	"\rmonthly_price\x18\x03 \x01(\tR\fmonthlyPrice\"\x9b\x02\n" +
 	"\x1eGetLoadBalancerPricingResponse\x12\x1a\n" +
 	"\bcurrency\x18\x01 \x01(\tR\bcurrency\x12>\n" +
 	"\x05types\x18\x02 \x03(\v2(.zonhoren.phron.v1.LoadBalancerTypePriceR\x05types\x125\n" +
