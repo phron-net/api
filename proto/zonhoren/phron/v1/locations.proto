@@ -26,4 +26,8 @@ message Location {
   // Why not, in words for the customer, when available is false. Never names
   // a host or a piece of hardware.
   string unavailable_reason = 5;
+  // Whether a Phron Load Balancer can be created in this Location now: it has
+  // load-balancer ranges (the platform's, not a customer's). Independent of
+  // `available`, which is about Servers. Not a reason to refuse anything else.
+  bool load_balancers_available = 6;
 }
