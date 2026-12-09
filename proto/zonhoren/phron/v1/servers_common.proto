@@ -235,6 +235,9 @@ message PrivateNetworkMember {
   // The extra addresses the Server's interface may send from and receive at,
   // besides its own (see UpdatePrivateNetworkAttachment); empty when none.
   repeated string allowed_addresses = 5;
+  // The boot URL of the attachment (see UpdatePrivateNetworkAttachment); empty
+  // when none.
+  string boot_url = 6;
 }
 
 // A Server's attachment to a Private Network, as Server.private_networks lists it.
@@ -246,6 +249,8 @@ message ServerPrivateNetwork {
   string mac_address = 5;
   // The allowed addresses of this attachment, as in PrivateNetworkMember.
   repeated string allowed_addresses = 6;
+  // The boot URL of this attachment, as in PrivateNetworkMember.
+  string boot_url = 7;
 }
 
 // A disk backup as the source of a Custom Operating System.
