@@ -167,6 +167,15 @@ const (
 	// ServerServiceDisableRescueProcedure is the fully-qualified name of the ServerService's
 	// DisableRescue RPC.
 	ServerServiceDisableRescueProcedure = "/zonhoren.phron.v1.ServerService/DisableRescue"
+	// ServerServiceEnableServerBmcProcedure is the fully-qualified name of the ServerService's
+	// EnableServerBmc RPC.
+	ServerServiceEnableServerBmcProcedure = "/zonhoren.phron.v1.ServerService/EnableServerBmc"
+	// ServerServiceRotateServerBmcCredentialProcedure is the fully-qualified name of the
+	// ServerService's RotateServerBmcCredential RPC.
+	ServerServiceRotateServerBmcCredentialProcedure = "/zonhoren.phron.v1.ServerService/RotateServerBmcCredential"
+	// ServerServiceDisableServerBmcProcedure is the fully-qualified name of the ServerService's
+	// DisableServerBmc RPC.
+	ServerServiceDisableServerBmcProcedure = "/zonhoren.phron.v1.ServerService/DisableServerBmc"
 	// ServerServiceGetServerTrafficProcedure is the fully-qualified name of the ServerService's
 	// GetServerTraffic RPC.
 	ServerServiceGetServerTrafficProcedure = "/zonhoren.phron.v1.ServerService/GetServerTraffic"
@@ -535,6 +544,30 @@ type ServerServiceClient interface {
 	// is offered. Idempotent for a Server with no armed rescue boot. FAILED_PRECONDITION
 	// while the Server is quarantined or still being built or removed.
 	DisableRescue(context.Context, *connect.Request[v1.DisableRescueRequest]) (*connect.Response[v1.DisableRescueResponse], error)
+	// EnableServerBmc turns on a Server's virtual BMC: an endpoint that speaks
+	// Redfish, the interface bare-metal tools use to power a machine and to boot
+	// it from an image over virtual media. Its address and login name are in
+	// Server.bmc (the address is https://<server id>.bmc.phron.net/redfish/v1/); the
+	// password is in this response only, so store it now. Redfish accepts HTTP Basic
+	// and session logins with that password. The BMC runs only while it is on and
+	// has no charge of its own in this stage. Idempotent for a Server whose BMC is
+	// on: the response carries the Server and no password (RotateServerBmcCredential
+	// gives a new one). FAILED_PRECONDITION while the Server is quarantined, being
+	// built or removed, or lost. NOT_FOUND for a Server that is not the caller's.
+	EnableServerBmc(context.Context, *connect.Request[v1.EnableServerBmcRequest]) (*connect.Response[v1.EnableServerBmcResponse], error)
+	// RotateServerBmcCredential gives a Server's virtual BMC a new password and
+	// returns it once. The old password stops working at once: the BMC restarts
+	// with the new one, which ends its sessions. FAILED_PRECONDITION unless the BMC
+	// is on, or while the Server is quarantined, being built or removed, or lost.
+	// NOT_FOUND for a Server that is not the caller's.
+	RotateServerBmcCredential(context.Context, *connect.Request[v1.RotateServerBmcCredentialRequest]) (*connect.Response[v1.RotateServerBmcCredentialResponse], error)
+	// DisableServerBmc turns a Server's virtual BMC off: its address stops
+	// answering, its password stops working, and any media it inserted is removed.
+	// Works in any power state and while the Server is quarantined, since it only
+	// takes access away. Idempotent for a Server whose BMC is off.
+	// FAILED_PRECONDITION while the Server is being built or removed. NOT_FOUND for
+	// a Server that is not the caller's.
+	DisableServerBmc(context.Context, *connect.Request[v1.DisableServerBmcRequest]) (*connect.Response[v1.DisableServerBmcResponse], error)
 	// GetServerTraffic returns a Server's network traffic in hourly buckets
 	// over a time range. An hour with no measurement has no bucket, which is not
 	// the same as zero traffic.
@@ -822,6 +855,24 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(serverServiceMethods.ByName("DisableRescue")),
 			connect.WithClientOptions(opts...),
 		),
+		enableServerBmc: connect.NewClient[v1.EnableServerBmcRequest, v1.EnableServerBmcResponse](
+			httpClient,
+			baseURL+ServerServiceEnableServerBmcProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("EnableServerBmc")),
+			connect.WithClientOptions(opts...),
+		),
+		rotateServerBmcCredential: connect.NewClient[v1.RotateServerBmcCredentialRequest, v1.RotateServerBmcCredentialResponse](
+			httpClient,
+			baseURL+ServerServiceRotateServerBmcCredentialProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("RotateServerBmcCredential")),
+			connect.WithClientOptions(opts...),
+		),
+		disableServerBmc: connect.NewClient[v1.DisableServerBmcRequest, v1.DisableServerBmcResponse](
+			httpClient,
+			baseURL+ServerServiceDisableServerBmcProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("DisableServerBmc")),
+			connect.WithClientOptions(opts...),
+		),
 		getServerTraffic: connect.NewClient[v1.GetServerTrafficRequest, v1.GetServerTrafficResponse](
 			httpClient,
 			baseURL+ServerServiceGetServerTrafficProcedure,
@@ -878,6 +929,9 @@ type serverServiceClient struct {
 	detachInstallMedia             *connect.Client[v1.DetachInstallMediaRequest, v1.DetachInstallMediaResponse]
 	enableRescue                   *connect.Client[v1.EnableRescueRequest, v1.EnableRescueResponse]
 	disableRescue                  *connect.Client[v1.DisableRescueRequest, v1.DisableRescueResponse]
+	enableServerBmc                *connect.Client[v1.EnableServerBmcRequest, v1.EnableServerBmcResponse]
+	rotateServerBmcCredential      *connect.Client[v1.RotateServerBmcCredentialRequest, v1.RotateServerBmcCredentialResponse]
+	disableServerBmc               *connect.Client[v1.DisableServerBmcRequest, v1.DisableServerBmcResponse]
 	getServerTraffic               *connect.Client[v1.GetServerTrafficRequest, v1.GetServerTrafficResponse]
 }
 
@@ -1106,6 +1160,21 @@ func (c *serverServiceClient) EnableRescue(ctx context.Context, req *connect.Req
 // DisableRescue calls zonhoren.phron.v1.ServerService.DisableRescue.
 func (c *serverServiceClient) DisableRescue(ctx context.Context, req *connect.Request[v1.DisableRescueRequest]) (*connect.Response[v1.DisableRescueResponse], error) {
 	return c.disableRescue.CallUnary(ctx, req)
+}
+
+// EnableServerBmc calls zonhoren.phron.v1.ServerService.EnableServerBmc.
+func (c *serverServiceClient) EnableServerBmc(ctx context.Context, req *connect.Request[v1.EnableServerBmcRequest]) (*connect.Response[v1.EnableServerBmcResponse], error) {
+	return c.enableServerBmc.CallUnary(ctx, req)
+}
+
+// RotateServerBmcCredential calls zonhoren.phron.v1.ServerService.RotateServerBmcCredential.
+func (c *serverServiceClient) RotateServerBmcCredential(ctx context.Context, req *connect.Request[v1.RotateServerBmcCredentialRequest]) (*connect.Response[v1.RotateServerBmcCredentialResponse], error) {
+	return c.rotateServerBmcCredential.CallUnary(ctx, req)
+}
+
+// DisableServerBmc calls zonhoren.phron.v1.ServerService.DisableServerBmc.
+func (c *serverServiceClient) DisableServerBmc(ctx context.Context, req *connect.Request[v1.DisableServerBmcRequest]) (*connect.Response[v1.DisableServerBmcResponse], error) {
+	return c.disableServerBmc.CallUnary(ctx, req)
 }
 
 // GetServerTraffic calls zonhoren.phron.v1.ServerService.GetServerTraffic.
@@ -1476,6 +1545,30 @@ type ServerServiceHandler interface {
 	// is offered. Idempotent for a Server with no armed rescue boot. FAILED_PRECONDITION
 	// while the Server is quarantined or still being built or removed.
 	DisableRescue(context.Context, *connect.Request[v1.DisableRescueRequest]) (*connect.Response[v1.DisableRescueResponse], error)
+	// EnableServerBmc turns on a Server's virtual BMC: an endpoint that speaks
+	// Redfish, the interface bare-metal tools use to power a machine and to boot
+	// it from an image over virtual media. Its address and login name are in
+	// Server.bmc (the address is https://<server id>.bmc.phron.net/redfish/v1/); the
+	// password is in this response only, so store it now. Redfish accepts HTTP Basic
+	// and session logins with that password. The BMC runs only while it is on and
+	// has no charge of its own in this stage. Idempotent for a Server whose BMC is
+	// on: the response carries the Server and no password (RotateServerBmcCredential
+	// gives a new one). FAILED_PRECONDITION while the Server is quarantined, being
+	// built or removed, or lost. NOT_FOUND for a Server that is not the caller's.
+	EnableServerBmc(context.Context, *connect.Request[v1.EnableServerBmcRequest]) (*connect.Response[v1.EnableServerBmcResponse], error)
+	// RotateServerBmcCredential gives a Server's virtual BMC a new password and
+	// returns it once. The old password stops working at once: the BMC restarts
+	// with the new one, which ends its sessions. FAILED_PRECONDITION unless the BMC
+	// is on, or while the Server is quarantined, being built or removed, or lost.
+	// NOT_FOUND for a Server that is not the caller's.
+	RotateServerBmcCredential(context.Context, *connect.Request[v1.RotateServerBmcCredentialRequest]) (*connect.Response[v1.RotateServerBmcCredentialResponse], error)
+	// DisableServerBmc turns a Server's virtual BMC off: its address stops
+	// answering, its password stops working, and any media it inserted is removed.
+	// Works in any power state and while the Server is quarantined, since it only
+	// takes access away. Idempotent for a Server whose BMC is off.
+	// FAILED_PRECONDITION while the Server is being built or removed. NOT_FOUND for
+	// a Server that is not the caller's.
+	DisableServerBmc(context.Context, *connect.Request[v1.DisableServerBmcRequest]) (*connect.Response[v1.DisableServerBmcResponse], error)
 	// GetServerTraffic returns a Server's network traffic in hourly buckets
 	// over a time range. An hour with no measurement has no bucket, which is not
 	// the same as zero traffic.
@@ -1759,6 +1852,24 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(serverServiceMethods.ByName("DisableRescue")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serverServiceEnableServerBmcHandler := connect.NewUnaryHandler(
+		ServerServiceEnableServerBmcProcedure,
+		svc.EnableServerBmc,
+		connect.WithSchema(serverServiceMethods.ByName("EnableServerBmc")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceRotateServerBmcCredentialHandler := connect.NewUnaryHandler(
+		ServerServiceRotateServerBmcCredentialProcedure,
+		svc.RotateServerBmcCredential,
+		connect.WithSchema(serverServiceMethods.ByName("RotateServerBmcCredential")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceDisableServerBmcHandler := connect.NewUnaryHandler(
+		ServerServiceDisableServerBmcProcedure,
+		svc.DisableServerBmc,
+		connect.WithSchema(serverServiceMethods.ByName("DisableServerBmc")),
+		connect.WithHandlerOptions(opts...),
+	)
 	serverServiceGetServerTrafficHandler := connect.NewUnaryHandler(
 		ServerServiceGetServerTrafficProcedure,
 		svc.GetServerTraffic,
@@ -1857,6 +1968,12 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 			serverServiceEnableRescueHandler.ServeHTTP(w, r)
 		case ServerServiceDisableRescueProcedure:
 			serverServiceDisableRescueHandler.ServeHTTP(w, r)
+		case ServerServiceEnableServerBmcProcedure:
+			serverServiceEnableServerBmcHandler.ServeHTTP(w, r)
+		case ServerServiceRotateServerBmcCredentialProcedure:
+			serverServiceRotateServerBmcCredentialHandler.ServeHTTP(w, r)
+		case ServerServiceDisableServerBmcProcedure:
+			serverServiceDisableServerBmcHandler.ServeHTTP(w, r)
 		case ServerServiceGetServerTrafficProcedure:
 			serverServiceGetServerTrafficHandler.ServeHTTP(w, r)
 		default:
@@ -2046,6 +2163,18 @@ func (UnimplementedServerServiceHandler) EnableRescue(context.Context, *connect.
 
 func (UnimplementedServerServiceHandler) DisableRescue(context.Context, *connect.Request[v1.DisableRescueRequest]) (*connect.Response[v1.DisableRescueResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.DisableRescue is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) EnableServerBmc(context.Context, *connect.Request[v1.EnableServerBmcRequest]) (*connect.Response[v1.EnableServerBmcResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.EnableServerBmc is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) RotateServerBmcCredential(context.Context, *connect.Request[v1.RotateServerBmcCredentialRequest]) (*connect.Response[v1.RotateServerBmcCredentialResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.RotateServerBmcCredential is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) DisableServerBmc(context.Context, *connect.Request[v1.DisableServerBmcRequest]) (*connect.Response[v1.DisableServerBmcResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.DisableServerBmc is not implemented"))
 }
 
 func (UnimplementedServerServiceHandler) GetServerTraffic(context.Context, *connect.Request[v1.GetServerTrafficRequest]) (*connect.Response[v1.GetServerTrafficResponse], error) {
