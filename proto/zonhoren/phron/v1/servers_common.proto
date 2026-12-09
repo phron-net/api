@@ -371,6 +371,19 @@ message ServerRescue {
   bool available = 3;
 }
 
+// A Server's virtual BMC, as Server.bmc states it.
+message ServerBmc {
+  // True while the BMC is on. EnableServerBmc turns it on and DisableServerBmc off.
+  bool enabled = 1;
+  // The Redfish service root to give bare-metal tools, for example
+  // "https://<server id>.bmc.phron.net/redfish/v1/". Empty while the BMC is off.
+  string address = 2;
+  // The login name for the BMC. Empty while the BMC is off. The password is
+  // returned once, by EnableServerBmc and RotateServerBmcCredential, and by no
+  // other call.
+  string username = 3;
+}
+
 // A Server's size within the size rules in effect (there are no named sizes):
 // the tier and vCPUs are chosen, the memory is the figure of one memory option
 // of the Server's series for them (ServerSizeRules.host_shapes,
@@ -799,6 +812,9 @@ message Server {
   // restores it, and it is not deleted at once. A used-up balance reads EXHAUSTED, a spending limit STOPPED and no paying
   // account NOT_DECLARED. Set on every answer.
   WorkspaceSpendState spend_state = 42;
+  // The Server's virtual BMC (EnableServerBmc): whether it is on, and where and
+  // as whom to reach it. Always set. The password is never part of a Server.
+  ServerBmc bmc = 43;
 }
 
 // A Server series: a group of the platform's hosts with the same processor

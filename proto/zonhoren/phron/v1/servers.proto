@@ -413,6 +413,31 @@ service ServerService {
   // while the Server is quarantined or still being built or removed.
   rpc DisableRescue(DisableRescueRequest) returns (DisableRescueResponse);
 
+  // EnableServerBmc turns on a Server's virtual BMC: an endpoint that speaks
+  // Redfish, the interface bare-metal tools use to power a machine and to boot
+  // it from an image over virtual media. Its address and login name are in
+  // Server.bmc (the address is https://<server id>.bmc.phron.net/redfish/v1/); the
+  // password is in this response only, so store it now. Redfish accepts HTTP Basic
+  // and session logins with that password. The BMC runs only while it is on and
+  // has no charge of its own in this stage. Idempotent for a Server whose BMC is
+  // on: the response carries the Server and no password (RotateServerBmcCredential
+  // gives a new one). FAILED_PRECONDITION while the Server is quarantined, being
+  // built or removed, or lost. NOT_FOUND for a Server that is not the caller's.
+  rpc EnableServerBmc(EnableServerBmcRequest) returns (EnableServerBmcResponse);
+  // RotateServerBmcCredential gives a Server's virtual BMC a new password and
+  // returns it once. The old password stops working at once: the BMC restarts
+  // with the new one, which ends its sessions. FAILED_PRECONDITION unless the BMC
+  // is on, or while the Server is quarantined, being built or removed, or lost.
+  // NOT_FOUND for a Server that is not the caller's.
+  rpc RotateServerBmcCredential(RotateServerBmcCredentialRequest) returns (RotateServerBmcCredentialResponse);
+  // DisableServerBmc turns a Server's virtual BMC off: its address stops
+  // answering, its password stops working, and any media it inserted is removed.
+  // Works in any power state and while the Server is quarantined, since it only
+  // takes access away. Idempotent for a Server whose BMC is off.
+  // FAILED_PRECONDITION while the Server is being built or removed. NOT_FOUND for
+  // a Server that is not the caller's.
+  rpc DisableServerBmc(DisableServerBmcRequest) returns (DisableServerBmcResponse);
+
   // GetServerTraffic returns a Server's network traffic in hourly buckets
   // over a time range. An hour with no measurement has no bucket, which is not
   // the same as zero traffic.
@@ -1281,6 +1306,37 @@ message DisableRescueRequest {
 }
 
 message DisableRescueResponse {
+  Server server = 1;
+}
+
+message EnableServerBmcRequest {
+  string server_id = 1;
+}
+
+message EnableServerBmcResponse {
+  // The Server, with its bmc on.
+  Server server = 1;
+  // The BMC's password, returned once. Empty when the BMC was already on.
+  string password = 2;
+}
+
+message RotateServerBmcCredentialRequest {
+  string server_id = 1;
+}
+
+message RotateServerBmcCredentialResponse {
+  // The Server, with its bmc on.
+  Server server = 1;
+  // The new password, returned once. The old one no longer works.
+  string password = 2;
+}
+
+message DisableServerBmcRequest {
+  string server_id = 1;
+}
+
+message DisableServerBmcResponse {
+  // The Server, with its bmc off.
   Server server = 1;
 }
 
