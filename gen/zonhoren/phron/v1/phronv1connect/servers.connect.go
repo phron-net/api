@@ -468,11 +468,11 @@ type ServerServiceClient interface {
 	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
 	// quarantined: attaching changes the Server's hardware, which only a stopped
 	// Server takes (stop it, attach, start it). Idempotent for a Server already
-	// attached (its allowed addresses are then left as they are; change them with
-	// UpdatePrivateNetworkAttachment). Allowed addresses, when given, are checked
-	// as UpdatePrivateNetworkAttachment checks them (INVALID_ARGUMENT, and nothing
-	// is attached). The Server's next start configures the new interface in the
-	// guest: cloud-init applies the platform's network settings at every boot,
+	// attached (its allowed addresses and boot URL are then left as they are;
+	// change them with UpdatePrivateNetworkAttachment). Allowed addresses and a
+	// boot URL, when given, are checked as UpdatePrivateNetworkAttachment checks
+	// them (INVALID_ARGUMENT, and nothing is attached). The Server's next start
+	// configures the new interface in the guest: cloud-init applies the platform's network settings at every boot,
 	// rewriting its own network settings file, so keep your own network settings
 	// in a separate file. A Server of a Custom Operating System that does not run
 	// cloud-init gets the interface in its NoCloud network settings and applies
@@ -497,6 +497,21 @@ type ServerServiceClient interface {
 	// NOT_FOUND for a Server or network that is not the caller's, or a Server
 	// that is not attached; FAILED_PRECONDITION while the Server is
 	// quarantined.
+	//
+	// The same call sets the attachment's boot URL (boot_url), the file the
+	// Server's firmware downloads when it boots from the network on this
+	// interface, for a Server that PXE-boots from a boot server of yours on the
+	// network (a one-time network boot through the Server's virtual BMC, or the
+	// firmware's own boot order). It is a URL in the form http://host/path or
+	// tftp://host/path (https:// is accepted, and works only where the firmware
+	// trusts the server's certificate), at most 255 bytes, with the host named
+	// by an address or a name the Server resolves. The network's own DHCP answer
+	// to the Server carries it, so the boot server needs no DHCP of its own on
+	// this network; a script or program that the URL names is what runs. Leave
+	// boot_url out to keep the one the attachment has; an empty string removes
+	// it. A new boot URL is offered from the Server's next start. Note that
+	// allowed_addresses is the whole list even when only boot_url is wanted:
+	// send the current list with it.
 	UpdatePrivateNetworkAttachment(context.Context, *connect.Request[v1.UpdatePrivateNetworkAttachmentRequest]) (*connect.Response[v1.UpdatePrivateNetworkAttachmentResponse], error)
 	// DetachServerFromPrivateNetwork removes the Server's interface on a
 	// Private Network and frees its address. FAILED_PRECONDITION unless the
@@ -1469,11 +1484,11 @@ type ServerServiceHandler interface {
 	// FAILED_PRECONDITION unless the Server is STOPPED, and while it is
 	// quarantined: attaching changes the Server's hardware, which only a stopped
 	// Server takes (stop it, attach, start it). Idempotent for a Server already
-	// attached (its allowed addresses are then left as they are; change them with
-	// UpdatePrivateNetworkAttachment). Allowed addresses, when given, are checked
-	// as UpdatePrivateNetworkAttachment checks them (INVALID_ARGUMENT, and nothing
-	// is attached). The Server's next start configures the new interface in the
-	// guest: cloud-init applies the platform's network settings at every boot,
+	// attached (its allowed addresses and boot URL are then left as they are;
+	// change them with UpdatePrivateNetworkAttachment). Allowed addresses and a
+	// boot URL, when given, are checked as UpdatePrivateNetworkAttachment checks
+	// them (INVALID_ARGUMENT, and nothing is attached). The Server's next start
+	// configures the new interface in the guest: cloud-init applies the platform's network settings at every boot,
 	// rewriting its own network settings file, so keep your own network settings
 	// in a separate file. A Server of a Custom Operating System that does not run
 	// cloud-init gets the interface in its NoCloud network settings and applies
@@ -1498,6 +1513,21 @@ type ServerServiceHandler interface {
 	// NOT_FOUND for a Server or network that is not the caller's, or a Server
 	// that is not attached; FAILED_PRECONDITION while the Server is
 	// quarantined.
+	//
+	// The same call sets the attachment's boot URL (boot_url), the file the
+	// Server's firmware downloads when it boots from the network on this
+	// interface, for a Server that PXE-boots from a boot server of yours on the
+	// network (a one-time network boot through the Server's virtual BMC, or the
+	// firmware's own boot order). It is a URL in the form http://host/path or
+	// tftp://host/path (https:// is accepted, and works only where the firmware
+	// trusts the server's certificate), at most 255 bytes, with the host named
+	// by an address or a name the Server resolves. The network's own DHCP answer
+	// to the Server carries it, so the boot server needs no DHCP of its own on
+	// this network; a script or program that the URL names is what runs. Leave
+	// boot_url out to keep the one the attachment has; an empty string removes
+	// it. A new boot URL is offered from the Server's next start. Note that
+	// allowed_addresses is the whole list even when only boot_url is wanted:
+	// send the current list with it.
 	UpdatePrivateNetworkAttachment(context.Context, *connect.Request[v1.UpdatePrivateNetworkAttachmentRequest]) (*connect.Response[v1.UpdatePrivateNetworkAttachmentResponse], error)
 	// DetachServerFromPrivateNetwork removes the Server's interface on a
 	// Private Network and frees its address. FAILED_PRECONDITION unless the

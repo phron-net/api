@@ -4809,8 +4809,11 @@ type AttachServerToPrivateNetworkRequest struct {
 	// The Server's allowed addresses on this network, as
 	// UpdatePrivateNetworkAttachment describes them; empty for none.
 	AllowedAddresses []string `protobuf:"bytes,3,rep,name=allowed_addresses,json=allowedAddresses,proto3" json:"allowed_addresses,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The attachment's boot URL, as UpdatePrivateNetworkAttachment describes it;
+	// empty for none.
+	BootUrl       string `protobuf:"bytes,4,opt,name=boot_url,json=bootUrl,proto3" json:"boot_url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AttachServerToPrivateNetworkRequest) Reset() {
@@ -4862,6 +4865,13 @@ func (x *AttachServerToPrivateNetworkRequest) GetAllowedAddresses() []string {
 		return x.AllowedAddresses
 	}
 	return nil
+}
+
+func (x *AttachServerToPrivateNetworkRequest) GetBootUrl() string {
+	if x != nil {
+		return x.BootUrl
+	}
+	return ""
 }
 
 type AttachServerToPrivateNetworkResponse struct {
@@ -4925,8 +4935,11 @@ type UpdatePrivateNetworkAttachmentRequest struct {
 	// IPv6 address without a prefix length ("10.0.0.50", "fd12:3456:789a:1::50").
 	// Empty removes them all.
 	AllowedAddresses []string `protobuf:"bytes,3,rep,name=allowed_addresses,json=allowedAddresses,proto3" json:"allowed_addresses,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The attachment's boot URL. Left out: the attachment keeps the one it has.
+	// An empty string removes it.
+	BootUrl       *string `protobuf:"bytes,4,opt,name=boot_url,json=bootUrl,proto3,oneof" json:"boot_url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdatePrivateNetworkAttachmentRequest) Reset() {
@@ -4978,6 +4991,13 @@ func (x *UpdatePrivateNetworkAttachmentRequest) GetAllowedAddresses() []string {
 		return x.AllowedAddresses
 	}
 	return nil
+}
+
+func (x *UpdatePrivateNetworkAttachmentRequest) GetBootUrl() string {
+	if x != nil && x.BootUrl != nil {
+		return *x.BootUrl
+	}
+	return ""
 }
 
 type UpdatePrivateNetworkAttachmentResponse struct {
@@ -6215,18 +6235,21 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x1bDeletePrivateNetworkRequest\x12,\n" +
 	"\x12private_network_id\x18\x01 \x01(\tR\x10privateNetworkId\"L\n" +
 	"\x1cDeletePrivateNetworkResponse\x12,\n" +
-	"\x12private_network_id\x18\x01 \x01(\tR\x10privateNetworkId\"\x9d\x01\n" +
+	"\x12private_network_id\x18\x01 \x01(\tR\x10privateNetworkId\"\xb8\x01\n" +
 	"#AttachServerToPrivateNetworkRequest\x12,\n" +
 	"\x12private_network_id\x18\x01 \x01(\tR\x10privateNetworkId\x12\x1b\n" +
 	"\tserver_id\x18\x02 \x01(\tR\bserverId\x12+\n" +
-	"\x11allowed_addresses\x18\x03 \x03(\tR\x10allowedAddresses\"\xb3\x01\n" +
+	"\x11allowed_addresses\x18\x03 \x03(\tR\x10allowedAddresses\x12\x19\n" +
+	"\bboot_url\x18\x04 \x01(\tR\abootUrl\"\xb3\x01\n" +
 	"$AttachServerToPrivateNetworkResponse\x12J\n" +
 	"\x0fprivate_network\x18\x01 \x01(\v2!.zonhoren.phron.v1.PrivateNetworkR\x0eprivateNetwork\x12?\n" +
-	"\x06member\x18\x02 \x01(\v2'.zonhoren.phron.v1.PrivateNetworkMemberR\x06member\"\x9f\x01\n" +
+	"\x06member\x18\x02 \x01(\v2'.zonhoren.phron.v1.PrivateNetworkMemberR\x06member\"\xcc\x01\n" +
 	"%UpdatePrivateNetworkAttachmentRequest\x12,\n" +
 	"\x12private_network_id\x18\x01 \x01(\tR\x10privateNetworkId\x12\x1b\n" +
 	"\tserver_id\x18\x02 \x01(\tR\bserverId\x12+\n" +
-	"\x11allowed_addresses\x18\x03 \x03(\tR\x10allowedAddresses\"\xb5\x01\n" +
+	"\x11allowed_addresses\x18\x03 \x03(\tR\x10allowedAddresses\x12\x1e\n" +
+	"\bboot_url\x18\x04 \x01(\tH\x00R\abootUrl\x88\x01\x01B\v\n" +
+	"\t_boot_url\"\xb5\x01\n" +
 	"&UpdatePrivateNetworkAttachmentResponse\x12J\n" +
 	"\x0fprivate_network\x18\x01 \x01(\v2!.zonhoren.phron.v1.PrivateNetworkR\x0eprivateNetwork\x12?\n" +
 	"\x06member\x18\x02 \x01(\v2'.zonhoren.phron.v1.PrivateNetworkMemberR\x06member\"r\n" +
@@ -6695,6 +6718,7 @@ func file_zonhoren_phron_v1_servers_proto_init() {
 		(*CreateCustomOperatingSystemRequest_Url)(nil),
 	}
 	file_zonhoren_phron_v1_servers_proto_msgTypes[63].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_servers_proto_msgTypes[79].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

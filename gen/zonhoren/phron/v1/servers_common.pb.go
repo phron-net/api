@@ -934,8 +934,11 @@ type PrivateNetworkMember struct {
 	// The extra addresses the Server's interface may send from and receive at,
 	// besides its own (see UpdatePrivateNetworkAttachment); empty when none.
 	AllowedAddresses []string `protobuf:"bytes,5,rep,name=allowed_addresses,json=allowedAddresses,proto3" json:"allowed_addresses,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The boot URL of the attachment (see UpdatePrivateNetworkAttachment); empty
+	// when none.
+	BootUrl       string `protobuf:"bytes,6,opt,name=boot_url,json=bootUrl,proto3" json:"boot_url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PrivateNetworkMember) Reset() {
@@ -1003,6 +1006,13 @@ func (x *PrivateNetworkMember) GetAllowedAddresses() []string {
 	return nil
 }
 
+func (x *PrivateNetworkMember) GetBootUrl() string {
+	if x != nil {
+		return x.BootUrl
+	}
+	return ""
+}
+
 // A Server's attachment to a Private Network, as Server.private_networks lists it.
 type ServerPrivateNetwork struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
@@ -1013,8 +1023,10 @@ type ServerPrivateNetwork struct {
 	MacAddress       string                 `protobuf:"bytes,5,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
 	// The allowed addresses of this attachment, as in PrivateNetworkMember.
 	AllowedAddresses []string `protobuf:"bytes,6,rep,name=allowed_addresses,json=allowedAddresses,proto3" json:"allowed_addresses,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The boot URL of this attachment, as in PrivateNetworkMember.
+	BootUrl       string `protobuf:"bytes,7,opt,name=boot_url,json=bootUrl,proto3" json:"boot_url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ServerPrivateNetwork) Reset() {
@@ -1087,6 +1099,13 @@ func (x *ServerPrivateNetwork) GetAllowedAddresses() []string {
 		return x.AllowedAddresses
 	}
 	return nil
+}
+
+func (x *ServerPrivateNetwork) GetBootUrl() string {
+	if x != nil {
+		return x.BootUrl
+	}
+	return ""
 }
 
 // A disk backup as the source of a Custom Operating System.
@@ -3842,14 +3861,15 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\tipv6_cidr\x18\a \x01(\tR\bipv6Cidr\x12A\n" +
 	"\amembers\x18\b \x03(\v2'.zonhoren.phron.v1.PrivateNetworkMemberR\amembers\x129\n" +
 	"\n" +
-	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xc7\x01\n" +
+	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xe2\x01\n" +
 	"\x14PrivateNetworkMember\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12!\n" +
 	"\fipv4_address\x18\x02 \x01(\tR\vipv4Address\x12!\n" +
 	"\fipv6_address\x18\x03 \x01(\tR\vipv6Address\x12\x1f\n" +
 	"\vmac_address\x18\x04 \x01(\tR\n" +
 	"macAddress\x12+\n" +
-	"\x11allowed_addresses\x18\x05 \x03(\tR\x10allowedAddresses\"\xec\x01\n" +
+	"\x11allowed_addresses\x18\x05 \x03(\tR\x10allowedAddresses\x12\x19\n" +
+	"\bboot_url\x18\x06 \x01(\tR\abootUrl\"\x87\x02\n" +
 	"\x14ServerPrivateNetwork\x12,\n" +
 	"\x12private_network_id\x18\x01 \x01(\tR\x10privateNetworkId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
@@ -3857,7 +3877,8 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\fipv6_address\x18\x04 \x01(\tR\vipv6Address\x12\x1f\n" +
 	"\vmac_address\x18\x05 \x01(\tR\n" +
 	"macAddress\x12+\n" +
-	"\x11allowed_addresses\x18\x06 \x03(\tR\x10allowedAddresses\"j\n" +
+	"\x11allowed_addresses\x18\x06 \x03(\tR\x10allowedAddresses\x12\x19\n" +
+	"\bboot_url\x18\a \x01(\tR\abootUrl\"j\n" +
 	"%CustomOperatingSystemDiskBackupSource\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12$\n" +
 	"\x0edisk_backup_id\x18\x02 \x01(\tR\fdiskBackupId\"Z\n" +
