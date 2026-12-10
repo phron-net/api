@@ -503,6 +503,10 @@ message QuoteServerRequest {
   // price then includes ServerSizePrice.uplink_hourly_price. UNSPECIFIED is
   // 1 Gbps Shared. A tier that is not sold answers the problem "uplink".
   ServerUplink uplink = 7;
+  // Quote the Server with this disk kind (CreateServerRequest.disk_kind):
+  // `available` says whether a host of the series offers it in the Location.
+  // UNSPECIFIED is LOCAL.
+  ServerDiskKind disk_kind = 8;
 }
 
 message QuoteServerResponse {
@@ -686,6 +690,14 @@ message CreateServerRequest {
   // Give the Server a virtual TPM 2.0. Absent takes the Custom Operating System's
   // (or the first installer image's) setting. The same rules as firmware.
   optional bool tpm = 19;
+  // How the Server's disk is stored. UNSPECIFIED is LOCAL. NETWORK places the
+  // Server on a host of the Location that offers network disks and is
+  // refused with FAILED_PRECONDITION in a Location that does not offer them
+  // now, and with INVALID_ARGUMENT for a series that has no such host. With
+  // restore_from_disk_backup_id, any kind may be asked for: the backup is
+  // restored onto the new Server's disk. Part of what an idempotent retry must
+  // repeat.
+  ServerDiskKind disk_kind = 20;
 }
 
 message CreateServerResponse {
