@@ -555,6 +555,10 @@ message ListServerLocationsRequest {}
 message ListServerLocationsResponse {
   // Every Location, offered or not, in a fixed order (Falkenstein first).
   repeated Location locations = 1;
+  // The disk kinds a Server can be created with now, in a fixed order (LOCAL
+  // first). A kind that is not listed is refused by CreateServer and
+  // QuoteServer.
+  repeated ServerDiskKind disk_kinds = 2;
 }
 
 message CreateServerRequest {
