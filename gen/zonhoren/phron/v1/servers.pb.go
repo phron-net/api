@@ -822,8 +822,8 @@ type CreateServerRequest struct {
 	// Give the Server a virtual TPM 2.0. Absent takes the Custom Operating System's
 	// (or the first installer image's) setting. The same rules as firmware.
 	Tpm *bool `protobuf:"varint,19,opt,name=tpm,proto3,oneof" json:"tpm,omitempty"`
-	// How the Server's disk is stored. UNSPECIFIED is LOCAL. NETWORK places the
-	// Server on a host of the Location that offers network disks and is
+	// How the Server's disk is stored. UNSPECIFIED is LOCAL. PORTABLE places the
+	// Server on a host of the Location that offers portable disks and is
 	// refused with FAILED_PRECONDITION in a Location that does not offer them
 	// now, and with INVALID_ARGUMENT for a series that has no such host. With
 	// restore_from_disk_backup_id, any kind may be asked for: the backup is

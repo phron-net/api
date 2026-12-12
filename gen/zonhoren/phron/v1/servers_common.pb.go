@@ -752,13 +752,13 @@ const (
 	// Moving the Server to another host copies the disk, and a lost host is
 	// recovered from backups. The standard kind.
 	ServerDiskKind_SERVER_DISK_KIND_LOCAL ServerDiskKind = 1
-	// A network disk: one copy on one host of the Location, which the Server can
-	// reach from any other host that offers network disks, so moving the Server
-	// between those hosts moves no disk data. It is still one copy: a lost
-	// host loses the disk, and backups cover it as for a local disk. Offered
-	// only on some hosts and in some Locations, at the same price per GiB as a
-	// local disk.
-	ServerDiskKind_SERVER_DISK_KIND_NETWORK ServerDiskKind = 2
+	// A portable disk: one copy on the NVMe drives of the host the Server runs
+	// on, which another host of the same kind can also attach. Moving the
+	// Server to another host copies the disk, and a lost host is recovered
+	// from backups, as for a local disk. A Server with a portable disk runs
+	// only on hosts that offer portable disks, offered only on some hosts and
+	// in some Locations, at the same price per GiB as a local disk.
+	ServerDiskKind_SERVER_DISK_KIND_PORTABLE ServerDiskKind = 2
 )
 
 // Enum value maps for ServerDiskKind.
@@ -766,12 +766,12 @@ var (
 	ServerDiskKind_name = map[int32]string{
 		0: "SERVER_DISK_KIND_UNSPECIFIED",
 		1: "SERVER_DISK_KIND_LOCAL",
-		2: "SERVER_DISK_KIND_NETWORK",
+		2: "SERVER_DISK_KIND_PORTABLE",
 	}
 	ServerDiskKind_value = map[string]int32{
 		"SERVER_DISK_KIND_UNSPECIFIED": 0,
 		"SERVER_DISK_KIND_LOCAL":       1,
-		"SERVER_DISK_KIND_NETWORK":     2,
+		"SERVER_DISK_KIND_PORTABLE":    2,
 	}
 )
 
@@ -4269,11 +4269,11 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"!PRIVATE_NETWORK_STATE_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1ePRIVATE_NETWORK_STATE_CREATING\x10\x01\x12\x1f\n" +
 	"\x1bPRIVATE_NETWORK_STATE_READY\x10\x02\x12\"\n" +
-	"\x1ePRIVATE_NETWORK_STATE_DELETING\x10\x03*l\n" +
+	"\x1ePRIVATE_NETWORK_STATE_DELETING\x10\x03*m\n" +
 	"\x0eServerDiskKind\x12 \n" +
 	"\x1cSERVER_DISK_KIND_UNSPECIFIED\x10\x00\x12\x1a\n" +
-	"\x16SERVER_DISK_KIND_LOCAL\x10\x01\x12\x1c\n" +
-	"\x18SERVER_DISK_KIND_NETWORK\x10\x02*p\n" +
+	"\x16SERVER_DISK_KIND_LOCAL\x10\x01\x12\x1d\n" +
+	"\x19SERVER_DISK_KIND_PORTABLE\x10\x02*p\n" +
 	"\fServerUplink\x12\x1d\n" +
 	"\x19SERVER_UPLINK_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bSERVER_UPLINK_1_GBPS_SHARED\x10\x01\x12 \n" +
