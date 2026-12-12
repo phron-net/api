@@ -841,6 +841,10 @@ message Server {
   // into a new Server. Never UNSPECIFIED on a Server created after this field
   // exists; a Server created before it has LOCAL.
   ServerDiskKind disk_kind = 44;
+  // Why the Server's build did not finish, in plain words; empty unless the
+  // Server is FAILED. A failed Server is never charged; delete it and create it
+  // again.
+  string failure_reason = 45;
 }
 
 // A Server series: a group of the platform's hosts with the same processor
