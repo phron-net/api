@@ -3210,7 +3210,11 @@ type Server struct {
 	// creation: a Server whose kind should change is restored from a disk backup
 	// into a new Server. Never UNSPECIFIED on a Server created after this field
 	// exists; a Server created before it has LOCAL.
-	DiskKind      ServerDiskKind `protobuf:"varint,44,opt,name=disk_kind,json=diskKind,proto3,enum=zonhoren.phron.v1.ServerDiskKind" json:"disk_kind,omitempty"`
+	DiskKind ServerDiskKind `protobuf:"varint,44,opt,name=disk_kind,json=diskKind,proto3,enum=zonhoren.phron.v1.ServerDiskKind" json:"disk_kind,omitempty"`
+	// Why the Server's build did not finish, in plain words; empty unless the
+	// Server is FAILED. A failed Server is never charged; delete it and create it
+	// again.
+	FailureReason string `protobuf:"bytes,45,opt,name=failure_reason,json=failureReason,proto3" json:"failure_reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3495,6 +3499,13 @@ func (x *Server) GetDiskKind() ServerDiskKind {
 		return x.DiskKind
 	}
 	return ServerDiskKind_SERVER_DISK_KIND_UNSPECIFIED
+}
+
+func (x *Server) GetFailureReason() string {
+	if x != nil {
+		return x.FailureReason
+	}
+	return ""
 }
 
 // A Server series: a group of the platform's hosts with the same processor
@@ -4111,7 +4122,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"public_key\x18\x03 \x01(\tR\tpublicKey\x12 \n" +
 	"\vfingerprint\x18\x04 \x01(\tR\vfingerprint\x129\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xad\x0f\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xd4\x0f\n" +
 	"\x06Server\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
@@ -4157,7 +4168,8 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\vspend_state\x18* \x01(\x0e2&.zonhoren.phron.v1.WorkspaceSpendStateR\n" +
 	"spendState\x12.\n" +
 	"\x03bmc\x18+ \x01(\v2\x1c.zonhoren.phron.v1.ServerBmcR\x03bmc\x12>\n" +
-	"\tdisk_kind\x18, \x01(\x0e2!.zonhoren.phron.v1.ServerDiskKindR\bdiskKindB\r\n" +
+	"\tdisk_kind\x18, \x01(\x0e2!.zonhoren.phron.v1.ServerDiskKindR\bdiskKind\x12%\n" +
+	"\x0efailure_reason\x18- \x01(\tR\rfailureReasonB\r\n" +
 	"\v_deleted_atB\x14\n" +
 	"\x12_power_observed_atB\n" +
 	"\n" +
