@@ -2626,8 +2626,9 @@ func (x *ServerSizePrice) GetUplinkHourlyPrice() string {
 
 // Why a size is refused. field is one of "tier", "vcpus", "memory_gib",
 // "disk_gib", "own_prefix" (an own /64 asked for a size or series that does
-// not offer one), "uplink" (an uplink tier that is not sold); reason is a
-// sentence for the customer.
+// not offer one), "uplink" (an uplink tier that is not sold), "disk_kind" (a
+// disk kind the series or the boot cannot have); reason is a sentence for the
+// customer.
 type ServerSizeProblem struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Field         string                 `protobuf:"bytes,1,opt,name=field,proto3" json:"field,omitempty"`

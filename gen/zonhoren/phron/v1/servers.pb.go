@@ -287,9 +287,11 @@ type QuoteServerRequest struct {
 	// 1 Gbps Shared. A tier that is not sold answers the problem "uplink".
 	Uplink ServerUplink `protobuf:"varint,7,opt,name=uplink,proto3,enum=zonhoren.phron.v1.ServerUplink" json:"uplink,omitempty"`
 	// Quote the Server with this disk kind (CreateServerRequest.disk_kind):
-	// `available` says whether a host of the series offers it in the Location.
-	// UNSPECIFIED is LOCAL. A portable disk cannot be had with UEFI firmware or
-	// a TPM yet: the quote then answers the problem "disk_kind".
+	// `available` says whether a host of the series offers it in the Location
+	// with room for the size. UNSPECIFIED is LOCAL. A series_code whose series
+	// is in the Location but offers no disk of this kind there answers the
+	// problem "disk_kind". A portable disk cannot be had with UEFI firmware or
+	// a TPM yet: the quote then answers the problem "disk_kind" too.
 	DiskKind ServerDiskKind `protobuf:"varint,8,opt,name=disk_kind,json=diskKind,proto3,enum=zonhoren.phron.v1.ServerDiskKind" json:"disk_kind,omitempty"`
 	// Quote the Server as CreateServer would make it from this Custom Operating
 	// System (CreateServerRequest.custom_operating_system_id). Its smallest disk
