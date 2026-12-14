@@ -1,0 +1,183 @@
+syntax = "proto3";
+
+package zonhoren.phron.v1;
+
+import "google/protobuf/timestamp.proto";
+import "zonhoren/phron/v1/servers_common.proto";
+
+option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
+
+// A commitment bought with a Server create or resize: the change and its commitment are one operation with one definite result. Either
+// both happen, or nothing is created, resized or charged. Phron carries the order out and keeps trying until it is final, so a lost
+// answer or a closed connection changes nothing: read the order with GetCommitmentOrder until it is COMPLETED or REFUSED. What could
+// refuse is checked before anything is bought, and a change that cannot be made voids the purchase whole.
+
+// An amount in whole minor units of `currency` (an ISO 4217 code).
+message CommitmentMoney {
+  int64 minor_units = 1;
+  string currency = 2;
+}
+
+// One line of a purchase, as the preview states it and a Server create or resize sends it back unchanged.
+message ServerCommitmentLine {
+  string meter = 1;
+  map<string, string> attributes = 2;
+  // Units per hour, decimal text.
+  string units_per_hour = 3;
+  // The resource the line is ("vcpu", "memory", "disk"), for display; ignored in a purchase.
+  string resource = 4;
+}
+
+// The commitment a Server create or resize is made with: the offer, total and lines the quote showed, sent back unchanged.
+message ServerCommitmentChoice {
+  // A resize: the key the client makes for this attempt and sends again unchanged, 1 to 100 characters, so a repeat answers the same
+  // order and never resizes or buys twice. A create's key is `CreateServerRequest.request_id`, and this is then empty.
+  string request_id = 1;
+  string offer_key = 2;
+  // The offer version the quote showed (`ServerCommitmentOffer.version`), the preview's total, tax included
+  // (`ServerCommitmentPreview.total`), and its lines unchanged. All required. When any of them is not what it would be now, nothing
+  // happens and the order answers `terms_changed`.
+  int32 offer_version = 3;
+  CommitmentMoney expected_total = 4;
+  repeated ServerCommitmentLine lines = 5;
+}
+
+enum CommitmentOrderKind {
+  COMMITMENT_ORDER_KIND_UNSPECIFIED = 0;
+  COMMITMENT_ORDER_KIND_SERVER_CREATE = 1;
+  COMMITMENT_ORDER_KIND_SERVER_RESIZE = 2;
+}
+
+// Where an order is. COMPLETED and REFUSED are final; every other state ends in one of them.
+enum CommitmentOrderState {
+  COMMITMENT_ORDER_STATE_UNSPECIFIED = 0;
+  // The commitment is being bought. Nothing is built or resized yet.
+  COMMITMENT_ORDER_STATE_BUYING = 1;
+  // Paid for; the Server is being built or resized. A build that fails voids the purchase.
+  COMMITMENT_ORDER_STATE_CHANGING = 2;
+  // The change happened; the commitment is being made active.
+  COMMITMENT_ORDER_STATE_ACTIVATING = 3;
+  // The change happened and the commitment is held.
+  COMMITMENT_ORDER_STATE_COMPLETED = 4;
+  // The change will not happen; the purchase is being voided.
+  COMMITMENT_ORDER_STATE_CANCELLING = 5;
+  // Nothing was created or resized and nothing is charged. A Server whose build failed stays listed as failed and is not billed.
+  COMMITMENT_ORDER_STATE_REFUSED = 6;
+}
+
+message CommitmentOrder {
+  // Empty for an order refused before it was recorded.
+  string id = 1;
+  CommitmentOrderKind kind = 2;
+  CommitmentOrderState state = 3;
+  // The key the request sent.
+  string request_id = 4;
+  // A Server order's Server. Empty for a create refused before its Server was built.
+  string server_id = 5;
+  // CANCELLING and REFUSED: why, in a sentence for the customer; empty otherwise.
+  string reason = 8;
+  // REFUSED because the price or terms are no longer the ones quoted: quote again and send the new offer version and total.
+  bool terms_changed = 9;
+  // The total the caller confirmed, tax included.
+  CommitmentMoney total = 10;
+  // COMPLETED: the commitment and its Invoice's number.
+  string commitment_id = 11;
+  string invoice_number = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+}
+
+// What the Organization's commitments cover of one resource of the Server.
+message ServerCommitmentCoverage {
+  // "vcpu", "memory" or "disk".
+  string resource = 1;
+  // Units per hour (vCPUs, GiB), decimal text: asked, covered by commitments already held, and the rest.
+  string units_per_hour = 2;
+  string covered = 3;
+  string uncovered = 4;
+  // What `uncovered` costs an hour at the list price, decimal text in major units of `QuoteServerCommitmentResponse.currency`,
+  // unrounded; empty when the price is not one flat rate per unit.
+  string uncovered_list_per_hour = 5;
+}
+
+// An offer for sale: one term.
+message ServerCommitmentOffer {
+  string key = 1;
+  // The prepaid term in whole UTC hours (8,760 is a year of 365 days).
+  int32 term_hours = 2;
+  // The discount off the list price, in basis points; a line of the offer may have its own (shown in the preview).
+  int32 discount_basis_points = 3;
+  // The offer's own words, declared with it: a short description, the contract statements and the sentence the customer confirms.
+  string summary = 4;
+  repeated string terms = 5;
+  string consent = 6;
+  // The offer version these words and figures are of; a purchase names it (`ServerCommitmentChoice.offer_version`).
+  int32 version = 7;
+}
+
+// The preview of committing the uncovered part.
+message ServerCommitmentPreview {
+  string offer_key = 1;
+  int32 term_hours = 2;
+  repeated ServerCommitmentLine lines = 3;
+  // Net of tax, the tax, and what the Wallet pays now (prepaid plus tax).
+  CommitmentMoney prepaid = 4;
+  CommitmentMoney tax = 5;
+  CommitmentMoney total = 6;
+  // The list value of the committed units over the term before the discount, so the saving shows.
+  CommitmentMoney list_value = 7;
+  // What the Wallet cannot pay of `total` now; zero when it can. A purchase is refused for it.
+  CommitmentMoney shortfall = 8;
+  google.protobuf.Timestamp starts_at = 9;
+  google.protobuf.Timestamp ends_at = 10;
+  // The Promotional credit the purchase takes off `prepaid`, before tax: `tax` and `total` are what is left after it. Zero or unset
+  // when none would be taken.
+  CommitmentMoney promotional_credit = 11;
+}
+
+// A quote of a Server's commitment (ServerService.QuoteServerCommitment). Writes nothing.
+message QuoteServerCommitmentRequest {
+  // A create: the Workspace the Server will belong to (empty: the Organization's default Workspace), its Location and series
+  // (empty: the standard series) and `size`.
+  string workspace_id = 1;
+  string location = 2;
+  string series_code = 3;
+  // The size to create, or the size a resize goes to.
+  ServerSize size = 4;
+  // A resize: the Server. Its Workspace, Location and current size are read from it, and only what the new size adds is quoted
+  // (all of the vCPUs when the resize changes the tier or series). `workspace_id` and `location` are then ignored.
+  string server_id = 5;
+  // The offer (one offer is one term) to preview the purchase of the uncovered part with; empty for coverage and offers only.
+  string offer_key = 6;
+  // Set by a client that orders the commitment with the Server request (`ServerCommitmentChoice`). A quote without it is refused
+  // (FAILED_PRECONDITION): nothing is bought by a separate call.
+  bool ordered_sale = 7;
+}
+
+message QuoteServerCommitmentResponse {
+  // vCPU, memory and disk, in that order; empty when no Wallet pays for the Workspace yet, or nothing is added.
+  repeated ServerCommitmentCoverage coverage = 1;
+  // The currency of the Wallet that pays for the Workspace.
+  string currency = 2;
+  // True when the caller may buy a commitment (its Role manages billing). Offers and a preview come only then.
+  bool may_purchase = 3;
+  // Offers for sale now, shortest term first; empty when none is on sale.
+  repeated ServerCommitmentOffer offers = 4;
+  // Set with an `offer_key`, `may_purchase` and something uncovered the offer covers.
+  ServerCommitmentPreview preview = 5;
+  // True: this server takes a commitment ordered with the Server request, and the offers are for that request.
+  bool ordered_sale = 6;
+}
+
+// Reads one commitment order (ServerService.GetCommitmentOrder).
+message GetCommitmentOrderRequest {
+  // Exactly one of the two.
+  string order_id = 1;
+  // The Server's newest order.
+  string server_id = 2;
+}
+
+message GetCommitmentOrderResponse {
+  // Unset when the Server never had one.
+  CommitmentOrder order = 1;
+}

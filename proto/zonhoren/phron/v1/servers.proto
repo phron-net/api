@@ -3,6 +3,7 @@ syntax = "proto3";
 package zonhoren.phron.v1;
 
 import "google/protobuf/timestamp.proto";
+import "zonhoren/phron/v1/commitment_order.proto";
 import "zonhoren/phron/v1/locations.proto";
 import "zonhoren/phron/v1/servers_common.proto";
 
@@ -49,6 +50,13 @@ service ServerService {
   // is an answer, not an error. The create form calls it as the customer
   // edits the size.
   rpc QuoteServer(QuoteServerRequest) returns (QuoteServerResponse);
+  // QuoteServerCommitment shows what the Organization's commitments cover of a
+  // Server's size, what stays uncovered at the list price, and, for a caller
+  // that may buy a commitment, the offers for sale and a preview of committing
+  // the uncovered part. Send the offer, the total and the lines of the preview
+  // to CreateServer or ResizeServer as `commitment`, unchanged. Writes nothing.
+  // A quote must set `ordered_sale`, or it is refused.
+  rpc QuoteServerCommitment(QuoteServerCommitmentRequest) returns (QuoteServerCommitmentResponse);
   // ListOperatingSystems lists the Operating Systems a new Server can be
   // created from.
   rpc ListOperatingSystems(ListOperatingSystemsRequest) returns (ListOperatingSystemsResponse);
@@ -75,6 +83,10 @@ service ServerService {
   // ListServers lists the Organization's Servers, newest first.
   rpc ListServers(ListServersRequest) returns (ListServersResponse);
   rpc GetServer(GetServerRequest) returns (GetServerResponse);
+  // GetCommitmentOrder reads one commitment order, by its id or the newest order
+  // of a Server. A create or resize that names a `commitment` is final when its
+  // order is COMPLETED or REFUSED: read the order until then.
+  rpc GetCommitmentOrder(GetCommitmentOrderRequest) returns (GetCommitmentOrderResponse);
   // DeleteServer deletes a Server, its disk and its disk backups, and releases its
   // addresses, for good. Billing stops when the Server is gone. Works at any balance
   // and in any state but DELETED, unless the Server is quarantined;
@@ -679,6 +691,12 @@ message CreateServerRequest {
   // Workspace or Location). The platform configures the Server's interfaces
   // on them when it boots. Part of what an idempotent retry must repeat.
   repeated string private_network_ids = 13;
+  // Create the Server with this commitment, or not at all. A Lite Server is
+  // sold only with one. Quote it first (QuoteServerCommitment), then send the
+  // offer, total and lines the quote showed. The caller needs the right to buy
+  // a commitment, or the create is refused with PERMISSION_DENIED. The response
+  // then carries the order, and `server` is absent when the order is REFUSED.
+  ServerCommitmentChoice commitment = 14;
   // Buy the Server its own IPv6 /64, billed hourly at
   // ServerPrice.own_prefix_hourly_price, instead of the free /120 block a Server
   // has otherwise. Only a size from the series' threshold on may buy one
@@ -737,6 +755,9 @@ message CreateServerRequest {
 
 message CreateServerResponse {
   Server server = 1;
+  // Set when the request named a `commitment`. The order is final at COMPLETED
+  // or REFUSED; read it with GetCommitmentOrder until then.
+  CommitmentOrder commitment_order = 2;
 }
 
 message ListServersRequest {
@@ -803,6 +824,11 @@ message ResizeServerRequest {
   // outage. Ignored for a Server that is stopped, for a disk-only change, and
   // for a resize that cannot keep the Server running anyway.
   bool prefer_restart = 3;
+  // Resize with this commitment, or not at all. A resize that adds Lite usage
+  // needs one (see CreateServerRequest.commitment). Quote it first with
+  // QuoteServerCommitment and the new size. The caller needs the right to buy
+  // a commitment, or the resize is refused with PERMISSION_DENIED.
+  ServerCommitmentChoice commitment = 4;
   // Buy (true) or give up (false) the Server's own IPv6 /64 with this resize;
   // absent keeps what the Server has, except that a size below the series'
   // threshold (ServerSeriesSizeLimits.own_prefix_min_*) removes a bought /64.
@@ -822,7 +848,11 @@ message ResizeServerRequest {
 }
 
 message ResizeServerResponse {
+  // With a `commitment` whose order is not COMPLETED yet, the Server as it is now.
   Server server = 1;
+  // Set when the request named a `commitment`. The order is final at COMPLETED
+  // or REFUSED; read it with GetCommitmentOrder until then.
+  CommitmentOrder commitment_order = 2;
 }
 
 message QuoteServerResizeRequest {
