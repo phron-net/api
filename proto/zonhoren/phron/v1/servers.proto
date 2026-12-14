@@ -98,38 +98,37 @@ service ServerService {
   // ResizeServer changes a Server's vCPUs, memory and disk. The new size keeps
   // the size rules in effect (INVALID_ARGUMENT naming the problems, as
   // QuoteServer does), keeps the Server's tier (a change of tier is
-  // INVALID_ARGUMENT: Shared and Dedicated Servers run on different hosts) and
-  // never shrinks the disk (INVALID_ARGUMENT). A size that needs capacity no
-  // host has free is RESOURCE_EXHAUSTED with a customer sentence. A resize
-  // stays inside the Server's series; when the refusal is for want of room in
+  // INVALID_ARGUMENT) and never shrinks the disk (INVALID_ARGUMENT). A size the
+  // platform has no capacity for is RESOURCE_EXHAUSTED with a customer
+  // sentence. A resize stays inside the Server's series; when the refusal is for want of room in
   // that series the status carries a google.rpc.ErrorInfo with domain
   // "phron.net/servers", reason "SERVER_SERIES_NO_ROOM" and metadata
   // "series_codes": the codes, comma separated, of the other series in the
   // Server's Location that could take the size and the Server's tier (empty
   // when none can). The sentence names the series change; the caller offers
-  // QuoteServerSeriesChange and ChangeServerSeries. What happens
-  // to the running Server:
+  // QuoteServerSeriesChange and ChangeServerSeries. What happens to a running
+  // Server depends on the change, and QuoteServerResize says which before you
+  // resize (restarts, and how long the Server is down):
   // - fewer vCPUs or less memory, or Dedicated: it restarts with the new size;
-  // - more vCPUs or memory, Shared: it moves to another host while it runs, or
-  //   restarts with the new size when none has room or prefer_restart is set;
-  //   either way it keeps its address. A move copies the Server's disk to the
-  //   other host while it runs; QuoteServerResize says about how long that takes
-  //   (disk_copy_minutes). A Server that cannot move while it runs (it is
-  //   stopped, or its guest cannot migrate) is moved cold when its own host has
-  //   no room: it is stopped for the copy of its disk and started on the other
-  //   host, which QuoteServerResize says with downtime_minutes. A running Server
-  //   that cannot migrate is moved cold only when the request sets
+  // - more vCPUs or memory, Shared: it keeps running and keeps its address, with
+  //   a brief pause possible while the new size takes over, or restarts with
+  //   the new size when it cannot be kept running or prefer_restart is set.
+  //   When the change needs the Server's disk copied first, a Server that keeps
+  //   running is copied while it runs: a local disk takes about disk_copy_minutes
+  //   (QuoteServerResize says), a portable disk takes seconds. A Server that
+  //   cannot be kept running for the copy (it is stopped, or the copy cannot run
+  //   while it does) is stopped while its disk is copied and started with the new
+  //   size, which QuoteServerResize says with downtime_minutes; a running Server
+  //   that cannot be kept running is resized only when the request sets
   //   prefer_restart;
-  // - more disk only: grown in place with no restart, unless the host has no room
-  //   for the growth: then the Server moves as above, with the copy of its disk;
+  // - more disk only: grown with no restart, unless the disk cannot grow where
+  //   it is: then the Server is handled as above, with the copy of its disk;
   // - another uplink tier (`uplink`; the size may stay as it is): to 10 Gbps
-  //   Shared it moves while it runs to a host with a 10 Gbit link in its
-  //   series and Location, or stays where it is when its host has one; to
-  //   1 Gbps Shared it stays where it is. The tier's fee is charged for every
+  //   Shared it is applied as a larger size is, and keeps its address; to
+  //   1 Gbps Shared no disk is copied. The tier's fee is charged for every
   //   hour in which the Server held 10 Gbps Shared at any moment;
   // - an own /64 bought, given up (own_prefix), or removed because the new
-  //   size is below the series' threshold: it restarts with its new address,
-  //   on its own host when that holds the size.
+  //   size is below the series' threshold: it restarts with its new address.
   // A stopped Server stays stopped and starts with the new size. An hour is
   // billed at the most expensive size allocated during it: a larger size from
   // the hour of the resize, a smaller one from the hour after the Server has
@@ -551,7 +550,7 @@ message QuoteServerResponse {
   // Whether a Server of this size can be created now in the Location asked
   // for. A size that keeps the rules can still be unavailable when no capacity
   // is free for it there, or when the Location is not offered; the reason says
-  // so in words for the customer and never names a host.
+  // so in words for the customer.
   bool available = 4;
   string unavailable_reason = 5;
   // The Server series that have hosts in the Location asked for, with the
@@ -794,11 +793,11 @@ message RebootServerResponse {
 message ResizeServerRequest {
   string server_id = 1;
   ServerSize size = 2;
-  // Restart the Server onto the new size instead of moving it live. A live
-  // move of a guest that rewrites its memory faster than the network copies it
-  // can pause the guest for up to (memory GiB / 110 MiB/s); a restart costs a
-  // fixed short outage. Ignored for a Server that is stopped, for a disk-only
-  // change, and for a resize that cannot move live anyway.
+  // Restart the Server onto the new size instead of keeping it running while
+  // it changes. Keeping a guest that rewrites its memory quickly running can
+  // pause it for up to (memory GiB / 110 MiB/s); a restart costs a fixed short
+  // outage. Ignored for a Server that is stopped, for a disk-only change, and
+  // for a resize that cannot keep the Server running anyway.
   bool prefer_restart = 3;
   // Buy (true) or give up (false) the Server's own IPv6 /64 with this resize;
   // absent keeps what the Server has, except that a size below the series'
@@ -809,10 +808,9 @@ message ResizeServerRequest {
   // also for a Server that has one).
   optional bool own_prefix = 5;
   // The uplink tier after the resize (Server.uplink); UNSPECIFIED keeps the
-  // Server's. 10 Gbps Shared places the Server on a host with a 10 Gbit link in
-  // the Server's series and Location with room for the size. When no such host
-  // has room, the Server keeps 1 Gbps Shared, the rest of the resize is applied
-  // (the call succeeds), setting the link up usually takes 1-2 business days,
+  // Server's. 10 Gbps Shared needs a 10 Gbit link in the Server's series and
+  // Location with room for the size. When none is available, the Server keeps
+  // 1 Gbps Shared, the rest of the resize is applied (the call succeeds), setting the link up usually takes 1-2 business days,
   // and the caller asks again after that. RESOURCE_EXHAUSTED only when the room
   // went in the instant between the check and the resize. INVALID_ARGUMENT with
   // the problem "uplink" when the price book does not sell the tier.
@@ -828,7 +826,7 @@ message QuoteServerResizeRequest {
   // The size the Server would have after the resize.
   ServerSize size = 2;
   // As ResizeServerRequest.prefer_restart: restart onto the new size instead of
-  // moving live.
+  // keeping the Server running.
   bool prefer_restart = 3;
   // As ResizeServerRequest.own_prefix: buy or give up the own /64; absent keeps it.
   optional bool own_prefix = 4;
@@ -842,30 +840,29 @@ enum ServerResizeOutcome {
   SERVER_RESIZE_OUTCOME_UNSPECIFIED = 0;
   // The size is the Server's own: nothing happens and nothing is billed.
   SERVER_RESIZE_OUTCOME_NONE = 1;
-  // Only the disk grows: online, no restart, the Server stays where it is.
+  // Only the disk grows: online, no restart.
   SERVER_RESIZE_OUTCOME_DISK_ONLY = 2;
-  // The Server keeps its host. A running Server restarts there (restarts is
+  // No disk is copied. A running Server restarts with the new size (restarts is
   // true); a stopped one starts with the new size. When the resize also grows
   // the disk, a running Server stays stopped while the disk grows
   // (downtime_minutes says for about how long).
   SERVER_RESIZE_OUTCOME_STAY = 3;
-  // A running Server moves to another host while it keeps running and keeps its
-  // address; the guest can pause during the hand-over.
+  // A running Server keeps running and keeps its address while the new size
+  // takes over; its disk is copied first when the change needs it
+  // (disk_copy_minutes), and the guest can pause briefly at the switch-over.
   SERVER_RESIZE_OUTCOME_LIVE_MOVE = 4;
-  // The Server moves to another host cold, because its own host cannot hold
-  // the size and a live move does not apply: a running Server is stopped while
-  // its disk is copied and started on the other host (restarts is true,
-  // downtime_minutes says for about how long); a stopped one is copied and
-  // stays stopped.
+  // The change needs the Server's disk copied and the copy cannot run while
+  // the Server does: a running Server is stopped while its disk is copied and
+  // started with the new size (restarts is true, downtime_minutes says for about
+  // how long); a stopped one is copied and stays stopped.
   SERVER_RESIZE_OUTCOME_COLD_MOVE = 5;
 }
 
 message QuoteServerResizeResponse {
   // Whether ResizeServer would accept the change now.
   bool available = 1;
-  // When available is false: the reason, in a sentence for the customer that
-  // never names a host. For want of room it is the sentence ResizeServer would
-  // refuse with.
+  // When available is false: the reason, in a sentence for the customer. For
+  // want of room it is the sentence ResizeServer would refuse with.
   string unavailable_reason = 2;
   // When available: what the resize would do. UNSPECIFIED when not available.
   ServerResizeOutcome outcome = 3;
@@ -893,11 +890,11 @@ message QuoteServerResizeResponse {
   // True when the resize removes the Server's bought /64 without being asked
   // (own_prefix absent and the size below the series' threshold).
   bool own_prefix_removed = 10;
-  // Whether a host with a 10 Gbit link in the Server's series and Location has
-  // room for the size asked on 10 Gbps Shared and the tier is sold, whatever the
-  // request's uplink, so a form can offer the choice.
+  // Whether 10 Gbps Shared is available for the size asked in the Server's
+  // series and Location and the tier is sold, whatever the request's uplink, so
+  // a form can offer the choice.
   bool uplink_10g_available = 11;
-  // When the resize moves the Server to another host (outcome LIVE_MOVE or
+  // When the resize copies the Server's disk (outcome LIVE_MOVE or
   // COLD_MOVE): about how many minutes the copy of its disk takes, in whole
   // minutes, rounded up. For a LIVE_MOVE the copy runs while the Server keeps
   // running; for a COLD_MOVE the Server is stopped for it (downtime_minutes). It
@@ -949,8 +946,7 @@ message QuoteServerResizeLimitResponse {
   ServerResizeOutcome outcome = 5;
   // Whether the guest would restart at `largest`.
   bool restarts = 6;
-  // When not fits: why, in a sentence you can show to a user that never
-  // names a host.
+  // When not fits: why, in a sentence you can show to a user.
   string unavailable_reason = 7;
   // When not fits because the two values asked for break a size rule whatever
   // the third is: the problems, as QuoteServerResizeResponse.problems.
@@ -973,8 +969,7 @@ message ServerSeriesChangeOption {
   bool allows_tier = 2;
   // Whether a host of the series has room for the Server at the size asked.
   bool has_room = 3;
-  // When has_room is false: the reason, in a sentence for the customer that
-  // never names a host.
+  // When has_room is false: the reason, in a sentence for the customer.
   string no_room_reason = 4;
   // What the Server would cost an hour in this series, at the size asked.
   // Absent when the tier is not allowed or no price is in effect.
