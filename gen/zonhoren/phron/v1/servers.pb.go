@@ -288,10 +288,12 @@ type QuoteServerRequest struct {
 	Uplink ServerUplink `protobuf:"varint,7,opt,name=uplink,proto3,enum=zonhoren.phron.v1.ServerUplink" json:"uplink,omitempty"`
 	// Quote the Server with this disk kind (CreateServerRequest.disk_kind):
 	// `available` says whether a host of the series offers it in the Location
-	// with room for the size. UNSPECIFIED is LOCAL. A series_code whose series
-	// is in the Location but offers no disk of this kind there answers the
-	// problem "disk_kind". A portable disk cannot be had with UEFI firmware or
-	// a TPM yet: the quote then answers the problem "disk_kind" too.
+	// with room for the size. UNSPECIFIED is LOCAL, except for a Lite Server,
+	// which has a portable disk only: there UNSPECIFIED is PORTABLE, and LOCAL
+	// answers the problem "disk_kind". A series_code whose series is in the
+	// Location but offers no disk of this kind there answers the problem
+	// "disk_kind". A portable disk cannot be had with UEFI firmware or a TPM
+	// yet: the quote then answers the problem "disk_kind" too.
 	DiskKind ServerDiskKind `protobuf:"varint,8,opt,name=disk_kind,json=diskKind,proto3,enum=zonhoren.phron.v1.ServerDiskKind" json:"disk_kind,omitempty"`
 	// Quote the Server as CreateServer would make it from this Custom Operating
 	// System (CreateServerRequest.custom_operating_system_id). Its smallest disk
@@ -885,13 +887,15 @@ type CreateServerRequest struct {
 	// Give the Server a virtual TPM 2.0. Absent takes the Custom Operating System's
 	// (or the first installer image's) setting. The same rules as firmware.
 	Tpm *bool `protobuf:"varint,19,opt,name=tpm,proto3,oneof" json:"tpm,omitempty"`
-	// How the Server's disk is stored. UNSPECIFIED is LOCAL. PORTABLE places the
-	// Server on a host of the Location that offers portable disks and is
-	// refused with FAILED_PRECONDITION in a Location that does not offer them
-	// now, and with INVALID_ARGUMENT for a series that has no such host. With
-	// restore_from_disk_backup_id, any kind may be asked for: the backup is
-	// restored onto the new Server's disk. Part of what an idempotent retry must
-	// repeat.
+	// How the Server's disk is stored. UNSPECIFIED is LOCAL, except for a Lite
+	// Server, which has a portable disk only: there UNSPECIFIED is PORTABLE, and
+	// LOCAL is refused with INVALID_ARGUMENT. PORTABLE places the Server on a
+	// host of the Location that offers portable disks and is refused with
+	// FAILED_PRECONDITION in a Location that does not offer them now, and with
+	// INVALID_ARGUMENT for a series that has no such host. With
+	// restore_from_disk_backup_id, a Shared or Dedicated Server may take either
+	// kind: the backup is restored onto the new Server's disk. Part of what an
+	// idempotent retry must repeat.
 	DiskKind      ServerDiskKind `protobuf:"varint,20,opt,name=disk_kind,json=diskKind,proto3,enum=zonhoren.phron.v1.ServerDiskKind" json:"disk_kind,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
