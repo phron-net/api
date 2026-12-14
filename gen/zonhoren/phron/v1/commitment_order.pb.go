@@ -899,7 +899,7 @@ type QuoteServerCommitmentResponse struct {
 	Coverage []*ServerCommitmentCoverage `protobuf:"bytes,1,rep,name=coverage,proto3" json:"coverage,omitempty"`
 	// The currency of the Wallet that pays for the Workspace.
 	Currency string `protobuf:"bytes,2,opt,name=currency,proto3" json:"currency,omitempty"`
-	// True when the caller may buy a commitment (its Role manages billing). Offers and a preview come only then.
+	// True when the caller's Role may buy a commitment. Offers and a preview come only then.
 	MayPurchase bool `protobuf:"varint,3,opt,name=may_purchase,json=mayPurchase,proto3" json:"may_purchase,omitempty"`
 	// Offers for sale now, shortest term first; empty when none is on sale.
 	Offers []*ServerCommitmentOffer `protobuf:"bytes,4,rep,name=offers,proto3" json:"offers,omitempty"`
