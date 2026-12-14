@@ -84,6 +84,11 @@ enum ServerTier {
   SERVER_TIER_SHARED = 1;
   // Dedicated vCPU: runs on physical cores no other workload uses.
   SERVER_TIER_DEDICATED = 2;
+  // Lite vCPU: shares processor time with other Servers, like a Shared vCPU,
+  // at a lower price. A Lite Server's memory is priced per GiB on its own
+  // line, and under memory pressure on its host it may be slower; its
+  // processor time is subject to fair use.
+  SERVER_TIER_LITE = 3;
 }
 
 // Which way a firewall rule looks.
@@ -418,6 +423,9 @@ message ServerPrice {
   reserved "shared_vcpu", "dedicated_vcpu";
   ServerUnitRate memory_gib = 3;
   ServerUnitRate disk_gib = 4;
+  // The memory rate of a Lite Server, per GiB, instead of memory_gib. Absent
+  // while the price book has no Lite rate.
+  optional ServerUnitRate lite_memory_gib = 12;
   // Scheduled disk backups: an optional unit, priced per GiB of the Server's
   // DISK (not of what the copies hold), with an hourly rate like the other
   // units. Charged only for the hours a Server is enrolled
@@ -497,6 +505,8 @@ message ServerSeriesRate {
   ServerUnitRate shared_vcpu = 2;
   // Absent for a series that offers Shared vCPUs only.
   optional ServerUnitRate dedicated_vcpu = 3;
+  // The Lite vCPU rate. Absent for a series that sells no Lite Servers.
+  optional ServerUnitRate lite_vcpu = 4;
 }
 
 // The limits a ServerSize must keep. They can change over time, so read them
@@ -550,7 +560,7 @@ message ServerHostShape {
 // One size a memory option sells: its memory for a tier and vCPU count, and
 // the disk range that goes with it.
 message ServerShapeSize {
-  // "shared" or "dedicated".
+  // "shared", "dedicated" or "lite".
   string tier = 1;
   int32 vcpus = 2;
   // The memory of the size, the only one this option sells for these vCPUs.
