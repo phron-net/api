@@ -79,7 +79,7 @@ enum ServerPower {
 // tier.
 enum ServerTier {
   SERVER_TIER_UNSPECIFIED = 0;
-  // Shared vCPU: shares the host's processor time with other Servers and uses
+  // Shared vCPU: shares processor time with other Servers and uses
   // idle capacity above its share; no guaranteed fraction is promised.
   SERVER_TIER_SHARED = 1;
   // Dedicated vCPU: runs on physical cores no other workload uses.
