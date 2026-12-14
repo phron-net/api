@@ -712,12 +712,14 @@ type GetStorageOverviewResponse struct {
 	Provisioning *StorageProvisioningProgress `protobuf:"bytes,4,opt,name=provisioning,proto3,oneof" json:"provisioning,omitempty"`
 	Usage        *StorageUsage                `protobuf:"bytes,5,opt,name=usage,proto3" json:"usage,omitempty"`
 	Pricing      *StoragePricing              `protobuf:"bytes,6,opt,name=pricing,proto3" json:"pricing,omitempty"`
-	// The Location (Location.id) the Organization's storage lives in, chosen
-	// when it was created and never changed; empty until the Tenant exists.
+	// The Location (Location.id) of the storage this answer describes, chosen
+	// when that storage was created and never changed. Empty when it describes
+	// none: the Workspace has no storage yet, or has shared storage in two
+	// Locations and the request named neither (`cells` lists both).
 	Location string `protobuf:"bytes,10,opt,name=location,proto3" json:"location,omitempty"`
-	// Every Location, with whether new storage can be created there now. The
-	// first-storage screen offers these; once storage exists only `location`
-	// matters.
+	// Every Location, with whether new storage can be created there now. A
+	// Workspace's first bucket in a Location creates its storage there
+	// (CreateStorageBucketRequest.location).
 	Locations []*Location `protobuf:"bytes,11,rep,name=locations,proto3" json:"locations,omitempty"`
 	// The Workspace (its id) the storage the overview describes belongs to.
 	WorkspaceId string `protobuf:"bytes,12,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
@@ -1452,13 +1454,15 @@ type CreateStorageBucketRequest struct {
 	// retention. Asking again for a lock-enabled bucket that exists sets its
 	// default retention to the one asked for (none clears it).
 	ObjectLock *StorageObjectLock `protobuf:"bytes,3,opt,name=object_lock,json=objectLock,proto3,oneof" json:"object_lock,omitempty"`
-	// The Location (Location.id) the Organization's storage is created in. Used
-	// only when this call creates the Tenant: INVALID_ARGUMENT when it is not a
-	// Location or not offered for storage (GetStorageOverviewResponse.locations).
-	// Once the Tenant exists it must be empty or the Tenant's own Location
-	// (FAILED_PRECONDITION otherwise: storage never moves). Empty when creating:
-	// the only offered Location, or INVALID_ARGUMENT when more than one is
-	// offered.
+	// The Location (Location.id) of the shared storage the bucket goes in. A
+	// Workspace has at most one shared storage per Location: the bucket goes in
+	// the one in this Location, and when the Workspace has none there yet this
+	// call creates it (the bucket is then made once the storage is ready).
+	// INVALID_ARGUMENT when it is not a Location or not offered for storage
+	// (GetStorageOverviewResponse.locations). Empty means the Workspace's only
+	// shared storage; INVALID_ARGUMENT when it has storage in two Locations, and,
+	// when it has none, the only offered Location (INVALID_ARGUMENT when more
+	// than one is offered).
 	Location string `protobuf:"bytes,4,opt,name=location,proto3" json:"location,omitempty"`
 	// The Workspace (its id) this call is about: the Workspace's own
 	// storage. Empty means the Organization's default Workspace. A Workspace of
