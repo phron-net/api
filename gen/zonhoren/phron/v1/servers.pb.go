@@ -29,21 +29,21 @@ const (
 	ServerResizeOutcome_SERVER_RESIZE_OUTCOME_UNSPECIFIED ServerResizeOutcome = 0
 	// The size is the Server's own: nothing happens and nothing is billed.
 	ServerResizeOutcome_SERVER_RESIZE_OUTCOME_NONE ServerResizeOutcome = 1
-	// Only the disk grows: online, no restart, the Server stays where it is.
+	// Only the disk grows: online, no restart.
 	ServerResizeOutcome_SERVER_RESIZE_OUTCOME_DISK_ONLY ServerResizeOutcome = 2
-	// The Server keeps its host. A running Server restarts there (restarts is
+	// No disk is copied. A running Server restarts with the new size (restarts is
 	// true); a stopped one starts with the new size. When the resize also grows
 	// the disk, a running Server stays stopped while the disk grows
 	// (downtime_minutes says for about how long).
 	ServerResizeOutcome_SERVER_RESIZE_OUTCOME_STAY ServerResizeOutcome = 3
-	// A running Server moves to another host while it keeps running and keeps its
-	// address; the guest can pause during the hand-over.
+	// A running Server keeps running and keeps its address while the new size
+	// takes over; its disk is copied first when the change needs it
+	// (disk_copy_minutes), and the guest can pause briefly at the switch-over.
 	ServerResizeOutcome_SERVER_RESIZE_OUTCOME_LIVE_MOVE ServerResizeOutcome = 4
-	// The Server moves to another host cold, because its own host cannot hold
-	// the size and a live move does not apply: a running Server is stopped while
-	// its disk is copied and started on the other host (restarts is true,
-	// downtime_minutes says for about how long); a stopped one is copied and
-	// stays stopped.
+	// The change needs the Server's disk copied and the copy cannot run while
+	// the Server does: a running Server is stopped while its disk is copied and
+	// started with the new size (restarts is true, downtime_minutes says for about
+	// how long); a stopped one is copied and stays stopped.
 	ServerResizeOutcome_SERVER_RESIZE_OUTCOME_COLD_MOVE ServerResizeOutcome = 5
 )
 
@@ -458,7 +458,7 @@ type QuoteServerResponse struct {
 	// Whether a Server of this size can be created now in the Location asked
 	// for. A size that keeps the rules can still be unavailable when no capacity
 	// is free for it there, or when the Location is not offered; the reason says
-	// so in words for the customer and never names a host.
+	// so in words for the customer.
 	Available         bool   `protobuf:"varint,4,opt,name=available,proto3" json:"available,omitempty"`
 	UnavailableReason string `protobuf:"bytes,5,opt,name=unavailable_reason,json=unavailableReason,proto3" json:"unavailable_reason,omitempty"`
 	// The Server series that have hosts in the Location asked for, with the
@@ -1650,11 +1650,11 @@ type ResizeServerRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	ServerId string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
 	Size     *ServerSize            `protobuf:"bytes,2,opt,name=size,proto3" json:"size,omitempty"`
-	// Restart the Server onto the new size instead of moving it live. A live
-	// move of a guest that rewrites its memory faster than the network copies it
-	// can pause the guest for up to (memory GiB / 110 MiB/s); a restart costs a
-	// fixed short outage. Ignored for a Server that is stopped, for a disk-only
-	// change, and for a resize that cannot move live anyway.
+	// Restart the Server onto the new size instead of keeping it running while
+	// it changes. Keeping a guest that rewrites its memory quickly running can
+	// pause it for up to (memory GiB / 110 MiB/s); a restart costs a fixed short
+	// outage. Ignored for a Server that is stopped, for a disk-only change, and
+	// for a resize that cannot keep the Server running anyway.
 	PreferRestart bool `protobuf:"varint,3,opt,name=prefer_restart,json=preferRestart,proto3" json:"prefer_restart,omitempty"`
 	// Buy (true) or give up (false) the Server's own IPv6 /64 with this resize;
 	// absent keeps what the Server has, except that a size below the series'
@@ -1665,10 +1665,9 @@ type ResizeServerRequest struct {
 	// also for a Server that has one).
 	OwnPrefix *bool `protobuf:"varint,5,opt,name=own_prefix,json=ownPrefix,proto3,oneof" json:"own_prefix,omitempty"`
 	// The uplink tier after the resize (Server.uplink); UNSPECIFIED keeps the
-	// Server's. 10 Gbps Shared places the Server on a host with a 10 Gbit link in
-	// the Server's series and Location with room for the size. When no such host
-	// has room, the Server keeps 1 Gbps Shared, the rest of the resize is applied
-	// (the call succeeds), setting the link up usually takes 1-2 business days,
+	// Server's. 10 Gbps Shared needs a 10 Gbit link in the Server's series and
+	// Location with room for the size. When none is available, the Server keeps
+	// 1 Gbps Shared, the rest of the resize is applied (the call succeeds), setting the link up usually takes 1-2 business days,
 	// and the caller asks again after that. RESOURCE_EXHAUSTED only when the room
 	// went in the instant between the check and the resize. INVALID_ARGUMENT with
 	// the problem "uplink" when the price book does not sell the tier.
@@ -1792,7 +1791,7 @@ type QuoteServerResizeRequest struct {
 	// The size the Server would have after the resize.
 	Size *ServerSize `protobuf:"bytes,2,opt,name=size,proto3" json:"size,omitempty"`
 	// As ResizeServerRequest.prefer_restart: restart onto the new size instead of
-	// moving live.
+	// keeping the Server running.
 	PreferRestart bool `protobuf:"varint,3,opt,name=prefer_restart,json=preferRestart,proto3" json:"prefer_restart,omitempty"`
 	// As ResizeServerRequest.own_prefix: buy or give up the own /64; absent keeps it.
 	OwnPrefix *bool `protobuf:"varint,4,opt,name=own_prefix,json=ownPrefix,proto3,oneof" json:"own_prefix,omitempty"`
@@ -1872,9 +1871,8 @@ type QuoteServerResizeResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Whether ResizeServer would accept the change now.
 	Available bool `protobuf:"varint,1,opt,name=available,proto3" json:"available,omitempty"`
-	// When available is false: the reason, in a sentence for the customer that
-	// never names a host. For want of room it is the sentence ResizeServer would
-	// refuse with.
+	// When available is false: the reason, in a sentence for the customer. For
+	// want of room it is the sentence ResizeServer would refuse with.
 	UnavailableReason string `protobuf:"bytes,2,opt,name=unavailable_reason,json=unavailableReason,proto3" json:"unavailable_reason,omitempty"`
 	// When available: what the resize would do. UNSPECIFIED when not available.
 	Outcome ServerResizeOutcome `protobuf:"varint,3,opt,name=outcome,proto3,enum=zonhoren.phron.v1.ServerResizeOutcome" json:"outcome,omitempty"`
@@ -1902,11 +1900,11 @@ type QuoteServerResizeResponse struct {
 	// True when the resize removes the Server's bought /64 without being asked
 	// (own_prefix absent and the size below the series' threshold).
 	OwnPrefixRemoved bool `protobuf:"varint,10,opt,name=own_prefix_removed,json=ownPrefixRemoved,proto3" json:"own_prefix_removed,omitempty"`
-	// Whether a host with a 10 Gbit link in the Server's series and Location has
-	// room for the size asked on 10 Gbps Shared and the tier is sold, whatever the
-	// request's uplink, so a form can offer the choice.
+	// Whether 10 Gbps Shared is available for the size asked in the Server's
+	// series and Location and the tier is sold, whatever the request's uplink, so
+	// a form can offer the choice.
 	Uplink_10GAvailable bool `protobuf:"varint,11,opt,name=uplink_10g_available,json=uplink10gAvailable,proto3" json:"uplink_10g_available,omitempty"`
-	// When the resize moves the Server to another host (outcome LIVE_MOVE or
+	// When the resize copies the Server's disk (outcome LIVE_MOVE or
 	// COLD_MOVE): about how many minutes the copy of its disk takes, in whole
 	// minutes, rounded up. For a LIVE_MOVE the copy runs while the Server keeps
 	// running; for a COLD_MOVE the Server is stopped for it (downtime_minutes). It
@@ -2135,8 +2133,7 @@ type QuoteServerResizeLimitResponse struct {
 	Outcome ServerResizeOutcome `protobuf:"varint,5,opt,name=outcome,proto3,enum=zonhoren.phron.v1.ServerResizeOutcome" json:"outcome,omitempty"`
 	// Whether the guest would restart at `largest`.
 	Restarts bool `protobuf:"varint,6,opt,name=restarts,proto3" json:"restarts,omitempty"`
-	// When not fits: why, in a sentence you can show to a user that never
-	// names a host.
+	// When not fits: why, in a sentence you can show to a user.
 	UnavailableReason string `protobuf:"bytes,7,opt,name=unavailable_reason,json=unavailableReason,proto3" json:"unavailable_reason,omitempty"`
 	// When not fits because the two values asked for break a size rule whatever
 	// the third is: the problems, as QuoteServerResizeResponse.problems.
@@ -2293,8 +2290,7 @@ type ServerSeriesChangeOption struct {
 	AllowsTier bool `protobuf:"varint,2,opt,name=allows_tier,json=allowsTier,proto3" json:"allows_tier,omitempty"`
 	// Whether a host of the series has room for the Server at the size asked.
 	HasRoom bool `protobuf:"varint,3,opt,name=has_room,json=hasRoom,proto3" json:"has_room,omitempty"`
-	// When has_room is false: the reason, in a sentence for the customer that
-	// never names a host.
+	// When has_room is false: the reason, in a sentence for the customer.
 	NoRoomReason string `protobuf:"bytes,4,opt,name=no_room_reason,json=noRoomReason,proto3" json:"no_room_reason,omitempty"`
 	// What the Server would cost an hour in this series, at the size asked.
 	// Absent when the tier is not allowed or no price is in effect.

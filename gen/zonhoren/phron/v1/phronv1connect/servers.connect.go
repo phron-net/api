@@ -239,38 +239,37 @@ type ServerServiceClient interface {
 	// ResizeServer changes a Server's vCPUs, memory and disk. The new size keeps
 	// the size rules in effect (INVALID_ARGUMENT naming the problems, as
 	// QuoteServer does), keeps the Server's tier (a change of tier is
-	// INVALID_ARGUMENT: Shared and Dedicated Servers run on different hosts) and
-	// never shrinks the disk (INVALID_ARGUMENT). A size that needs capacity no
-	// host has free is RESOURCE_EXHAUSTED with a customer sentence. A resize
-	// stays inside the Server's series; when the refusal is for want of room in
+	// INVALID_ARGUMENT) and never shrinks the disk (INVALID_ARGUMENT). A size the
+	// platform has no capacity for is RESOURCE_EXHAUSTED with a customer
+	// sentence. A resize stays inside the Server's series; when the refusal is for want of room in
 	// that series the status carries a google.rpc.ErrorInfo with domain
 	// "phron.net/servers", reason "SERVER_SERIES_NO_ROOM" and metadata
 	// "series_codes": the codes, comma separated, of the other series in the
 	// Server's Location that could take the size and the Server's tier (empty
 	// when none can). The sentence names the series change; the caller offers
-	// QuoteServerSeriesChange and ChangeServerSeries. What happens
-	// to the running Server:
+	// QuoteServerSeriesChange and ChangeServerSeries. What happens to a running
+	// Server depends on the change, and QuoteServerResize says which before you
+	// resize (restarts, and how long the Server is down):
 	// - fewer vCPUs or less memory, or Dedicated: it restarts with the new size;
-	// - more vCPUs or memory, Shared: it moves to another host while it runs, or
-	//   restarts with the new size when none has room or prefer_restart is set;
-	//   either way it keeps its address. A move copies the Server's disk to the
-	//   other host while it runs; QuoteServerResize says about how long that takes
-	//   (disk_copy_minutes). A Server that cannot move while it runs (it is
-	//   stopped, or its guest cannot migrate) is moved cold when its own host has
-	//   no room: it is stopped for the copy of its disk and started on the other
-	//   host, which QuoteServerResize says with downtime_minutes. A running Server
-	//   that cannot migrate is moved cold only when the request sets
+	// - more vCPUs or memory, Shared: it keeps running and keeps its address, with
+	//   a brief pause possible while the new size takes over, or restarts with
+	//   the new size when it cannot be kept running or prefer_restart is set.
+	//   When the change needs the Server's disk copied first, a Server that keeps
+	//   running is copied while it runs: a local disk takes about disk_copy_minutes
+	//   (QuoteServerResize says), a portable disk takes seconds. A Server that
+	//   cannot be kept running for the copy (it is stopped, or the copy cannot run
+	//   while it does) is stopped while its disk is copied and started with the new
+	//   size, which QuoteServerResize says with downtime_minutes; a running Server
+	//   that cannot be kept running is resized only when the request sets
 	//   prefer_restart;
-	// - more disk only: grown in place with no restart, unless the host has no room
-	//   for the growth: then the Server moves as above, with the copy of its disk;
+	// - more disk only: grown with no restart, unless the disk cannot grow where
+	//   it is: then the Server is handled as above, with the copy of its disk;
 	// - another uplink tier (`uplink`; the size may stay as it is): to 10 Gbps
-	//   Shared it moves while it runs to a host with a 10 Gbit link in its
-	//   series and Location, or stays where it is when its host has one; to
-	//   1 Gbps Shared it stays where it is. The tier's fee is charged for every
+	//   Shared it is applied as a larger size is, and keeps its address; to
+	//   1 Gbps Shared no disk is copied. The tier's fee is charged for every
 	//   hour in which the Server held 10 Gbps Shared at any moment;
 	// - an own /64 bought, given up (own_prefix), or removed because the new
-	//   size is below the series' threshold: it restarts with its new address,
-	//   on its own host when that holds the size.
+	//   size is below the series' threshold: it restarts with its new address.
 	// A stopped Server stays stopped and starts with the new size. An hour is
 	// billed at the most expensive size allocated during it: a larger size from
 	// the hour of the resize, a smaller one from the hour after the Server has
@@ -1255,38 +1254,37 @@ type ServerServiceHandler interface {
 	// ResizeServer changes a Server's vCPUs, memory and disk. The new size keeps
 	// the size rules in effect (INVALID_ARGUMENT naming the problems, as
 	// QuoteServer does), keeps the Server's tier (a change of tier is
-	// INVALID_ARGUMENT: Shared and Dedicated Servers run on different hosts) and
-	// never shrinks the disk (INVALID_ARGUMENT). A size that needs capacity no
-	// host has free is RESOURCE_EXHAUSTED with a customer sentence. A resize
-	// stays inside the Server's series; when the refusal is for want of room in
+	// INVALID_ARGUMENT) and never shrinks the disk (INVALID_ARGUMENT). A size the
+	// platform has no capacity for is RESOURCE_EXHAUSTED with a customer
+	// sentence. A resize stays inside the Server's series; when the refusal is for want of room in
 	// that series the status carries a google.rpc.ErrorInfo with domain
 	// "phron.net/servers", reason "SERVER_SERIES_NO_ROOM" and metadata
 	// "series_codes": the codes, comma separated, of the other series in the
 	// Server's Location that could take the size and the Server's tier (empty
 	// when none can). The sentence names the series change; the caller offers
-	// QuoteServerSeriesChange and ChangeServerSeries. What happens
-	// to the running Server:
+	// QuoteServerSeriesChange and ChangeServerSeries. What happens to a running
+	// Server depends on the change, and QuoteServerResize says which before you
+	// resize (restarts, and how long the Server is down):
 	// - fewer vCPUs or less memory, or Dedicated: it restarts with the new size;
-	// - more vCPUs or memory, Shared: it moves to another host while it runs, or
-	//   restarts with the new size when none has room or prefer_restart is set;
-	//   either way it keeps its address. A move copies the Server's disk to the
-	//   other host while it runs; QuoteServerResize says about how long that takes
-	//   (disk_copy_minutes). A Server that cannot move while it runs (it is
-	//   stopped, or its guest cannot migrate) is moved cold when its own host has
-	//   no room: it is stopped for the copy of its disk and started on the other
-	//   host, which QuoteServerResize says with downtime_minutes. A running Server
-	//   that cannot migrate is moved cold only when the request sets
+	// - more vCPUs or memory, Shared: it keeps running and keeps its address, with
+	//   a brief pause possible while the new size takes over, or restarts with
+	//   the new size when it cannot be kept running or prefer_restart is set.
+	//   When the change needs the Server's disk copied first, a Server that keeps
+	//   running is copied while it runs: a local disk takes about disk_copy_minutes
+	//   (QuoteServerResize says), a portable disk takes seconds. A Server that
+	//   cannot be kept running for the copy (it is stopped, or the copy cannot run
+	//   while it does) is stopped while its disk is copied and started with the new
+	//   size, which QuoteServerResize says with downtime_minutes; a running Server
+	//   that cannot be kept running is resized only when the request sets
 	//   prefer_restart;
-	// - more disk only: grown in place with no restart, unless the host has no room
-	//   for the growth: then the Server moves as above, with the copy of its disk;
+	// - more disk only: grown with no restart, unless the disk cannot grow where
+	//   it is: then the Server is handled as above, with the copy of its disk;
 	// - another uplink tier (`uplink`; the size may stay as it is): to 10 Gbps
-	//   Shared it moves while it runs to a host with a 10 Gbit link in its
-	//   series and Location, or stays where it is when its host has one; to
-	//   1 Gbps Shared it stays where it is. The tier's fee is charged for every
+	//   Shared it is applied as a larger size is, and keeps its address; to
+	//   1 Gbps Shared no disk is copied. The tier's fee is charged for every
 	//   hour in which the Server held 10 Gbps Shared at any moment;
 	// - an own /64 bought, given up (own_prefix), or removed because the new
-	//   size is below the series' threshold: it restarts with its new address,
-	//   on its own host when that holds the size.
+	//   size is below the series' threshold: it restarts with its new address.
 	// A stopped Server stays stopped and starts with the new size. An hour is
 	// billed at the most expensive size allocated during it: a larger size from
 	// the hour of the resize, a smaller one from the hour after the Server has

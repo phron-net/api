@@ -748,16 +748,14 @@ type ServerDiskKind int32
 
 const (
 	ServerDiskKind_SERVER_DISK_KIND_UNSPECIFIED ServerDiskKind = 0
-	// A local disk: one copy on the NVMe drives of the host the Server runs on.
-	// Moving the Server to another host copies the disk, and a lost host is
-	// recovered from backups. The standard kind.
+	// A local disk: one copy on NVMe drives, the standard kind and the fastest.
+	// A resize that needs the disk copied takes longer (QuoteServerResize says
+	// how long), and the disk is recovered from backups if it is lost.
 	ServerDiskKind_SERVER_DISK_KIND_LOCAL ServerDiskKind = 1
-	// A portable disk: one copy on the NVMe drives of the host the Server runs
-	// on, which another host of the same kind can also attach. Moving the
-	// Server to another host copies the disk, and a lost host is recovered
-	// from backups, as for a local disk. A Server with a portable disk runs
-	// only on hosts that offer portable disks, offered only on some hosts and
-	// in some Locations, at the same price per GiB as a local disk.
+	// A portable disk: one copy on NVMe drives, which a resize does not need to
+	// copy first, so a resize takes seconds. It is recovered from backups if it
+	// is lost, as a local disk is. Offered only in some series and Locations, at
+	// the same price per GiB as a local disk.
 	ServerDiskKind_SERVER_DISK_KIND_PORTABLE ServerDiskKind = 2
 )
 
