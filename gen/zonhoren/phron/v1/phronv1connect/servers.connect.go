@@ -39,6 +39,9 @@ const (
 	// ServerServiceQuoteServerProcedure is the fully-qualified name of the ServerService's QuoteServer
 	// RPC.
 	ServerServiceQuoteServerProcedure = "/zonhoren.phron.v1.ServerService/QuoteServer"
+	// ServerServiceQuoteServerCommitmentProcedure is the fully-qualified name of the ServerService's
+	// QuoteServerCommitment RPC.
+	ServerServiceQuoteServerCommitmentProcedure = "/zonhoren.phron.v1.ServerService/QuoteServerCommitment"
 	// ServerServiceListOperatingSystemsProcedure is the fully-qualified name of the ServerService's
 	// ListOperatingSystems RPC.
 	ServerServiceListOperatingSystemsProcedure = "/zonhoren.phron.v1.ServerService/ListOperatingSystems"
@@ -53,6 +56,9 @@ const (
 	ServerServiceListServersProcedure = "/zonhoren.phron.v1.ServerService/ListServers"
 	// ServerServiceGetServerProcedure is the fully-qualified name of the ServerService's GetServer RPC.
 	ServerServiceGetServerProcedure = "/zonhoren.phron.v1.ServerService/GetServer"
+	// ServerServiceGetCommitmentOrderProcedure is the fully-qualified name of the ServerService's
+	// GetCommitmentOrder RPC.
+	ServerServiceGetCommitmentOrderProcedure = "/zonhoren.phron.v1.ServerService/GetCommitmentOrder"
 	// ServerServiceDeleteServerProcedure is the fully-qualified name of the ServerService's
 	// DeleteServer RPC.
 	ServerServiceDeleteServerProcedure = "/zonhoren.phron.v1.ServerService/DeleteServer"
@@ -192,6 +198,13 @@ type ServerServiceClient interface {
 	// is an answer, not an error. The create form calls it as the customer
 	// edits the size.
 	QuoteServer(context.Context, *connect.Request[v1.QuoteServerRequest]) (*connect.Response[v1.QuoteServerResponse], error)
+	// QuoteServerCommitment shows what the Organization's commitments cover of a
+	// Server's size, what stays uncovered at the list price, and, for a caller
+	// that may buy a commitment, the offers for sale and a preview of committing
+	// the uncovered part. Send the offer, the total and the lines of the preview
+	// to CreateServer or ResizeServer as `commitment`, unchanged. Writes nothing.
+	// A quote must set `ordered_sale`, or it is refused.
+	QuoteServerCommitment(context.Context, *connect.Request[v1.QuoteServerCommitmentRequest]) (*connect.Response[v1.QuoteServerCommitmentResponse], error)
 	// ListOperatingSystems lists the Operating Systems a new Server can be
 	// created from.
 	ListOperatingSystems(context.Context, *connect.Request[v1.ListOperatingSystemsRequest]) (*connect.Response[v1.ListOperatingSystemsResponse], error)
@@ -217,6 +230,10 @@ type ServerServiceClient interface {
 	// ListServers lists the Organization's Servers, newest first.
 	ListServers(context.Context, *connect.Request[v1.ListServersRequest]) (*connect.Response[v1.ListServersResponse], error)
 	GetServer(context.Context, *connect.Request[v1.GetServerRequest]) (*connect.Response[v1.GetServerResponse], error)
+	// GetCommitmentOrder reads one commitment order, by its id or the newest order
+	// of a Server. A create or resize that names a `commitment` is final when its
+	// order is COMPLETED or REFUSED: read the order until then.
+	GetCommitmentOrder(context.Context, *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error)
 	// DeleteServer deletes a Server, its disk and its disk backups, and releases its
 	// addresses, for good. Billing stops when the Server is gone. Works at any balance
 	// and in any state but DELETED, unless the Server is quarantined;
@@ -611,6 +628,12 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(serverServiceMethods.ByName("QuoteServer")),
 			connect.WithClientOptions(opts...),
 		),
+		quoteServerCommitment: connect.NewClient[v1.QuoteServerCommitmentRequest, v1.QuoteServerCommitmentResponse](
+			httpClient,
+			baseURL+ServerServiceQuoteServerCommitmentProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("QuoteServerCommitment")),
+			connect.WithClientOptions(opts...),
+		),
 		listOperatingSystems: connect.NewClient[v1.ListOperatingSystemsRequest, v1.ListOperatingSystemsResponse](
 			httpClient,
 			baseURL+ServerServiceListOperatingSystemsProcedure,
@@ -639,6 +662,12 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			httpClient,
 			baseURL+ServerServiceGetServerProcedure,
 			connect.WithSchema(serverServiceMethods.ByName("GetServer")),
+			connect.WithClientOptions(opts...),
+		),
+		getCommitmentOrder: connect.NewClient[v1.GetCommitmentOrderRequest, v1.GetCommitmentOrderResponse](
+			httpClient,
+			baseURL+ServerServiceGetCommitmentOrderProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("GetCommitmentOrder")),
 			connect.WithClientOptions(opts...),
 		),
 		deleteServer: connect.NewClient[v1.DeleteServerRequest, v1.DeleteServerResponse](
@@ -900,11 +929,13 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 type serverServiceClient struct {
 	getServerPricing               *connect.Client[v1.GetServerPricingRequest, v1.GetServerPricingResponse]
 	quoteServer                    *connect.Client[v1.QuoteServerRequest, v1.QuoteServerResponse]
+	quoteServerCommitment          *connect.Client[v1.QuoteServerCommitmentRequest, v1.QuoteServerCommitmentResponse]
 	listOperatingSystems           *connect.Client[v1.ListOperatingSystemsRequest, v1.ListOperatingSystemsResponse]
 	listServerLocations            *connect.Client[v1.ListServerLocationsRequest, v1.ListServerLocationsResponse]
 	createServer                   *connect.Client[v1.CreateServerRequest, v1.CreateServerResponse]
 	listServers                    *connect.Client[v1.ListServersRequest, v1.ListServersResponse]
 	getServer                      *connect.Client[v1.GetServerRequest, v1.GetServerResponse]
+	getCommitmentOrder             *connect.Client[v1.GetCommitmentOrderRequest, v1.GetCommitmentOrderResponse]
 	deleteServer                   *connect.Client[v1.DeleteServerRequest, v1.DeleteServerResponse]
 	startServer                    *connect.Client[v1.StartServerRequest, v1.StartServerResponse]
 	stopServer                     *connect.Client[v1.StopServerRequest, v1.StopServerResponse]
@@ -959,6 +990,11 @@ func (c *serverServiceClient) QuoteServer(ctx context.Context, req *connect.Requ
 	return c.quoteServer.CallUnary(ctx, req)
 }
 
+// QuoteServerCommitment calls zonhoren.phron.v1.ServerService.QuoteServerCommitment.
+func (c *serverServiceClient) QuoteServerCommitment(ctx context.Context, req *connect.Request[v1.QuoteServerCommitmentRequest]) (*connect.Response[v1.QuoteServerCommitmentResponse], error) {
+	return c.quoteServerCommitment.CallUnary(ctx, req)
+}
+
 // ListOperatingSystems calls zonhoren.phron.v1.ServerService.ListOperatingSystems.
 func (c *serverServiceClient) ListOperatingSystems(ctx context.Context, req *connect.Request[v1.ListOperatingSystemsRequest]) (*connect.Response[v1.ListOperatingSystemsResponse], error) {
 	return c.listOperatingSystems.CallUnary(ctx, req)
@@ -982,6 +1018,11 @@ func (c *serverServiceClient) ListServers(ctx context.Context, req *connect.Requ
 // GetServer calls zonhoren.phron.v1.ServerService.GetServer.
 func (c *serverServiceClient) GetServer(ctx context.Context, req *connect.Request[v1.GetServerRequest]) (*connect.Response[v1.GetServerResponse], error) {
 	return c.getServer.CallUnary(ctx, req)
+}
+
+// GetCommitmentOrder calls zonhoren.phron.v1.ServerService.GetCommitmentOrder.
+func (c *serverServiceClient) GetCommitmentOrder(ctx context.Context, req *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error) {
+	return c.getCommitmentOrder.CallUnary(ctx, req)
 }
 
 // DeleteServer calls zonhoren.phron.v1.ServerService.DeleteServer.
@@ -1207,6 +1248,13 @@ type ServerServiceHandler interface {
 	// is an answer, not an error. The create form calls it as the customer
 	// edits the size.
 	QuoteServer(context.Context, *connect.Request[v1.QuoteServerRequest]) (*connect.Response[v1.QuoteServerResponse], error)
+	// QuoteServerCommitment shows what the Organization's commitments cover of a
+	// Server's size, what stays uncovered at the list price, and, for a caller
+	// that may buy a commitment, the offers for sale and a preview of committing
+	// the uncovered part. Send the offer, the total and the lines of the preview
+	// to CreateServer or ResizeServer as `commitment`, unchanged. Writes nothing.
+	// A quote must set `ordered_sale`, or it is refused.
+	QuoteServerCommitment(context.Context, *connect.Request[v1.QuoteServerCommitmentRequest]) (*connect.Response[v1.QuoteServerCommitmentResponse], error)
 	// ListOperatingSystems lists the Operating Systems a new Server can be
 	// created from.
 	ListOperatingSystems(context.Context, *connect.Request[v1.ListOperatingSystemsRequest]) (*connect.Response[v1.ListOperatingSystemsResponse], error)
@@ -1232,6 +1280,10 @@ type ServerServiceHandler interface {
 	// ListServers lists the Organization's Servers, newest first.
 	ListServers(context.Context, *connect.Request[v1.ListServersRequest]) (*connect.Response[v1.ListServersResponse], error)
 	GetServer(context.Context, *connect.Request[v1.GetServerRequest]) (*connect.Response[v1.GetServerResponse], error)
+	// GetCommitmentOrder reads one commitment order, by its id or the newest order
+	// of a Server. A create or resize that names a `commitment` is final when its
+	// order is COMPLETED or REFUSED: read the order until then.
+	GetCommitmentOrder(context.Context, *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error)
 	// DeleteServer deletes a Server, its disk and its disk backups, and releases its
 	// addresses, for good. Billing stops when the Server is gone. Works at any balance
 	// and in any state but DELETED, unless the Server is quarantined;
@@ -1622,6 +1674,12 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(serverServiceMethods.ByName("QuoteServer")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serverServiceQuoteServerCommitmentHandler := connect.NewUnaryHandler(
+		ServerServiceQuoteServerCommitmentProcedure,
+		svc.QuoteServerCommitment,
+		connect.WithSchema(serverServiceMethods.ByName("QuoteServerCommitment")),
+		connect.WithHandlerOptions(opts...),
+	)
 	serverServiceListOperatingSystemsHandler := connect.NewUnaryHandler(
 		ServerServiceListOperatingSystemsProcedure,
 		svc.ListOperatingSystems,
@@ -1650,6 +1708,12 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 		ServerServiceGetServerProcedure,
 		svc.GetServer,
 		connect.WithSchema(serverServiceMethods.ByName("GetServer")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceGetCommitmentOrderHandler := connect.NewUnaryHandler(
+		ServerServiceGetCommitmentOrderProcedure,
+		svc.GetCommitmentOrder,
+		connect.WithSchema(serverServiceMethods.ByName("GetCommitmentOrder")),
 		connect.WithHandlerOptions(opts...),
 	)
 	serverServiceDeleteServerHandler := connect.NewUnaryHandler(
@@ -1910,6 +1974,8 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 			serverServiceGetServerPricingHandler.ServeHTTP(w, r)
 		case ServerServiceQuoteServerProcedure:
 			serverServiceQuoteServerHandler.ServeHTTP(w, r)
+		case ServerServiceQuoteServerCommitmentProcedure:
+			serverServiceQuoteServerCommitmentHandler.ServeHTTP(w, r)
 		case ServerServiceListOperatingSystemsProcedure:
 			serverServiceListOperatingSystemsHandler.ServeHTTP(w, r)
 		case ServerServiceListServerLocationsProcedure:
@@ -1920,6 +1986,8 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 			serverServiceListServersHandler.ServeHTTP(w, r)
 		case ServerServiceGetServerProcedure:
 			serverServiceGetServerHandler.ServeHTTP(w, r)
+		case ServerServiceGetCommitmentOrderProcedure:
+			serverServiceGetCommitmentOrderHandler.ServeHTTP(w, r)
 		case ServerServiceDeleteServerProcedure:
 			serverServiceDeleteServerHandler.ServeHTTP(w, r)
 		case ServerServiceStartServerProcedure:
@@ -2021,6 +2089,10 @@ func (UnimplementedServerServiceHandler) QuoteServer(context.Context, *connect.R
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.QuoteServer is not implemented"))
 }
 
+func (UnimplementedServerServiceHandler) QuoteServerCommitment(context.Context, *connect.Request[v1.QuoteServerCommitmentRequest]) (*connect.Response[v1.QuoteServerCommitmentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.QuoteServerCommitment is not implemented"))
+}
+
 func (UnimplementedServerServiceHandler) ListOperatingSystems(context.Context, *connect.Request[v1.ListOperatingSystemsRequest]) (*connect.Response[v1.ListOperatingSystemsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.ListOperatingSystems is not implemented"))
 }
@@ -2039,6 +2111,10 @@ func (UnimplementedServerServiceHandler) ListServers(context.Context, *connect.R
 
 func (UnimplementedServerServiceHandler) GetServer(context.Context, *connect.Request[v1.GetServerRequest]) (*connect.Response[v1.GetServerResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.GetServer is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) GetCommitmentOrder(context.Context, *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.GetCommitmentOrder is not implemented"))
 }
 
 func (UnimplementedServerServiceHandler) DeleteServer(context.Context, *connect.Request[v1.DeleteServerRequest]) (*connect.Response[v1.DeleteServerResponse], error) {
