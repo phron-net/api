@@ -873,6 +873,11 @@ message ServerSeries {
   // you create, resize or change series. Clients should warn the customer
   // before they choose such a series.
   bool limited_availability = 4;
+  // The disk kinds this series has in the Location asked for, LOCAL first. A
+  // kind not listed is not sold in this series there, so a form defaults to
+  // the portable disk only where the series lists it. Set on the series of a
+  // QuoteServer answer; the other answers that list series leave it empty.
+  repeated ServerDiskKind disk_kinds = 5;
 }
 
 // The limits on a Server's disk backups.
