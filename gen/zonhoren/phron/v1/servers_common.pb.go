@@ -3551,8 +3551,13 @@ type ServerSeries struct {
 	// you create, resize or change series. Clients should warn the customer
 	// before they choose such a series.
 	LimitedAvailability bool `protobuf:"varint,4,opt,name=limited_availability,json=limitedAvailability,proto3" json:"limited_availability,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// The disk kinds this series has in the Location asked for, LOCAL first. A
+	// kind not listed is not sold in this series there, so a form defaults to
+	// the portable disk only where the series lists it. Set on the series of a
+	// QuoteServer answer; the other answers that list series leave it empty.
+	DiskKinds     []ServerDiskKind `protobuf:"varint,5,rep,packed,name=disk_kinds,json=diskKinds,proto3,enum=zonhoren.phron.v1.ServerDiskKind" json:"disk_kinds,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ServerSeries) Reset() {
@@ -3611,6 +3616,13 @@ func (x *ServerSeries) GetLimitedAvailability() bool {
 		return x.LimitedAvailability
 	}
 	return false
+}
+
+func (x *ServerSeries) GetDiskKinds() []ServerDiskKind {
+	if x != nil {
+		return x.DiskKinds
+	}
+	return nil
 }
 
 // The limits on a Server's disk backups.
@@ -4204,12 +4216,14 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\v_deleted_atB\x14\n" +
 	"\x12_power_observed_atB\n" +
 	"\n" +
-	"\b_lost_atJ\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\x1b\x10\x1cJ\x04\b\x1c\x10\x1dJ\x04\b\x1d\x10\x1eJ\x04\b!\x10\"J\x04\b$\x10%J\x04\b%\x10&R\vserver_typeR\x12balance_zero_sinceR\x0fbalance_stop_atR\x11balance_review_atR\x14balance_delete_afterR\x10uplink_requestedR\x13uplink_requested_at\"\xa7\x01\n" +
+	"\b_lost_atJ\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\x1b\x10\x1cJ\x04\b\x1c\x10\x1dJ\x04\b\x1d\x10\x1eJ\x04\b!\x10\"J\x04\b$\x10%J\x04\b%\x10&R\vserver_typeR\x12balance_zero_sinceR\x0fbalance_stop_atR\x11balance_review_atR\x14balance_delete_afterR\x10uplink_requestedR\x13uplink_requested_at\"\xe9\x01\n" +
 	"\fServerSeries\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12%\n" +
 	"\x0eprocessor_name\x18\x02 \x01(\tR\rprocessorName\x12)\n" +
 	"\x10allows_dedicated\x18\x03 \x01(\bR\x0fallowsDedicated\x121\n" +
-	"\x14limited_availability\x18\x04 \x01(\bR\x13limitedAvailability\"\xcc\x01\n" +
+	"\x14limited_availability\x18\x04 \x01(\bR\x13limitedAvailability\x12@\n" +
+	"\n" +
+	"disk_kinds\x18\x05 \x03(\x0e2!.zonhoren.phron.v1.ServerDiskKindR\tdiskKinds\"\xcc\x01\n" +
 	"\x16ServerDiskBackupLimits\x12=\n" +
 	"\x1bscheduled_disk_backups_kept\x18\x01 \x01(\x05R\x18scheduledDiskBackupsKept\x12:\n" +
 	"\x1amax_on_demand_disk_backups\x18\x02 \x01(\x05R\x16maxOnDemandDiskBackups\x127\n" +
@@ -4439,17 +4453,18 @@ var file_zonhoren_phron_v1_servers_common_proto_depIdxs = []int32{
 	47, // 48: zonhoren.phron.v1.Server.spend_state:type_name -> zonhoren.phron.v1.WorkspaceSpendState
 	23, // 49: zonhoren.phron.v1.Server.bmc:type_name -> zonhoren.phron.v1.ServerBmc
 	12, // 50: zonhoren.phron.v1.Server.disk_kind:type_name -> zonhoren.phron.v1.ServerDiskKind
-	6,  // 51: zonhoren.phron.v1.ServerDiskBackup.kind:type_name -> zonhoren.phron.v1.ServerDiskBackupKind
-	7,  // 52: zonhoren.phron.v1.ServerDiskBackup.state:type_name -> zonhoren.phron.v1.ServerDiskBackupState
-	46, // 53: zonhoren.phron.v1.ServerDiskBackup.created_at:type_name -> google.protobuf.Timestamp
-	46, // 54: zonhoren.phron.v1.ServerDiskBackup.expires_at:type_name -> google.protobuf.Timestamp
-	43, // 55: zonhoren.phron.v1.ServerDiskBackup.progress:type_name -> zonhoren.phron.v1.ServerDiskBackupProgress
-	46, // 56: zonhoren.phron.v1.ServerTrafficBucket.hour_start:type_name -> google.protobuf.Timestamp
-	57, // [57:57] is the sub-list for method output_type
-	57, // [57:57] is the sub-list for method input_type
-	57, // [57:57] is the sub-list for extension type_name
-	57, // [57:57] is the sub-list for extension extendee
-	0,  // [0:57] is the sub-list for field type_name
+	12, // 51: zonhoren.phron.v1.ServerSeries.disk_kinds:type_name -> zonhoren.phron.v1.ServerDiskKind
+	6,  // 52: zonhoren.phron.v1.ServerDiskBackup.kind:type_name -> zonhoren.phron.v1.ServerDiskBackupKind
+	7,  // 53: zonhoren.phron.v1.ServerDiskBackup.state:type_name -> zonhoren.phron.v1.ServerDiskBackupState
+	46, // 54: zonhoren.phron.v1.ServerDiskBackup.created_at:type_name -> google.protobuf.Timestamp
+	46, // 55: zonhoren.phron.v1.ServerDiskBackup.expires_at:type_name -> google.protobuf.Timestamp
+	43, // 56: zonhoren.phron.v1.ServerDiskBackup.progress:type_name -> zonhoren.phron.v1.ServerDiskBackupProgress
+	46, // 57: zonhoren.phron.v1.ServerTrafficBucket.hour_start:type_name -> google.protobuf.Timestamp
+	58, // [58:58] is the sub-list for method output_type
+	58, // [58:58] is the sub-list for method input_type
+	58, // [58:58] is the sub-list for extension type_name
+	58, // [58:58] is the sub-list for extension extendee
+	0,  // [0:58] is the sub-list for field type_name
 }
 
 func init() { file_zonhoren_phron_v1_servers_common_proto_init() }
