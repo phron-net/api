@@ -188,7 +188,7 @@ type ServerTier int32
 
 const (
 	ServerTier_SERVER_TIER_UNSPECIFIED ServerTier = 0
-	// Shared vCPU: shares the host's processor time with other Servers and uses
+	// Shared vCPU: shares processor time with other Servers and uses
 	// idle capacity above its share; no guaranteed fraction is promised.
 	ServerTier_SERVER_TIER_SHARED ServerTier = 1
 	// Dedicated vCPU: runs on physical cores no other workload uses.
