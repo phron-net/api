@@ -3110,10 +3110,11 @@ type Server struct {
 	MailPorts ServerMailPorts `protobuf:"varint,12,opt,name=mail_ports,json=mailPorts,proto3,enum=zonhoren.phron.v1.ServerMailPorts" json:"mail_ports,omitempty"`
 	Size      *ServerSize     `protobuf:"bytes,13,opt,name=size,proto3" json:"size,omitempty"`
 	// True when the Server bought its own /64 (CreateServerRequest.own_prefix,
-	// ResizeServerRequest.own_prefix) and keeps it through host maintenance; it
-	// is billed at price.own_prefix_hourly_price. False when it has its own /120
-	// block of addresses inside a /64 that other Servers' blocks share (free,
-	// and kept through host maintenance).
+	// ResizeServerRequest.own_prefix); it is billed at
+	// price.own_prefix_hourly_price. False when it has its own /120 block of
+	// addresses inside a /64 that other Servers' blocks share (free). Either
+	// way the Server keeps its address for as long as it exists; it changes
+	// only when a resize buys or gives up the /64.
 	OwnPrefix bool `protobuf:"varint,15,opt,name=own_prefix,json=ownPrefix,proto3" json:"own_prefix,omitempty"`
 	// What this Server is billed at: its size under the Server Price version it
 	// is on, which can be older than the one in effect now.
