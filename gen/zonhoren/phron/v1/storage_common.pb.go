@@ -21,13 +21,13 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Where a Storage Tenant is in its life.
+// Where a storage (shared or dedicated) is in its life.
 type StorageTenantState int32
 
 const (
 	StorageTenantState_STORAGE_TENANT_STATE_UNSPECIFIED StorageTenantState = 0
-	// The Organization has no Tenant yet (it is created implicitly with the
-	// first bucket).
+	// No storage exists yet (shared storage is created with its first
+	// bucket).
 	StorageTenantState_STORAGE_TENANT_STATE_NOT_CREATED StorageTenantState = 1
 	// Being prepared; the first bucket is created once it is ready.
 	StorageTenantState_STORAGE_TENANT_STATE_PROVISIONING StorageTenantState = 2
@@ -45,7 +45,7 @@ const (
 	// The customer deleted the storage, or the platform did because the
 	// balance was used up; the teardown is in progress.
 	StorageTenantState_STORAGE_TENANT_STATE_DELETING StorageTenantState = 9
-	// Preparing the Tenant ended without working storage; whatever was
+	// Preparing the storage failed; whatever was
 	// started has been removed. Asking for a bucket again prepares it again.
 	StorageTenantState_STORAGE_TENANT_STATE_FAILED StorageTenantState = 10
 )
@@ -269,7 +269,7 @@ func (StorageKeyStatus) EnumDescriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_storage_common_proto_rawDescGZIP(), []int{3}
 }
 
-// Where a bucket's size limit change stands. A limit reaches the Tenant's
+// Where a bucket's size limit change stands. A limit reaches the storage's
 // servers one by one, so a change is not in force everywhere at once.
 type StorageLimitPhase int32
 

@@ -98,7 +98,7 @@ const (
 // StorageServiceClient is a client for the zonhoren.phron.v1.StorageService service.
 type StorageServiceClient interface {
 	// GetStorageOverview returns the Organization's storage state, endpoint,
-	// usage, cost this month and price. Safe to call before a Tenant exists
+	// usage, cost this month and price. Safe to call before any storage exists
 	// (state NOT_CREATED).
 	GetStorageOverview(context.Context, *connect.Request[v1.GetStorageOverviewRequest]) (*connect.Response[v1.GetStorageOverviewResponse], error)
 	// GetStorageUsageSeries returns the Organization's Object Storage usage of one
@@ -163,9 +163,10 @@ type StorageServiceClient interface {
 	// other fields. Retrying with the same request_id is safe: after a purchase
 	// it answers the same result, after a refusal it is a new attempt.
 	BuyDedicatedHiveBlocks(context.Context, *connect.Request[v1.BuyDedicatedHiveBlocksRequest]) (*connect.Response[v1.BuyDedicatedHiveBlocksResponse], error)
-	// ListStorageBuckets lists the Tenant's buckets with size and object count.
-	// The Tenant is the source of truth for buckets, so buckets made with an S3
-	// tool appear here too. Empty before a Tenant exists.
+	// ListStorageBuckets lists the buckets of the storage the request names, with
+	// size and object count. The storage itself is the source of truth for
+	// buckets, so buckets made with an S3 tool appear here too. Empty before the
+	// storage exists.
 	ListStorageBuckets(context.Context, *connect.Request[v1.ListStorageBucketsRequest]) (*connect.Response[v1.ListStorageBucketsResponse], error)
 	// CreateStorageBucket creates a bucket in the storage the request names: a
 	// dedicated storage (dedicated_hive_id), or the Workspace's shared storage in a
@@ -492,7 +493,7 @@ func (c *storageServiceClient) DeleteStorage(ctx context.Context, req *connect.R
 // StorageServiceHandler is an implementation of the zonhoren.phron.v1.StorageService service.
 type StorageServiceHandler interface {
 	// GetStorageOverview returns the Organization's storage state, endpoint,
-	// usage, cost this month and price. Safe to call before a Tenant exists
+	// usage, cost this month and price. Safe to call before any storage exists
 	// (state NOT_CREATED).
 	GetStorageOverview(context.Context, *connect.Request[v1.GetStorageOverviewRequest]) (*connect.Response[v1.GetStorageOverviewResponse], error)
 	// GetStorageUsageSeries returns the Organization's Object Storage usage of one
@@ -557,9 +558,10 @@ type StorageServiceHandler interface {
 	// other fields. Retrying with the same request_id is safe: after a purchase
 	// it answers the same result, after a refusal it is a new attempt.
 	BuyDedicatedHiveBlocks(context.Context, *connect.Request[v1.BuyDedicatedHiveBlocksRequest]) (*connect.Response[v1.BuyDedicatedHiveBlocksResponse], error)
-	// ListStorageBuckets lists the Tenant's buckets with size and object count.
-	// The Tenant is the source of truth for buckets, so buckets made with an S3
-	// tool appear here too. Empty before a Tenant exists.
+	// ListStorageBuckets lists the buckets of the storage the request names, with
+	// size and object count. The storage itself is the source of truth for
+	// buckets, so buckets made with an S3 tool appear here too. Empty before the
+	// storage exists.
 	ListStorageBuckets(context.Context, *connect.Request[v1.ListStorageBucketsRequest]) (*connect.Response[v1.ListStorageBucketsResponse], error)
 	// CreateStorageBucket creates a bucket in the storage the request names: a
 	// dedicated storage (dedicated_hive_id), or the Workspace's shared storage in a

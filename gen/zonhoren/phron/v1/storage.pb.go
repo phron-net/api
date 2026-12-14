@@ -385,7 +385,7 @@ func (x *GetStorageOverviewRequest) GetDedicatedHiveId() string {
 	return ""
 }
 
-// How far along a Tenant that is being prepared is.
+// How far along storage that is being prepared is.
 type StorageProvisioningProgress struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A short human-readable step, for display only.
@@ -703,10 +703,10 @@ func (x *StoragePricing) GetEgressInternetFreeGb() int32 {
 type GetStorageOverviewResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	State StorageTenantState     `protobuf:"varint,1,opt,name=state,proto3,enum=zonhoren.phron.v1.StorageTenantState" json:"state,omitempty"`
-	// https://<opaque-id>.s3.phron.net, empty until the Tenant exists. S3 tools
-	// use path-style addressing against it.
+	// The storage's S3 endpoint (an https URL), empty until the storage exists.
+	// S3 tools use path-style addressing against it.
 	EndpointUrl string `protobuf:"bytes,2,opt,name=endpoint_url,json=endpointUrl,proto3" json:"endpoint_url,omitempty"`
-	// The S3 signing region, e.g. "eu-1"; empty until the Tenant exists.
+	// The S3 signing region, e.g. "eu-hel-1"; empty until the storage exists.
 	Region string `protobuf:"bytes,3,opt,name=region,proto3" json:"region,omitempty"`
 	// Set only while state is PROVISIONING.
 	Provisioning *StorageProvisioningProgress `protobuf:"bytes,4,opt,name=provisioning,proto3,oneof" json:"provisioning,omitempty"`
@@ -724,13 +724,13 @@ type GetStorageOverviewResponse struct {
 	// The Workspace (its id) the storage the overview describes belongs to.
 	WorkspaceId string `protobuf:"bytes,12,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
 	// The text every bucket name of the described Cell starts with (a shared
-	// Cell's `<label>-`), empty for a Tenant or when no Cell is described. The
+	// Cell's `<label>-`), empty for dedicated storage or when no Cell is described. The
 	// customer chooses only the part after it (CreateStorageBucketRequest.name
 	// is that part); every other call, and every name a response returns, is the
 	// full name.
 	BucketNamePrefix string `protobuf:"bytes,13,opt,name=bucket_name_prefix,json=bucketNamePrefix,proto3" json:"bucket_name_prefix,omitempty"`
-	// Every shared Cell of the Workspace, one per Location. Empty for a
-	// Workspace whose storage is a Tenant or does not exist yet. With two Cells
+	// Every shared Cell of the Workspace, one per Location. Empty when the
+	// answer describes dedicated storage or the Workspace has none yet. With two Cells
 	// and no location in the request, the fields above that belong to one Cell
 	// (state, endpoint_url, region, usage, location, provisioning,
 	// bucket_name_prefix) are left empty and this list carries both.
@@ -1444,7 +1444,7 @@ func (x *ListStorageBucketsResponse) GetBuckets() []*StorageBucketItem {
 
 type CreateStorageBucketRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// An S3 bucket name; unique within the Organization's Tenant only. For a
+	// An S3 bucket name; unique within the storage it is created in only. For a
 	// shared Cell this is the customer's part only, at most 52 characters: the
 	// bucket is created as bucket_name_prefix + name, and the response (and
 	// every other call) carries the full name.
@@ -1552,7 +1552,7 @@ func (x *CreateStorageBucketRequest) GetDedicatedHiveId() string {
 
 type CreateStorageBucketResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Absent while the Tenant is still being prepared.
+	// Absent while the storage is still being prepared.
 	Bucket        *StorageBucketItem           `protobuf:"bytes,1,opt,name=bucket,proto3,oneof" json:"bucket,omitempty"`
 	State         StorageTenantState           `protobuf:"varint,2,opt,name=state,proto3,enum=zonhoren.phron.v1.StorageTenantState" json:"state,omitempty"`
 	Provisioning  *StorageProvisioningProgress `protobuf:"bytes,3,opt,name=provisioning,proto3,oneof" json:"provisioning,omitempty"`
