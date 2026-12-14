@@ -159,7 +159,7 @@ message QuoteServerCommitmentResponse {
   repeated ServerCommitmentCoverage coverage = 1;
   // The currency of the Wallet that pays for the Workspace.
   string currency = 2;
-  // True when the caller may buy a commitment (its Role manages billing). Offers and a preview come only then.
+  // True when the caller's Role may buy a commitment. Offers and a preview come only then.
   bool may_purchase = 3;
   // Offers for sale now, shortest term first; empty when none is on sale.
   repeated ServerCommitmentOffer offers = 4;
