@@ -10,11 +10,11 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // the storage contract that carries a secret is
 // CreateStorageKeyResponse.secret_access_key, returned exactly once.
 
-// Where a Storage Tenant is in its life.
+// Where a storage (shared or dedicated) is in its life.
 enum StorageTenantState {
   STORAGE_TENANT_STATE_UNSPECIFIED = 0;
-  // The Organization has no Tenant yet (it is created implicitly with the
-  // first bucket).
+  // No storage exists yet (shared storage is created with its first
+  // bucket).
   STORAGE_TENANT_STATE_NOT_CREATED = 1;
   // Being prepared; the first bucket is created once it is ready.
   STORAGE_TENANT_STATE_PROVISIONING = 2;
@@ -37,7 +37,7 @@ enum StorageTenantState {
   // The customer deleted the storage, or the platform did because the
   // balance was used up; the teardown is in progress.
   STORAGE_TENANT_STATE_DELETING = 9;
-  // Preparing the Tenant ended without working storage; whatever was
+  // Preparing the storage failed; whatever was
   // started has been removed. Asking for a bucket again prepares it again.
   STORAGE_TENANT_STATE_FAILED = 10;
 }
@@ -75,7 +75,7 @@ enum StorageKeyStatus {
   STORAGE_KEY_STATUS_EXPIRED = 3;
 }
 
-// Where a bucket's size limit change stands. A limit reaches the Tenant's
+// Where a bucket's size limit change stands. A limit reaches the storage's
 // servers one by one, so a change is not in force everywhere at once.
 enum StorageLimitPhase {
   STORAGE_LIMIT_PHASE_UNSPECIFIED = 0;

@@ -13,14 +13,14 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 //
 // Every call acts on the caller's own Organization (resolved from the
 // caller's verified sign-in, never from a request field). The control plane is
-// never on the data path: objects are read and written over the Tenant's own
+// never on the data path: objects are read and written over the storage's own
 // S3 endpoint with a Storage Access Key.
 //
 // Money is a decimal string in the currency the message names (a `_usd` field
 // name is historical); sizes are bytes (decimal GB = 10^9).
 service StorageService {
   // GetStorageOverview returns the Organization's storage state, endpoint,
-  // usage, cost this month and price. Safe to call before a Tenant exists
+  // usage, cost this month and price. Safe to call before any storage exists
   // (state NOT_CREATED).
   rpc GetStorageOverview(GetStorageOverviewRequest) returns (GetStorageOverviewResponse);
 
@@ -89,9 +89,10 @@ service StorageService {
   // it answers the same result, after a refusal it is a new attempt.
   rpc BuyDedicatedHiveBlocks(BuyDedicatedHiveBlocksRequest) returns (BuyDedicatedHiveBlocksResponse);
 
-  // ListStorageBuckets lists the Tenant's buckets with size and object count.
-  // The Tenant is the source of truth for buckets, so buckets made with an S3
-  // tool appear here too. Empty before a Tenant exists.
+  // ListStorageBuckets lists the buckets of the storage the request names, with
+  // size and object count. The storage itself is the source of truth for
+  // buckets, so buckets made with an S3 tool appear here too. Empty before the
+  // storage exists.
   rpc ListStorageBuckets(ListStorageBucketsRequest) returns (ListStorageBucketsResponse);
   // CreateStorageBucket creates a bucket in the storage the request names: a
   // dedicated storage (dedicated_hive_id), or the Workspace's shared storage in a
@@ -227,7 +228,7 @@ message GetStorageOverviewRequest {
   string dedicated_hive_id = 3;
 }
 
-// How far along a Tenant that is being prepared is.
+// How far along storage that is being prepared is.
 message StorageProvisioningProgress {
   // A short human-readable step, for display only.
   string phase = 1;
@@ -302,10 +303,10 @@ message StoragePricing {
 
 message GetStorageOverviewResponse {
   StorageTenantState state = 1;
-  // https://<opaque-id>.s3.phron.net, empty until the Tenant exists. S3 tools
-  // use path-style addressing against it.
+  // The storage's S3 endpoint (an https URL), empty until the storage exists.
+  // S3 tools use path-style addressing against it.
   string endpoint_url = 2;
-  // The S3 signing region, e.g. "eu-1"; empty until the Tenant exists.
+  // The S3 signing region, e.g. "eu-hel-1"; empty until the storage exists.
   string region = 3;
   // Set only while state is PROVISIONING.
   optional StorageProvisioningProgress provisioning = 4;
@@ -328,13 +329,13 @@ message GetStorageOverviewResponse {
   // The Workspace (its id) the storage the overview describes belongs to.
   string workspace_id = 12;
   // The text every bucket name of the described Cell starts with (a shared
-  // Cell's `<label>-`), empty for a Tenant or when no Cell is described. The
+  // Cell's `<label>-`), empty for dedicated storage or when no Cell is described. The
   // customer chooses only the part after it (CreateStorageBucketRequest.name
   // is that part); every other call, and every name a response returns, is the
   // full name.
   string bucket_name_prefix = 13;
-  // Every shared Cell of the Workspace, one per Location. Empty for a
-  // Workspace whose storage is a Tenant or does not exist yet. With two Cells
+  // Every shared Cell of the Workspace, one per Location. Empty when the
+  // answer describes dedicated storage or the Workspace has none yet. With two Cells
   // and no location in the request, the fields above that belong to one Cell
   // (state, endpoint_url, region, usage, location, provisioning,
   // bucket_name_prefix) are left empty and this list carries both.
@@ -473,7 +474,7 @@ message ListStorageBucketsResponse {
 }
 
 message CreateStorageBucketRequest {
-  // An S3 bucket name; unique within the Organization's Tenant only. For a
+  // An S3 bucket name; unique within the storage it is created in only. For a
   // shared Cell this is the customer's part only, at most 52 characters: the
   // bucket is created as bucket_name_prefix + name, and the response (and
   // every other call) carries the full name.
@@ -506,7 +507,7 @@ message CreateStorageBucketRequest {
 }
 
 message CreateStorageBucketResponse {
-  // Absent while the Tenant is still being prepared.
+  // Absent while the storage is still being prepared.
   optional StorageBucketItem bucket = 1;
   StorageTenantState state = 2;
   optional StorageProvisioningProgress provisioning = 3;
