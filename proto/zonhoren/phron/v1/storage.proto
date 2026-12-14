@@ -316,12 +316,14 @@ message GetStorageOverviewResponse {
   // 8 (self_service_ceiling_bytes) and 9 (latest_capacity_request) were removed.
   reserved 8, 9;
   reserved "self_service_ceiling_bytes", "latest_capacity_request";
-  // The Location (Location.id) the Organization's storage lives in, chosen
-  // when it was created and never changed; empty until the Tenant exists.
+  // The Location (Location.id) of the storage this answer describes, chosen
+  // when that storage was created and never changed. Empty when it describes
+  // none: the Workspace has no storage yet, or has shared storage in two
+  // Locations and the request named neither (`cells` lists both).
   string location = 10;
-  // Every Location, with whether new storage can be created there now. The
-  // first-storage screen offers these; once storage exists only `location`
-  // matters.
+  // Every Location, with whether new storage can be created there now. A
+  // Workspace's first bucket in a Location creates its storage there
+  // (CreateStorageBucketRequest.location).
   repeated Location locations = 11;
   // The Workspace (its id) the storage the overview describes belongs to.
   string workspace_id = 12;
@@ -481,13 +483,15 @@ message CreateStorageBucketRequest {
   // retention. Asking again for a lock-enabled bucket that exists sets its
   // default retention to the one asked for (none clears it).
   optional StorageObjectLock object_lock = 3;
-  // The Location (Location.id) the Organization's storage is created in. Used
-  // only when this call creates the Tenant: INVALID_ARGUMENT when it is not a
-  // Location or not offered for storage (GetStorageOverviewResponse.locations).
-  // Once the Tenant exists it must be empty or the Tenant's own Location
-  // (FAILED_PRECONDITION otherwise: storage never moves). Empty when creating:
-  // the only offered Location, or INVALID_ARGUMENT when more than one is
-  // offered.
+  // The Location (Location.id) of the shared storage the bucket goes in. A
+  // Workspace has at most one shared storage per Location: the bucket goes in
+  // the one in this Location, and when the Workspace has none there yet this
+  // call creates it (the bucket is then made once the storage is ready).
+  // INVALID_ARGUMENT when it is not a Location or not offered for storage
+  // (GetStorageOverviewResponse.locations). Empty means the Workspace's only
+  // shared storage; INVALID_ARGUMENT when it has storage in two Locations, and,
+  // when it has none, the only offered Location (INVALID_ARGUMENT when more
+  // than one is offered).
   string location = 4;
   // The Workspace (its id) this call is about: the Workspace's own
   // storage. Empty means the Organization's default Workspace. A Workspace of
