@@ -456,8 +456,9 @@ type StorageUsage struct {
 	BucketCount int32 `protobuf:"varint,3,opt,name=bucket_count,json=bucketCount,proto3" json:"bucket_count,omitempty"`
 	KeyCount    int32 `protobuf:"varint,4,opt,name=key_count,json=keyCount,proto3" json:"key_count,omitempty"`
 	// Bytes the Organization's storage (in every Location) sent to the internet
-	// this month, as billing counts them: raw bytes, before the month's free first
-	// tier (StoragePricing.egress_internet_free_gb) is applied. Data sent to a
+	// this month, as billing counts them: raw bytes, before the month's free
+	// allowance (StoragePricing.egress_internet_free_gb or
+	// egress_internet_free_stored_ratio) is applied. Data sent to a
 	// Phron Server is not in it (see egress_phron_bytes_this_month). Not to be
 	// shown when egress_unavailable is true.
 	EgressBytesThisMonth int64 `protobuf:"varint,5,opt,name=egress_bytes_this_month,json=egressBytesThisMonth,proto3" json:"egress_bytes_this_month,omitempty"`
@@ -615,10 +616,18 @@ type StoragePricing struct {
 	// Data sent from Object Storage to the internet that each billing account's
 	// UTC calendar month includes at no charge, in decimal GB (1000 is 1 TB);
 	// `price_per_tb_egress_internet` applies only above it. 0 when the month
-	// includes none.
+	// includes none, and 0 while the allowance is a multiple of the stored data
+	// (egress_internet_free_stored_ratio).
 	EgressInternetFreeGb int32 `protobuf:"varint,8,opt,name=egress_internet_free_gb,json=egressInternetFreeGb,proto3" json:"egress_internet_free_gb,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// The allowance as a multiple of the data stored: each billing account's UTC
+	// calendar month includes this many times the average amount of data it
+	// stored over that month (for example "3"); `price_per_tb_egress_internet`
+	// applies only above it. The average is known when the month ends, so the
+	// allowance is exact only then. Empty when the allowance is the fixed
+	// egress_internet_free_gb or none.
+	EgressInternetFreeStoredRatio string `protobuf:"bytes,9,opt,name=egress_internet_free_stored_ratio,json=egressInternetFreeStoredRatio,proto3" json:"egress_internet_free_stored_ratio,omitempty"`
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
 }
 
 func (x *StoragePricing) Reset() {
@@ -698,6 +707,13 @@ func (x *StoragePricing) GetEgressInternetFreeGb() int32 {
 		return x.EgressInternetFreeGb
 	}
 	return 0
+}
+
+func (x *StoragePricing) GetEgressInternetFreeStoredRatio() string {
+	if x != nil {
+		return x.EgressInternetFreeStoredRatio
+	}
+	return ""
 }
 
 type GetStorageOverviewResponse struct {
@@ -3976,7 +3992,7 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	" \x01(\tR\bcurrency\x12@\n" +
 	"\x1degress_phron_bytes_this_month\x18\v \x01(\x03R\x19egressPhronBytesThisMonth\x12-\n" +
 	"\x12egress_unavailable\x18\f \x01(\bR\x11egressUnavailableB\r\n" +
-	"\v_sampled_atJ\x04\b\a\x10\bR\x16minimum_charge_applies\"\xb9\x03\n" +
+	"\v_sampled_atJ\x04\b\a\x10\bR\x16minimum_charge_applies\"\x83\x04\n" +
 	"\x0eStoragePricing\x122\n" +
 	"\x16price_per_gb_month_usd\x18\x01 \x01(\tR\x12pricePerGbMonthUsd\x12M\n" +
 	"$price_per_million_write_requests_usd\x18\x03 \x01(\tR\x1fpricePerMillionWriteRequestsUsd\x12K\n" +
@@ -3984,7 +4000,8 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\bcurrency\x18\x05 \x01(\tR\bcurrency\x12)\n" +
 	"\x11price_per_gb_hour\x18\x06 \x01(\tR\x0epricePerGbHour\x12>\n" +
 	"\x1cprice_per_tb_egress_internet\x18\a \x01(\tR\x18pricePerTbEgressInternet\x125\n" +
-	"\x17egress_internet_free_gb\x18\b \x01(\x05R\x14egressInternetFreeGbJ\x04\b\x02\x10\x03R\x13monthly_minimum_usd\"\xa0\x06\n" +
+	"\x17egress_internet_free_gb\x18\b \x01(\x05R\x14egressInternetFreeGb\x12H\n" +
+	"!egress_internet_free_stored_ratio\x18\t \x01(\tR\x1degressInternetFreeStoredRatioJ\x04\b\x02\x10\x03R\x13monthly_minimum_usd\"\xa0\x06\n" +
 	"\x1aGetStorageOverviewResponse\x12;\n" +
 	"\x05state\x18\x01 \x01(\x0e2%.zonhoren.phron.v1.StorageTenantStateR\x05state\x12!\n" +
 	"\fendpoint_url\x18\x02 \x01(\tR\vendpointUrl\x12\x16\n" +
