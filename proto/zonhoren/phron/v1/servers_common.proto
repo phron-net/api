@@ -728,10 +728,11 @@ message Server {
   ServerMailPorts mail_ports = 12;
   ServerSize size = 13;
   // True when the Server bought its own /64 (CreateServerRequest.own_prefix,
-  // ResizeServerRequest.own_prefix) and keeps it through host maintenance; it
-  // is billed at price.own_prefix_hourly_price. False when it has its own /120
-  // block of addresses inside a /64 that other Servers' blocks share (free,
-  // and kept through host maintenance).
+  // ResizeServerRequest.own_prefix); it is billed at
+  // price.own_prefix_hourly_price. False when it has its own /120 block of
+  // addresses inside a /64 that other Servers' blocks share (free). Either
+  // way the Server keeps its address for as long as it exists; it changes
+  // only when a resize buys or gives up the /64.
   bool own_prefix = 15;
   // What this Server is billed at: its size under the Server Price version it
   // is on, which can be older than the one in effect now.
