@@ -3213,8 +3213,9 @@ type Server struct {
 	// When the platform found the disk gone. Set exactly when lost is true.
 	LostAt *timestamppb.Timestamp `protobuf:"bytes,26,opt,name=lost_at,json=lostAt,proto3,oneof" json:"lost_at,omitempty"`
 	// True while the platform stopped this Server because the Workspace cannot run it: its balance is used up, a spending
-	// limit stopped it, or no paying account is set up. Its disk and address are kept, it is still billed, and it starts
-	// again by itself within minutes of credit being restored. A Server whose balance is used up is deleted at once instead.
+	// limit stopped it, or no paying account is set up. Its disk and address are kept (a stopped Standard or Lite Server
+	// pays for them only, a stopped Dedicated Server is billed in full, see StopServer), and it starts
+	// again by itself within minutes of credit being restored, when there is room for it. A Server whose balance is used up is deleted at once instead.
 	StoppedForBalance bool `protobuf:"varint,30,opt,name=stopped_for_balance,json=stoppedForBalance,proto3" json:"stopped_for_balance,omitempty"`
 	// The Server series the Server runs in ("I-SPR"): the customer's name for
 	// the processor above. Resizes stay inside it; ChangeServerSeries moves the

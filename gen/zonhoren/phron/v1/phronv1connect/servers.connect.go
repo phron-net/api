@@ -239,15 +239,22 @@ type ServerServiceClient interface {
 	// and in any state but DELETED, unless the Server is quarantined;
 	// idempotent. The response carries the Server in state DELETING.
 	DeleteServer(context.Context, *connect.Request[v1.DeleteServerRequest]) (*connect.Response[v1.DeleteServerResponse], error)
-	// StartServer powers a stopped Server on. Idempotent for a Server that is
-	// running; FAILED_PRECONDITION while it is being created or deleted, while it
-	// is quarantined, or while the Workspace's balance is not ok (the message says
-	// to add credit; the platform starts the Servers it stopped for the balance
-	// once credit returns).
+	// StartServer powers a stopped Server on: a cold boot, as if it were switched
+	// on. Idempotent for a Server that is running; FAILED_PRECONDITION while it is
+	// being created or deleted, while it is quarantined, or while the Workspace's
+	// balance is not ok (the message says to add credit; the platform starts the
+	// Servers it stopped for the balance once credit returns). A stopped Standard
+	// or Lite Server gave up its vCPUs and memory, so a start needs room for them
+	// again: RESOURCE_EXHAUSTED when there is none right now, with the Server
+	// untouched and still stopped. Try again shortly, or resize it to a smaller
+	// size first.
 	StartServer(context.Context, *connect.Request[v1.StartServerRequest]) (*connect.Response[v1.StartServerResponse], error)
 	// StopServer powers a Server off: gracefully by default, asking the guest to
 	// shut down, or at once when force is set (the same as pulling the power). A
-	// stopped Server is still billed. Idempotent for a Server that is already
+	// stopped Standard or Lite Server is not charged for its vCPUs and memory in
+	// an hour it stays stopped for the whole of; its disk and its address still
+	// are, and an hour it ran in for any part is billed in full. A stopped
+	// Dedicated Server is billed in full. Idempotent for a Server that is already
 	// stopped; FAILED_PRECONDITION while it is being created or deleted.
 	StopServer(context.Context, *connect.Request[v1.StopServerRequest]) (*connect.Response[v1.StopServerResponse], error)
 	// RebootServer asks the guest to restart. FAILED_PRECONDITION unless the
@@ -1289,15 +1296,22 @@ type ServerServiceHandler interface {
 	// and in any state but DELETED, unless the Server is quarantined;
 	// idempotent. The response carries the Server in state DELETING.
 	DeleteServer(context.Context, *connect.Request[v1.DeleteServerRequest]) (*connect.Response[v1.DeleteServerResponse], error)
-	// StartServer powers a stopped Server on. Idempotent for a Server that is
-	// running; FAILED_PRECONDITION while it is being created or deleted, while it
-	// is quarantined, or while the Workspace's balance is not ok (the message says
-	// to add credit; the platform starts the Servers it stopped for the balance
-	// once credit returns).
+	// StartServer powers a stopped Server on: a cold boot, as if it were switched
+	// on. Idempotent for a Server that is running; FAILED_PRECONDITION while it is
+	// being created or deleted, while it is quarantined, or while the Workspace's
+	// balance is not ok (the message says to add credit; the platform starts the
+	// Servers it stopped for the balance once credit returns). A stopped Standard
+	// or Lite Server gave up its vCPUs and memory, so a start needs room for them
+	// again: RESOURCE_EXHAUSTED when there is none right now, with the Server
+	// untouched and still stopped. Try again shortly, or resize it to a smaller
+	// size first.
 	StartServer(context.Context, *connect.Request[v1.StartServerRequest]) (*connect.Response[v1.StartServerResponse], error)
 	// StopServer powers a Server off: gracefully by default, asking the guest to
 	// shut down, or at once when force is set (the same as pulling the power). A
-	// stopped Server is still billed. Idempotent for a Server that is already
+	// stopped Standard or Lite Server is not charged for its vCPUs and memory in
+	// an hour it stays stopped for the whole of; its disk and its address still
+	// are, and an hour it ran in for any part is billed in full. A stopped
+	// Dedicated Server is billed in full. Idempotent for a Server that is already
 	// stopped; FAILED_PRECONDITION while it is being created or deleted.
 	StopServer(context.Context, *connect.Request[v1.StopServerRequest]) (*connect.Response[v1.StopServerResponse], error)
 	// RebootServer asks the guest to restart. FAILED_PRECONDITION unless the
