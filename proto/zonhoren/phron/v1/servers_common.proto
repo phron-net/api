@@ -859,6 +859,11 @@ message Server {
   // Lite Server, which is sold only with one. Unset when the Server was
   // created without a commitment.
   optional int32 commitment_term_months = 46;
+  // True while the Server has used more processor time over the last seven
+  // days than its share allows, so it may run slower than its size while other
+  // Servers on its host are busy. Lower its use, or choose a size with a larger
+  // share, to clear it. False otherwise, and always false for a Dedicated Server.
+  bool over_cpu_share = 47;
 }
 
 // A Server series: a group of the platform's hosts with the same processor
