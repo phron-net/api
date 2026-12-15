@@ -413,9 +413,9 @@ message ServerUnitRate {
 }
 
 // The per-unit rates of a Server Price. Everything a Server costs beyond its
-// units (its /120 block of addresses, the overhead of the machine that runs it)
-// is in these rates: there is never a per-Server fee. The one optional extra is
-// an own IPv6 /64, which the customer chooses to buy.
+// units (its /120 block of addresses) is in these rates. Two things are priced
+// per Server instead of per unit: a Dedicated Server's fee (ServerSeriesRate.
+// dedicated_server_fee), and the own IPv6 /64 a customer chooses to buy.
 message ServerPrice {
   // vCPUs are priced per Server series (series_rates). The other units cost the
   // same in every series.
@@ -507,6 +507,12 @@ message ServerSeriesRate {
   optional ServerUnitRate dedicated_vcpu = 3;
   // The Lite vCPU rate. Absent for a series that sells no Lite Servers.
   optional ServerUnitRate lite_vcpu = 4;
+  // The hourly fee of every Dedicated Server of this series, whatever its size,
+  // charged for every hour it is billed, as part of ServerSizePrice.hourly_price.
+  // It covers what every Dedicated Server needs beyond its vCPUs, memory and
+  // disk, so it does not grow with the size. A commitment does not cover it. Absent for a series that offers no Dedicated Servers, and
+  // while the price has no fee for the series.
+  optional ServerUnitRate dedicated_server_fee = 5;
 }
 
 // The limits a ServerSize must keep. They can change over time, so read them
@@ -613,6 +619,10 @@ message ServerSizePrice {
   // The uplink tier's part of hourly_price (ServerUplinkRate.hourly_price of the
   // Server's or the quote's uplink), "0" on the 1 Gbps Shared uplink.
   string uplink_hourly_price = 7;
+  // The Dedicated Server fee's part of hourly_price
+  // (ServerSeriesRate.dedicated_server_fee), "0" for a Shared or Lite Server and
+  // for a series without one.
+  string server_fee_hourly_price = 8;
 }
 
 // Why a size is refused. field is one of "tier", "vcpus", "memory_gib",
