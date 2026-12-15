@@ -863,6 +863,7 @@ message Server {
   // days than its share allows, so it may run slower than its size while other
   // Servers on its host are busy. Lower its use, or choose a size with a larger
   // share, to clear it. False otherwise, and always false for a Dedicated Server.
+  // Read when one Server is fetched on its own; a list of Servers leaves it false.
   bool over_cpu_share = 47;
 }
 
