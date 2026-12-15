@@ -3249,6 +3249,7 @@ type Server struct {
 	// days than its share allows, so it may run slower than its size while other
 	// Servers on its host are busy. Lower its use, or choose a size with a larger
 	// share, to clear it. False otherwise, and always false for a Dedicated Server.
+	// Read when one Server is fetched on its own; a list of Servers leaves it false.
 	OverCpuShare  bool `protobuf:"varint,47,opt,name=over_cpu_share,json=overCpuShare,proto3" json:"over_cpu_share,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
