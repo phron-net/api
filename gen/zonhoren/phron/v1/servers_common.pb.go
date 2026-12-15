@@ -3241,8 +3241,12 @@ type Server struct {
 	// Server is FAILED. A failed Server is never charged; delete it and create it
 	// again.
 	FailureReason string `protobuf:"bytes,45,opt,name=failure_reason,json=failureReason,proto3" json:"failure_reason,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// The commitment term, in months, the Server was created with: 18 for a
+	// Lite Server, which is sold only with one. Unset when the Server was
+	// created without a commitment.
+	CommitmentTermMonths *int32 `protobuf:"varint,46,opt,name=commitment_term_months,json=commitmentTermMonths,proto3,oneof" json:"commitment_term_months,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *Server) Reset() {
@@ -3532,6 +3536,13 @@ func (x *Server) GetFailureReason() string {
 		return x.FailureReason
 	}
 	return ""
+}
+
+func (x *Server) GetCommitmentTermMonths() int32 {
+	if x != nil && x.CommitmentTermMonths != nil {
+		return *x.CommitmentTermMonths
+	}
+	return 0
 }
 
 // A Server series: a group of the platform's hosts with the same processor
@@ -4165,7 +4176,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"public_key\x18\x03 \x01(\tR\tpublicKey\x12 \n" +
 	"\vfingerprint\x18\x04 \x01(\tR\vfingerprint\x129\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xd4\x0f\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xaa\x10\n" +
 	"\x06Server\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
@@ -4212,11 +4223,13 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"spendState\x12.\n" +
 	"\x03bmc\x18+ \x01(\v2\x1c.zonhoren.phron.v1.ServerBmcR\x03bmc\x12>\n" +
 	"\tdisk_kind\x18, \x01(\x0e2!.zonhoren.phron.v1.ServerDiskKindR\bdiskKind\x12%\n" +
-	"\x0efailure_reason\x18- \x01(\tR\rfailureReasonB\r\n" +
+	"\x0efailure_reason\x18- \x01(\tR\rfailureReason\x129\n" +
+	"\x16commitment_term_months\x18. \x01(\x05H\x03R\x14commitmentTermMonths\x88\x01\x01B\r\n" +
 	"\v_deleted_atB\x14\n" +
 	"\x12_power_observed_atB\n" +
 	"\n" +
-	"\b_lost_atJ\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\x1b\x10\x1cJ\x04\b\x1c\x10\x1dJ\x04\b\x1d\x10\x1eJ\x04\b!\x10\"J\x04\b$\x10%J\x04\b%\x10&R\vserver_typeR\x12balance_zero_sinceR\x0fbalance_stop_atR\x11balance_review_atR\x14balance_delete_afterR\x10uplink_requestedR\x13uplink_requested_at\"\xe9\x01\n" +
+	"\b_lost_atB\x19\n" +
+	"\x17_commitment_term_monthsJ\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\x1b\x10\x1cJ\x04\b\x1c\x10\x1dJ\x04\b\x1d\x10\x1eJ\x04\b!\x10\"J\x04\b$\x10%J\x04\b%\x10&R\vserver_typeR\x12balance_zero_sinceR\x0fbalance_stop_atR\x11balance_review_atR\x14balance_delete_afterR\x10uplink_requestedR\x13uplink_requested_at\"\xe9\x01\n" +
 	"\fServerSeries\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12%\n" +
 	"\x0eprocessor_name\x18\x02 \x01(\tR\rprocessorName\x12)\n" +
