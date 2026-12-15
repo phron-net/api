@@ -3245,8 +3245,13 @@ type Server struct {
 	// Lite Server, which is sold only with one. Unset when the Server was
 	// created without a commitment.
 	CommitmentTermMonths *int32 `protobuf:"varint,46,opt,name=commitment_term_months,json=commitmentTermMonths,proto3,oneof" json:"commitment_term_months,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// True while the Server has used more processor time over the last seven
+	// days than its share allows, so it may run slower than its size while other
+	// Servers on its host are busy. Lower its use, or choose a size with a larger
+	// share, to clear it. False otherwise, and always false for a Dedicated Server.
+	OverCpuShare  bool `protobuf:"varint,47,opt,name=over_cpu_share,json=overCpuShare,proto3" json:"over_cpu_share,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Server) Reset() {
@@ -3543,6 +3548,13 @@ func (x *Server) GetCommitmentTermMonths() int32 {
 		return *x.CommitmentTermMonths
 	}
 	return 0
+}
+
+func (x *Server) GetOverCpuShare() bool {
+	if x != nil {
+		return x.OverCpuShare
+	}
+	return false
 }
 
 // A Server series: a group of the platform's hosts with the same processor
@@ -4176,7 +4188,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"public_key\x18\x03 \x01(\tR\tpublicKey\x12 \n" +
 	"\vfingerprint\x18\x04 \x01(\tR\vfingerprint\x129\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xaa\x10\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xd0\x10\n" +
 	"\x06Server\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
@@ -4224,7 +4236,8 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x03bmc\x18+ \x01(\v2\x1c.zonhoren.phron.v1.ServerBmcR\x03bmc\x12>\n" +
 	"\tdisk_kind\x18, \x01(\x0e2!.zonhoren.phron.v1.ServerDiskKindR\bdiskKind\x12%\n" +
 	"\x0efailure_reason\x18- \x01(\tR\rfailureReason\x129\n" +
-	"\x16commitment_term_months\x18. \x01(\x05H\x03R\x14commitmentTermMonths\x88\x01\x01B\r\n" +
+	"\x16commitment_term_months\x18. \x01(\x05H\x03R\x14commitmentTermMonths\x88\x01\x01\x12$\n" +
+	"\x0eover_cpu_share\x18/ \x01(\bR\foverCpuShareB\r\n" +
 	"\v_deleted_atB\x14\n" +
 	"\x12_power_observed_atB\n" +
 	"\n" +
