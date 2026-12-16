@@ -3051,9 +3051,10 @@ func (x *ServerFirewall) GetAppliedRevision() int64 {
 	return 0
 }
 
-// An SSH public key an Organization has saved. Any member of the Organization
-// can use it when creating a Server. It is copied into a Server's first boot
-// only: deleting a key does not remove it from a Server that already has it.
+// An SSH public key a Workspace has saved. A member who may create Servers in
+// the Workspace can use it when creating a Server there, and only there. It is
+// copied into a Server's first boot only: deleting a key does not remove it
+// from a Server that already has it.
 type SshKey struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -3061,8 +3062,10 @@ type SshKey struct {
 	// The public key in the OpenSSH single-line format.
 	PublicKey string `protobuf:"bytes,3,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
 	// "SHA256:" followed by the unpadded base64 digest, as OpenSSH prints it.
-	Fingerprint   string                 `protobuf:"bytes,4,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Fingerprint string                 `protobuf:"bytes,4,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
+	CreatedAt   *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// The Workspace the key was saved in (Workspace.id).
+	WorkspaceId   string `protobuf:"bytes,6,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3130,6 +3133,13 @@ func (x *SshKey) GetCreatedAt() *timestamppb.Timestamp {
 		return x.CreatedAt
 	}
 	return nil
+}
+
+func (x *SshKey) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
 }
 
 // A Server.
@@ -4209,7 +4219,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x16default_inbound_action\x18\x02 \x01(\x0e2'.zonhoren.phron.v1.ServerFirewallActionR\x14defaultInboundAction\x12_\n" +
 	"\x17default_outbound_action\x18\x03 \x01(\x0e2'.zonhoren.phron.v1.ServerFirewallActionR\x15defaultOutboundAction\x12\x1a\n" +
 	"\brevision\x18\x04 \x01(\x03R\brevision\x12)\n" +
-	"\x10applied_revision\x18\x05 \x01(\x03R\x0fappliedRevision\"\xa8\x01\n" +
+	"\x10applied_revision\x18\x05 \x01(\x03R\x0fappliedRevision\"\xcb\x01\n" +
 	"\x06SshKey\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -4217,7 +4227,8 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"public_key\x18\x03 \x01(\tR\tpublicKey\x12 \n" +
 	"\vfingerprint\x18\x04 \x01(\tR\vfingerprint\x129\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xd0\x10\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12!\n" +
+	"\fworkspace_id\x18\x06 \x01(\tR\vworkspaceId\"\xd0\x10\n" +
 	"\x06Server\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +

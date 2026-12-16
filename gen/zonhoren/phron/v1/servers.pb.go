@@ -761,7 +761,9 @@ type CreateServerRequest struct {
 	Name              string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	OperatingSystemId string `protobuf:"bytes,3,opt,name=operating_system_id,json=operatingSystemId,proto3" json:"operating_system_id,omitempty"`
 	// At least one saved SSH key, so the Server can be logged in to. The keys
-	// are installed at first boot.
+	// are installed at first boot. Each must be saved in the Workspace of the
+	// new Server (the Workspace's own, when workspace_id is empty); a key of
+	// another Workspace is NOT_FOUND, the same as an unknown key.
 	SshKeyIds []string `protobuf:"bytes,4,rep,name=ssh_key_ids,json=sshKeyIds,proto3" json:"ssh_key_ids,omitempty"`
 	// A UUID the caller makes up for this attempt and sends again unchanged on a
 	// retry, so a retry cannot create a second Server. Required. Scoped to the
@@ -2627,7 +2629,10 @@ func (x *ChangeServerSeriesResponse) GetServer() *Server {
 }
 
 type ListSshKeysRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Only this Workspace's keys; empty means every Workspace of the Organization.
+	// A Workspace of another Organization answers NOT_FOUND.
+	WorkspaceId   string `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2660,6 +2665,13 @@ func (x *ListSshKeysRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use ListSshKeysRequest.ProtoReflect.Descriptor instead.
 func (*ListSshKeysRequest) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *ListSshKeysRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
 }
 
 type ListSshKeysResponse struct {
@@ -2707,9 +2719,12 @@ func (x *ListSshKeysResponse) GetSshKeys() []*SshKey {
 }
 
 type CreateSshKeyRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	PublicKey     string                 `protobuf:"bytes,2,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Name      string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	PublicKey string                 `protobuf:"bytes,2,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
+	// The Workspace the key is saved in; empty is the Organization's default
+	// Workspace. A Workspace of another Organization answers NOT_FOUND.
+	WorkspaceId   string `protobuf:"bytes,3,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2754,6 +2769,13 @@ func (x *CreateSshKeyRequest) GetName() string {
 func (x *CreateSshKeyRequest) GetPublicKey() string {
 	if x != nil {
 		return x.PublicKey
+	}
+	return ""
+}
+
+func (x *CreateSshKeyRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
 	}
 	return ""
 }
@@ -6260,14 +6282,16 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"request_id\x18\x04 \x01(\tR\trequestIdB\a\n" +
 	"\x05_size\"O\n" +
 	"\x1aChangeServerSeriesResponse\x121\n" +
-	"\x06server\x18\x01 \x01(\v2\x19.zonhoren.phron.v1.ServerR\x06server\"\x14\n" +
-	"\x12ListSshKeysRequest\"K\n" +
+	"\x06server\x18\x01 \x01(\v2\x19.zonhoren.phron.v1.ServerR\x06server\"7\n" +
+	"\x12ListSshKeysRequest\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"K\n" +
 	"\x13ListSshKeysResponse\x124\n" +
-	"\bssh_keys\x18\x01 \x03(\v2\x19.zonhoren.phron.v1.SshKeyR\asshKeys\"H\n" +
+	"\bssh_keys\x18\x01 \x03(\v2\x19.zonhoren.phron.v1.SshKeyR\asshKeys\"k\n" +
 	"\x13CreateSshKeyRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
-	"public_key\x18\x02 \x01(\tR\tpublicKey\"J\n" +
+	"public_key\x18\x02 \x01(\tR\tpublicKey\x12!\n" +
+	"\fworkspace_id\x18\x03 \x01(\tR\vworkspaceId\"J\n" +
 	"\x14CreateSshKeyResponse\x122\n" +
 	"\assh_key\x18\x01 \x01(\v2\x19.zonhoren.phron.v1.SshKeyR\x06sshKey\"3\n" +
 	"\x13DeleteSshKeyRequest\x12\x1c\n" +

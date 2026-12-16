@@ -219,7 +219,8 @@ type ServerServiceClient interface {
 	// RESOURCE_EXHAUSTED when the platform has no room for another Server of that
 	// size in the chosen Location (the message says so and nothing is charged);
 	// INVALID_ARGUMENT for a Location that is unknown or not offered now;
-	// NOT_FOUND for an unknown or no longer offered Operating System or SSH key;
+	// NOT_FOUND for an unknown or no longer offered Operating System, or an SSH
+	// key that is unknown or saved in another Workspace (the two are the same answer);
 	// FAILED_PRECONDITION when the Workspace's Server or vCPU limit (set with
 	// SetWorkspaceLimits) would be passed, the message naming the limit, and
 	// while the Workspace is suspended (SuspendWorkspace), the message reading
@@ -366,14 +367,16 @@ type ServerServiceClient interface {
 	// the same request_id with the same fields returns the same answer, with
 	// other fields it is ALREADY_EXISTS.
 	ChangeServerSeries(context.Context, *connect.Request[v1.ChangeServerSeriesRequest]) (*connect.Response[v1.ChangeServerSeriesResponse], error)
-	// ListSshKeys lists the Organization's saved SSH keys.
+	// ListSshKeys lists a Workspace's saved SSH keys, or every Workspace's when
+	// workspace_id is empty.
 	ListSshKeys(context.Context, *connect.Request[v1.ListSshKeysRequest]) (*connect.Response[v1.ListSshKeysResponse], error)
-	// CreateSshKey saves a public key. INVALID_ARGUMENT for a key that is not a
-	// valid OpenSSH public key; ALREADY_EXISTS when the Organization already has
-	// a key with that fingerprint.
+	// CreateSshKey saves a public key in a Workspace. INVALID_ARGUMENT for a key
+	// that is not a valid OpenSSH public key; ALREADY_EXISTS when the Workspace
+	// already has a key with that fingerprint (another Workspace may save the
+	// same key); NOT_FOUND for a Workspace of another Organization.
 	CreateSshKey(context.Context, *connect.Request[v1.CreateSshKeyRequest]) (*connect.Response[v1.CreateSshKeyResponse], error)
 	// DeleteSshKey removes a saved key. Servers already created with it keep it.
-	// Idempotent.
+	// Idempotent. NOT_FOUND for a key of another Workspace or Organization.
 	DeleteSshKey(context.Context, *connect.Request[v1.DeleteSshKeyRequest]) (*connect.Response[v1.DeleteSshKeyResponse], error)
 	// GetServerFirewall returns a Server's customer firewall with its revision.
 	GetServerFirewall(context.Context, *connect.Request[v1.GetServerFirewallRequest]) (*connect.Response[v1.GetServerFirewallResponse], error)
@@ -1283,7 +1286,8 @@ type ServerServiceHandler interface {
 	// RESOURCE_EXHAUSTED when the platform has no room for another Server of that
 	// size in the chosen Location (the message says so and nothing is charged);
 	// INVALID_ARGUMENT for a Location that is unknown or not offered now;
-	// NOT_FOUND for an unknown or no longer offered Operating System or SSH key;
+	// NOT_FOUND for an unknown or no longer offered Operating System, or an SSH
+	// key that is unknown or saved in another Workspace (the two are the same answer);
 	// FAILED_PRECONDITION when the Workspace's Server or vCPU limit (set with
 	// SetWorkspaceLimits) would be passed, the message naming the limit, and
 	// while the Workspace is suspended (SuspendWorkspace), the message reading
@@ -1430,14 +1434,16 @@ type ServerServiceHandler interface {
 	// the same request_id with the same fields returns the same answer, with
 	// other fields it is ALREADY_EXISTS.
 	ChangeServerSeries(context.Context, *connect.Request[v1.ChangeServerSeriesRequest]) (*connect.Response[v1.ChangeServerSeriesResponse], error)
-	// ListSshKeys lists the Organization's saved SSH keys.
+	// ListSshKeys lists a Workspace's saved SSH keys, or every Workspace's when
+	// workspace_id is empty.
 	ListSshKeys(context.Context, *connect.Request[v1.ListSshKeysRequest]) (*connect.Response[v1.ListSshKeysResponse], error)
-	// CreateSshKey saves a public key. INVALID_ARGUMENT for a key that is not a
-	// valid OpenSSH public key; ALREADY_EXISTS when the Organization already has
-	// a key with that fingerprint.
+	// CreateSshKey saves a public key in a Workspace. INVALID_ARGUMENT for a key
+	// that is not a valid OpenSSH public key; ALREADY_EXISTS when the Workspace
+	// already has a key with that fingerprint (another Workspace may save the
+	// same key); NOT_FOUND for a Workspace of another Organization.
 	CreateSshKey(context.Context, *connect.Request[v1.CreateSshKeyRequest]) (*connect.Response[v1.CreateSshKeyResponse], error)
 	// DeleteSshKey removes a saved key. Servers already created with it keep it.
-	// Idempotent.
+	// Idempotent. NOT_FOUND for a key of another Workspace or Organization.
 	DeleteSshKey(context.Context, *connect.Request[v1.DeleteSshKeyRequest]) (*connect.Response[v1.DeleteSshKeyResponse], error)
 	// GetServerFirewall returns a Server's customer firewall with its revision.
 	GetServerFirewall(context.Context, *connect.Request[v1.GetServerFirewallRequest]) (*connect.Response[v1.GetServerFirewallResponse], error)
