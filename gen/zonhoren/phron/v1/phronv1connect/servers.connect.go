@@ -221,7 +221,9 @@ type ServerServiceClient interface {
 	// INVALID_ARGUMENT for a Location that is unknown or not offered now;
 	// NOT_FOUND for an unknown or no longer offered Operating System or SSH key;
 	// FAILED_PRECONDITION when the Workspace's Server or vCPU limit (set with
-	// SetWorkspaceLimits) would be passed, the message naming the limit. Beyond
+	// SetWorkspaceLimits) would be passed, the message naming the limit, and
+	// while the Workspace is suspended (SuspendWorkspace), the message reading
+	// "This Workspace is suspended.". Beyond
 	// its balance, the platform's capacity and that limit there is no limit on
 	// the number of Servers an Organization may have.
 	//
@@ -302,7 +304,8 @@ type ServerServiceClient interface {
 	// it. Only a RUNNING or STOPPED Server can be resized (FAILED_PRECONDITION
 	// otherwise, and while quarantined), and FAILED_PRECONDITION when more vCPUs
 	// would pass the Workspace's vCPU limit (SetWorkspaceLimits), the message
-	// naming it. Returns once accepted; the Server's `size` reads the new size
+	// naming it, and FAILED_PRECONDITION for a growing resize while the Workspace
+	// is suspended (SuspendWorkspace). Returns once accepted; the Server's `size` reads the new size
 	// from then on.
 	ResizeServer(context.Context, *connect.Request[v1.ResizeServerRequest]) (*connect.Response[v1.ResizeServerResponse], error)
 	// QuoteServerResize is the dry run of ResizeServer: for the same Server,
@@ -1282,7 +1285,9 @@ type ServerServiceHandler interface {
 	// INVALID_ARGUMENT for a Location that is unknown or not offered now;
 	// NOT_FOUND for an unknown or no longer offered Operating System or SSH key;
 	// FAILED_PRECONDITION when the Workspace's Server or vCPU limit (set with
-	// SetWorkspaceLimits) would be passed, the message naming the limit. Beyond
+	// SetWorkspaceLimits) would be passed, the message naming the limit, and
+	// while the Workspace is suspended (SuspendWorkspace), the message reading
+	// "This Workspace is suspended.". Beyond
 	// its balance, the platform's capacity and that limit there is no limit on
 	// the number of Servers an Organization may have.
 	//
@@ -1363,7 +1368,8 @@ type ServerServiceHandler interface {
 	// it. Only a RUNNING or STOPPED Server can be resized (FAILED_PRECONDITION
 	// otherwise, and while quarantined), and FAILED_PRECONDITION when more vCPUs
 	// would pass the Workspace's vCPU limit (SetWorkspaceLimits), the message
-	// naming it. Returns once accepted; the Server's `size` reads the new size
+	// naming it, and FAILED_PRECONDITION for a growing resize while the Workspace
+	// is suspended (SuspendWorkspace). Returns once accepted; the Server's `size` reads the new size
 	// from then on.
 	ResizeServer(context.Context, *connect.Request[v1.ResizeServerRequest]) (*connect.Response[v1.ResizeServerResponse], error)
 	// QuoteServerResize is the dry run of ResizeServer: for the same Server,
