@@ -12,9 +12,11 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // Money is a decimal string in USD, as everywhere else in this package; sizes
 // are bytes unless a field says GiB; times are UTC.
 //
-// A Server's address is its public IPv6 /120 block, or its own /64 if bought,
-// and nothing else: a Server has no IPv4 address and no separately reserved
-// IPv6 address exists (the addresses live and die with their Server).
+// A Server's IPv6 address is its public /120 block, or its own /64 if bought;
+// the block lives and dies with the Server. A Server has an IPv4 address only
+// while IPv4 Addresses (Ipv4Address) are attached to it. Those are separate
+// resources: they are attached to a Server and detached again, and they are
+// kept when the Server is deleted.
 //
 // The messages carry no secret. An SSH key is public by nature; the Server's
 // own login is the customer's private key, which the platform never sees.
