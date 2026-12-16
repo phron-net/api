@@ -1,0 +1,333 @@
+syntax = "proto3";
+
+package zonhoren.phron.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
+
+// A Workspace: the unit that holds billable Phron resources (Servers, Image
+// Sources, API Keys and Object Storage) inside one Organization. Each Workspace
+// is paid by one Wallet, chosen in billing, so an Organization with several
+// legal entities puts each entity's resources in its own Workspace and each
+// entity's usage lands on its own Wallet. A resource belongs to one Workspace
+// for good: it is set when the resource is created and never changes.
+//
+// Every Organization has one default Workspace from the start; a customer with
+// a single entity never needs another. Requests that take a workspace_id treat
+// an empty value as the default Workspace.
+message Workspace {
+  string id = 1;
+  // The customer's name for the Workspace, 1 to 63 characters, unique within
+  // the Organization (case-insensitive).
+  string name = 2;
+  // A short lowercase label made from the name, unique within the
+  // Organization; it names the Workspace where an identifier is needed.
+  string slug = 3;
+  // True for the Organization's default Workspace: the one an empty
+  // workspace_id means. There is exactly one, and it cannot be deleted.
+  bool is_default = 4;
+  google.protobuf.Timestamp created_at = 5;
+  // Your own reference for the Workspace, for example the id of your customer
+  // in your billing system: 0 to 128 characters with no control characters
+  // (leading and trailing spaces are removed), empty when none. It need not
+  // be unique. Set it at create and change it with RenameWorkspace;
+  // ListWorkspaces can filter on it.
+  string external_ref = 6;
+  // Whether the Workspace is active or suspended. A suspended Workspace's
+  // Servers answer nothing on the network until it is resumed (their disks and
+  // addresses are kept), and it takes no new Server, load balancer, File
+  // System, Private Network or Object Storage bucket. Set with SuspendWorkspace
+  // and ResumeWorkspace.
+  WorkspaceState state = 7;
+  // The most Servers the Workspace may hold, a Server counted while it is not
+  // deleted (running or stopped alike); 0 for no limit. Set with
+  // SetWorkspaceLimits.
+  uint32 max_servers = 8;
+  // The most vCPUs the Workspace's Servers may hold together, a resize counted
+  // at its new size; 0 for no limit. Set with SetWorkspaceLimits.
+  uint32 max_vcpus = 9;
+}
+
+// The state of a Workspace.
+enum WorkspaceState {
+  WORKSPACE_STATE_UNSPECIFIED = 0;
+  // The Workspace works as usual.
+  WORKSPACE_STATE_ACTIVE = 1;
+  // The Workspace is suspended.
+  WORKSPACE_STATE_SUSPENDED = 2;
+}
+
+// WorkspaceService defines the customer operations on the Workspaces of the
+// calling Organization. The Organization is always the verified caller's,
+// never a request field; a Workspace id of another Organization answers
+// NOT_FOUND, never PERMISSION_DENIED, so ids cannot be probed.
+service WorkspaceService {
+  // Lists the Organization's Workspaces, the default one first, then by
+  // creation time. With external_ref set, only the Workspaces with exactly that
+  // reference (case-sensitive); an unknown reference is an empty list.
+  rpc ListWorkspaces(ListWorkspacesRequest) returns (ListWorkspacesResponse);
+  // Creates a Workspace. Idempotent on request_id: a repeat with the same
+  // request_id and name returns the Workspace the first attempt made.
+  // ALREADY_EXISTS when the Organization has a Workspace of that name, or for a
+  // request_id sent before with another name; INVALID_ARGUMENT for a name
+  // outside 1 to 63 characters, an external_ref over 128 characters, or a
+  // request_id that is not a UUID.
+  rpc CreateWorkspace(CreateWorkspaceRequest) returns (CreateWorkspaceResponse);
+  // Renames a Workspace, changes its external_ref, or both; the id and the slug
+  // do not change. ALREADY_EXISTS when the Organization has another Workspace of
+  // that name; INVALID_ARGUMENT when neither a name nor an external_ref is sent.
+  rpc RenameWorkspace(RenameWorkspaceRequest) returns (RenameWorkspaceResponse);
+  // Sets the most Servers and the most vCPUs a Workspace may hold; 0 for no
+  // limit on either, which is the default. A create, or a resize that grows
+  // vCPUs, that would take the Workspace past a limit is FAILED_PRECONDITION
+  // and the message names the limit. Lowering a limit below what the Workspace
+  // already holds is allowed: it refuses only growth, and deleting Servers
+  // frees room. Answers the Workspace with both limits. NOT_FOUND for a
+  // Workspace of another Organization; INVALID_ARGUMENT for a limit above
+  // 2147483647.
+  rpc SetWorkspaceLimits(SetWorkspaceLimitsRequest) returns (SetWorkspaceLimitsResponse);
+  // Suspends a Workspace, for example for an end customer whose account is
+  // on hold. Its Servers answer nothing on the network (the disks and the
+  // addresses are kept), and the Workspace refuses a new Server, a Server that
+  // grows, a new load balancer, File System, Private Network or Object Storage
+  // bucket, with FAILED_PRECONDITION "This Workspace is suspended.". Deleting a
+  // Server, making one smaller, changing its firewall, and starting, stopping
+  // or rebooting it still work; a suspended Server stays cut off through each
+  // of them. Its Servers are billed as usual while it is suspended. Suspending
+  // a suspended Workspace changes nothing. Answers the Workspace with state
+  // SUSPENDED. NOT_FOUND for a Workspace of another Organization; UNAVAILABLE
+  // when its Servers cannot be updated right now (the Workspace is suspended
+  // already: call again and they are updated).
+  rpc SuspendWorkspace(SuspendWorkspaceRequest) returns (SuspendWorkspaceResponse);
+  // Resumes a suspended Workspace: its Servers answer on the network again and
+  // it takes new resources again. A Server that Phron has locked for another
+  // reason stays locked, and an Organization that Phron has suspended stays
+  // suspended. Resuming an active Workspace changes nothing. Answers the
+  // Workspace with state ACTIVE. NOT_FOUND for a Workspace of another
+  // Organization; UNAVAILABLE when its Servers cannot be updated right now (call
+  // again: the Servers are updated).
+  rpc ResumeWorkspace(ResumeWorkspaceRequest) returns (ResumeWorkspaceResponse);
+  // Deletes an empty Workspace. FAILED_PRECONDITION for the default Workspace
+  // and for one that still holds a resource (a Server not yet deleted, an Image
+  // Source, an active API Key, Object Storage).
+  rpc DeleteWorkspace(DeleteWorkspaceRequest) returns (DeleteWorkspaceResponse);
+  // What one Workspace cost, per UTC day and per Service, from from_date to
+  // to_date (both included, at most 366 days), so you can invoice your own
+  // customer for it. Amounts are before tax, in the currency of the Wallet that
+  // paid. NOT_FOUND for a Workspace of another Organization; INVALID_ARGUMENT
+  // for a missing or malformed date, a to_date before from_date or a period
+  // over 366 days; UNAVAILABLE when the cost cannot be read right now (try
+  // again; it is never answered as zero).
+  rpc GetWorkspaceCost(GetWorkspaceCostRequest) returns (GetWorkspaceCostResponse);
+  // What every Workspace of the Organization cost in one UTC calendar month, one line per Workspace and currency, for an
+  // invoice run. Deleted Workspaces are listed too, with the cost they ran up before they were deleted. Paged: call again
+  // with next_page_token until it is empty, and call it once per invoice run, not per Workspace. The lines of every page
+  // add up to the Organization's totals. INVALID_ARGUMENT for a month not written "YYYY-MM", a page_size over 1000 or a
+  // page_token not from this call; UNAVAILABLE when the cost cannot be read right now (never answered as zero).
+  rpc ListWorkspaceCosts(ListWorkspaceCostsRequest) returns (ListWorkspaceCostsResponse);
+  // Roles on a Workspace are given to people on your account's Members page and to API clients in the console
+  // (an API client can hold its Role in one Workspace only), not through this service.
+}
+
+message ListWorkspacesRequest {
+  // When not empty, only the Workspaces whose external_ref is exactly this.
+  string external_ref = 1;
+}
+
+message ListWorkspacesResponse {
+  repeated Workspace workspaces = 1;
+}
+
+message CreateWorkspaceRequest {
+  string name = 1;
+  // A UUID the caller makes up for this attempt. Required. A retry with the
+  // same request_id and name returns the Workspace the first attempt made.
+  // The request_id stays taken: once that Workspace is renamed or deleted, a
+  // repeat with it is ALREADY_EXISTS.
+  string request_id = 2;
+  // Your own reference for the Workspace, 0 to 128 characters. A retry with
+  // the same request_id must send the same external_ref, or it is
+  // ALREADY_EXISTS; so is a retry after the reference was changed.
+  string external_ref = 3;
+}
+
+message CreateWorkspaceResponse {
+  Workspace workspace = 1;
+}
+
+message RenameWorkspaceRequest {
+  string workspace_id = 1;
+  // The new name; empty keeps the current one.
+  string name = 2;
+  // When set, the new external_ref; set to empty to clear it. Not set keeps
+  // the current one.
+  optional string external_ref = 3;
+}
+
+message RenameWorkspaceResponse {
+  Workspace workspace = 1;
+}
+
+message SetWorkspaceLimitsRequest {
+  string workspace_id = 1;
+  // The most Servers the Workspace may hold; 0 for no limit. Replaces the
+  // limit the Workspace has.
+  uint32 max_servers = 2;
+  // The most vCPUs its Servers may hold together; 0 for no limit. Replaces the
+  // limit the Workspace has.
+  uint32 max_vcpus = 3;
+}
+
+message SetWorkspaceLimitsResponse {
+  Workspace workspace = 1;
+}
+
+message SuspendWorkspaceRequest {
+  // The Workspace to suspend (Workspace.id). Required.
+  string workspace_id = 1;
+}
+
+message SuspendWorkspaceResponse {
+  Workspace workspace = 1;
+}
+
+message ResumeWorkspaceRequest {
+  // The Workspace to resume (Workspace.id). Required.
+  string workspace_id = 1;
+}
+
+message ResumeWorkspaceResponse {
+  Workspace workspace = 1;
+}
+
+message DeleteWorkspaceRequest {
+  string workspace_id = 1;
+}
+
+message DeleteWorkspaceResponse {
+  string workspace_id = 1;
+}
+
+message GetWorkspaceCostRequest {
+  // Required: the Workspace to read.
+  string workspace_id = 1;
+  // The first UTC day, "YYYY-MM-DD".
+  string from_date = 2;
+  // The last UTC day, "YYYY-MM-DD", included.
+  string to_date = 3;
+}
+
+// The Service a cost line belongs to.
+enum CostService {
+  // A Service this version of the API does not name yet; its cost is still
+  // counted here, never left out.
+  COST_SERVICE_UNSPECIFIED = 0;
+  COST_SERVICE_SERVERS = 1;
+  COST_SERVICE_OBJECT_STORAGE = 2;
+  COST_SERVICE_IMAGE = 3;
+  COST_SERVICE_FILE_SYSTEM = 4;
+  COST_SERVICE_LOAD_BALANCER = 5;
+  COST_SERVICE_LLM = 6;
+}
+
+// The cost of one Service on one day. A day and Service can have two lines:
+// a final one and a provisional one.
+message WorkspaceCostLine {
+  // The UTC day, "YYYY-MM-DD".
+  string date = 1;
+  CostService service = 2;
+  // The ISO 4217 code of the amounts: the currency of the Wallet that paid.
+  string currency = 3;
+  // The price of the usage before any discount, credit or tax, as a decimal
+  // ("12.34").
+  string amount = 4;
+  // The discount taken off amount.
+  string discount = 5;
+  // The promotional credit taken off amount less discount.
+  string promotional_credit = 6;
+  // True for usage not yet final: priced at the prices in force, and it can
+  // still change until it is final. A final line does not change.
+  bool provisional = 7;
+}
+
+message GetWorkspaceCostResponse {
+  string workspace_id = 1;
+  string from_date = 2;
+  string to_date = 3;
+  // In date order. A day and Service with no cost has no line.
+  repeated WorkspaceCostLine lines = 4;
+  // True when the newest usage could not be read: the provisional lines are
+  // then missing, and the answer covers only final usage.
+  bool newest_usage_missing = 5;
+}
+
+message ListWorkspaceCostsRequest {
+  // The UTC calendar month, "YYYY-MM". Required.
+  string month = 1;
+  // How many Workspaces to read per page, 1 to 1000; 100 when 0. A page may hold fewer lines than this, since only Workspaces
+  // with cost in the month have a line.
+  uint32 page_size = 2;
+  // The next_page_token of the previous page; empty for the first page.
+  string page_token = 3;
+}
+
+// The cost of one Workspace in the month, in one currency. The Workspace's own lines are its cost in the currency of the
+// Wallet that paid, before tax.
+message WorkspaceMonthCost {
+  string workspace_id = 1;
+  // The Workspace's name as it is now, or as it was when it was deleted.
+  string name = 2;
+  // Your own reference for the Workspace, as set with CreateWorkspace or RenameWorkspace.
+  string external_ref = 3;
+  // True when the Workspace has been deleted; its cost in the month is still listed.
+  bool deleted = 4;
+  // The ISO 4217 code of the amounts: the currency of the Wallet that paid.
+  string currency = 5;
+  // The price of the usage before any discount, credit or tax, as a decimal ("12.34").
+  string amount = 6;
+  // The discount taken off amount.
+  string discount = 7;
+  // The promotional credit taken off amount less discount.
+  string promotional_credit = 8;
+  // True when some of the usage is not rated yet, so the amounts can still change: its hours are after rated_through of the
+  // response. The figures of a line without it are final.
+  bool provisional = 9;
+  // The amounts by Service, in the order of the Service enum. A Service with no cost has no entry.
+  repeated WorkspaceServiceCost services = 10;
+}
+
+// The cost of one Service in the month, for one Workspace and currency.
+message WorkspaceServiceCost {
+  CostService service = 1;
+  string amount = 2;
+  string discount = 3;
+  string promotional_credit = 4;
+  bool provisional = 5;
+}
+
+// The Organization's cost in the month, in one currency: the sum of the lines of every page for that currency.
+message OrganizationCostTotal {
+  string currency = 1;
+  string amount = 2;
+  string discount = 3;
+  string promotional_credit = 4;
+}
+
+message ListWorkspaceCostsResponse {
+  // The month asked for, "YYYY-MM".
+  string month = 1;
+  // One line per Workspace with cost in the month and currency, in the order the Workspaces were created (the default one
+  // first), deleted ones included.
+  repeated WorkspaceMonthCost workspaces = 2;
+  // Empty on the last page.
+  string next_page_token = 3;
+  // The instant the usage of the Organization is rated through. Every hour that ended before it is final; the hour that holds
+  // it and later usage are provisional, and the lines that have such usage say so.
+  google.protobuf.Timestamp rated_through = 4;
+  // True once the month has ended and every hour of it is rated: then no line can change. False for the current month or
+  // while an hour of the month is not rated yet, so an invoice must wait for it.
+  bool month_complete = 5;
+  // The Organization's totals for the month, one per currency, the same on every page.
+  repeated OrganizationCostTotal totals = 6;
+}
