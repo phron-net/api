@@ -287,9 +287,11 @@ service ServerService {
   rpc SetIpv4AddressReverseDns(SetIpv4AddressReverseDnsRequest) returns (SetIpv4AddressReverseDnsResponse);
   // SetServerIpv6ReverseDns sets the reverse DNS name (PTR) of the Server's IPv6
   // address, the address its guest is given: the name a remote server finds when
-  // it looks the address up. An empty name restores the provider's default name.
-  // INVALID_ARGUMENT for a name that is not a host name. NOT_FOUND for a Server
-  // of another Organization, or one that is deleted.
+  // it looks the address up. An empty name removes the name; the address then has
+  // no reverse DNS name. A name set here can take a few minutes to show
+  // everywhere, since resolvers cache answers. INVALID_ARGUMENT for a name that
+  // is not a host name. NOT_FOUND for a Server of another Organization, or one
+  // that is deleted.
   rpc SetServerIpv6ReverseDns(SetServerIpv6ReverseDnsRequest) returns (SetServerIpv6ReverseDnsResponse);
 
   // GetServerFirewall returns a Server's customer firewall with its revision.
@@ -1245,7 +1247,7 @@ message SetIpv4AddressReverseDnsResponse {
 message SetServerIpv6ReverseDnsRequest {
   string server_id = 1;
   // The reverse DNS name: a host name such as "mail.example.com", without the
-  // trailing dot. Empty restores the provider's default name.
+  // trailing dot. Empty removes the name.
   string reverse_dns = 2;
 }
 

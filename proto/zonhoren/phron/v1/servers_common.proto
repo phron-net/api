@@ -923,8 +923,8 @@ message Server {
   // Server with none, which is reachable over IPv6 only. At most eight.
   repeated Ipv4Address ipv4_addresses = 48;
   // The reverse DNS name (PTR) the customer set for the Server's IPv6 address
-  // with SetServerIpv6ReverseDns. Empty while none is set; the address then keeps
-  // the provider's default name.
+  // with SetServerIpv6ReverseDns. Empty while none is set, and the address then
+  // has no reverse DNS name.
   string ipv6_reverse_dns = 49;
 }
 
