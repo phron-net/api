@@ -95,6 +95,27 @@ const (
 	// ServerServiceDeleteSshKeyProcedure is the fully-qualified name of the ServerService's
 	// DeleteSshKey RPC.
 	ServerServiceDeleteSshKeyProcedure = "/zonhoren.phron.v1.ServerService/DeleteSshKey"
+	// ServerServiceListIpv4AddressesProcedure is the fully-qualified name of the ServerService's
+	// ListIpv4Addresses RPC.
+	ServerServiceListIpv4AddressesProcedure = "/zonhoren.phron.v1.ServerService/ListIpv4Addresses"
+	// ServerServiceCreateIpv4AddressProcedure is the fully-qualified name of the ServerService's
+	// CreateIpv4Address RPC.
+	ServerServiceCreateIpv4AddressProcedure = "/zonhoren.phron.v1.ServerService/CreateIpv4Address"
+	// ServerServiceDeleteIpv4AddressProcedure is the fully-qualified name of the ServerService's
+	// DeleteIpv4Address RPC.
+	ServerServiceDeleteIpv4AddressProcedure = "/zonhoren.phron.v1.ServerService/DeleteIpv4Address"
+	// ServerServiceAttachIpv4AddressProcedure is the fully-qualified name of the ServerService's
+	// AttachIpv4Address RPC.
+	ServerServiceAttachIpv4AddressProcedure = "/zonhoren.phron.v1.ServerService/AttachIpv4Address"
+	// ServerServiceDetachIpv4AddressProcedure is the fully-qualified name of the ServerService's
+	// DetachIpv4Address RPC.
+	ServerServiceDetachIpv4AddressProcedure = "/zonhoren.phron.v1.ServerService/DetachIpv4Address"
+	// ServerServiceGetIpv4AddressProcedure is the fully-qualified name of the ServerService's
+	// GetIpv4Address RPC.
+	ServerServiceGetIpv4AddressProcedure = "/zonhoren.phron.v1.ServerService/GetIpv4Address"
+	// ServerServiceSetIpv4AddressReverseDnsProcedure is the fully-qualified name of the ServerService's
+	// SetIpv4AddressReverseDns RPC.
+	ServerServiceSetIpv4AddressReverseDnsProcedure = "/zonhoren.phron.v1.ServerService/SetIpv4AddressReverseDns"
 	// ServerServiceGetServerFirewallProcedure is the fully-qualified name of the ServerService's
 	// GetServerFirewall RPC.
 	ServerServiceGetServerFirewallProcedure = "/zonhoren.phron.v1.ServerService/GetServerFirewall"
@@ -240,7 +261,9 @@ type ServerServiceClient interface {
 	// order is COMPLETED or REFUSED: read the order until then.
 	GetCommitmentOrder(context.Context, *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error)
 	// DeleteServer deletes a Server, its disk and its disk backups, and releases its
-	// addresses, for good. Billing stops when the Server is gone. Works at any balance
+	// IPv6 addresses, for good. Its IPv4 Addresses are detached and kept: they stay
+	// with the Workspace and are billed until they are deleted. Billing for the
+	// Server stops when it is gone. Works at any balance
 	// and in any state but DELETED, unless the Server is quarantined;
 	// idempotent. The response carries the Server in state DELETING.
 	DeleteServer(context.Context, *connect.Request[v1.DeleteServerRequest]) (*connect.Response[v1.DeleteServerResponse], error)
@@ -378,6 +401,52 @@ type ServerServiceClient interface {
 	// DeleteSshKey removes a saved key. Servers already created with it keep it.
 	// Idempotent. NOT_FOUND for a key of another Workspace or Organization.
 	DeleteSshKey(context.Context, *connect.Request[v1.DeleteSshKeyRequest]) (*connect.Response[v1.DeleteSshKeyResponse], error)
+	// ListIpv4Addresses lists a Workspace's IPv4 Addresses, or every Workspace's
+	// when workspace_id is empty. A deleted address is not listed. NOT_FOUND for a
+	// Workspace of another Organization.
+	ListIpv4Addresses(context.Context, *connect.Request[v1.ListIpv4AddressesRequest]) (*connect.Response[v1.ListIpv4AddressesResponse], error)
+	// CreateIpv4Address buys an IPv4 Address in a Location for a Workspace. The
+	// address is held from that moment and billed for every hour it is held,
+	// attached or not, so it is not attached until AttachIpv4Address. Buying is all
+	// or nothing: the address exists and is billed, or the call fails with a
+	// sentence that says why and nothing is billed. RESOURCE_EXHAUSTED when no IPv4
+	// address is free in the Location right now, or when the Organization's limit
+	// on IPv4 Addresses would be passed (the message names which);
+	// INVALID_ARGUMENT for a Location that is not offered now (ListServerLocations);
+	// FAILED_PRECONDITION while the Workspace is suspended (the message reads "This
+	// Workspace is suspended.") or its balance is not positive. Idempotent on
+	// request_id: the same request_id with the same fields returns the same
+	// address, and with other fields it is ALREADY_EXISTS. NOT_FOUND for a
+	// Workspace of another Organization.
+	CreateIpv4Address(context.Context, *connect.Request[v1.CreateIpv4AddressRequest]) (*connect.Response[v1.CreateIpv4AddressResponse], error)
+	// DeleteIpv4Address deletes an address for good: it cannot be got back, and
+	// Phron may give it to another customer. FAILED_PRECONDITION while the address
+	// is attached; detach it first. Idempotent. NOT_FOUND for an address of another
+	// Organization.
+	DeleteIpv4Address(context.Context, *connect.Request[v1.DeleteIpv4AddressRequest]) (*connect.Response[v1.DeleteIpv4AddressResponse], error)
+	// AttachIpv4Address attaches a held address to a Server of the same Workspace
+	// and Location, and takes effect at once. The first address attached to a
+	// Server is its main IPv4; a Server holds at most eight. The guest takes the
+	// change at its next DHCP renewal or a restart. FAILED_PRECONDITION while the
+	// address is attached to another Server (detach it first), while the Server
+	// already holds eight, or as for every call that changes a quarantined Server.
+	// INVALID_ARGUMENT for a Server in another Location. NOT_FOUND for a Server or
+	// an address that is not the caller's.
+	AttachIpv4Address(context.Context, *connect.Request[v1.AttachIpv4AddressRequest]) (*connect.Response[v1.AttachIpv4AddressResponse], error)
+	// DetachIpv4Address takes an address off its Server and keeps it, billed as
+	// before. If it was the main IPv4, the Server's next attached address becomes
+	// main. The guest keeps using it until its next DHCP renewal or a restart.
+	// Detaching an address that is not attached changes nothing. FAILED_PRECONDITION
+	// as for every call that changes a quarantined Server.
+	DetachIpv4Address(context.Context, *connect.Request[v1.DetachIpv4AddressRequest]) (*connect.Response[v1.DetachIpv4AddressResponse], error)
+	// GetIpv4Address returns one IPv4 Address. NOT_FOUND for one of another
+	// Organization, or one that is deleted.
+	GetIpv4Address(context.Context, *connect.Request[v1.GetIpv4AddressRequest]) (*connect.Response[v1.GetIpv4AddressResponse], error)
+	// SetIpv4AddressReverseDns sets the reverse DNS name (PTR) of an address: the
+	// name a remote server finds when it looks the address up. An empty name
+	// restores Phron's generic name. INVALID_ARGUMENT for a name that is not a host
+	// name. NOT_FOUND for an address of another Organization.
+	SetIpv4AddressReverseDns(context.Context, *connect.Request[v1.SetIpv4AddressReverseDnsRequest]) (*connect.Response[v1.SetIpv4AddressReverseDnsResponse], error)
 	// GetServerFirewall returns a Server's customer firewall with its revision.
 	GetServerFirewall(context.Context, *connect.Request[v1.GetServerFirewallRequest]) (*connect.Response[v1.GetServerFirewallResponse], error)
 	// ReplaceServerFirewall replaces the whole customer firewall: every rule in
@@ -759,6 +828,48 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(serverServiceMethods.ByName("DeleteSshKey")),
 			connect.WithClientOptions(opts...),
 		),
+		listIpv4Addresses: connect.NewClient[v1.ListIpv4AddressesRequest, v1.ListIpv4AddressesResponse](
+			httpClient,
+			baseURL+ServerServiceListIpv4AddressesProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("ListIpv4Addresses")),
+			connect.WithClientOptions(opts...),
+		),
+		createIpv4Address: connect.NewClient[v1.CreateIpv4AddressRequest, v1.CreateIpv4AddressResponse](
+			httpClient,
+			baseURL+ServerServiceCreateIpv4AddressProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("CreateIpv4Address")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteIpv4Address: connect.NewClient[v1.DeleteIpv4AddressRequest, v1.DeleteIpv4AddressResponse](
+			httpClient,
+			baseURL+ServerServiceDeleteIpv4AddressProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("DeleteIpv4Address")),
+			connect.WithClientOptions(opts...),
+		),
+		attachIpv4Address: connect.NewClient[v1.AttachIpv4AddressRequest, v1.AttachIpv4AddressResponse](
+			httpClient,
+			baseURL+ServerServiceAttachIpv4AddressProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("AttachIpv4Address")),
+			connect.WithClientOptions(opts...),
+		),
+		detachIpv4Address: connect.NewClient[v1.DetachIpv4AddressRequest, v1.DetachIpv4AddressResponse](
+			httpClient,
+			baseURL+ServerServiceDetachIpv4AddressProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("DetachIpv4Address")),
+			connect.WithClientOptions(opts...),
+		),
+		getIpv4Address: connect.NewClient[v1.GetIpv4AddressRequest, v1.GetIpv4AddressResponse](
+			httpClient,
+			baseURL+ServerServiceGetIpv4AddressProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("GetIpv4Address")),
+			connect.WithClientOptions(opts...),
+		),
+		setIpv4AddressReverseDns: connect.NewClient[v1.SetIpv4AddressReverseDnsRequest, v1.SetIpv4AddressReverseDnsResponse](
+			httpClient,
+			baseURL+ServerServiceSetIpv4AddressReverseDnsProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("SetIpv4AddressReverseDns")),
+			connect.WithClientOptions(opts...),
+		),
 		getServerFirewall: connect.NewClient[v1.GetServerFirewallRequest, v1.GetServerFirewallResponse](
 			httpClient,
 			baseURL+ServerServiceGetServerFirewallProcedure,
@@ -965,6 +1076,13 @@ type serverServiceClient struct {
 	listSshKeys                    *connect.Client[v1.ListSshKeysRequest, v1.ListSshKeysResponse]
 	createSshKey                   *connect.Client[v1.CreateSshKeyRequest, v1.CreateSshKeyResponse]
 	deleteSshKey                   *connect.Client[v1.DeleteSshKeyRequest, v1.DeleteSshKeyResponse]
+	listIpv4Addresses              *connect.Client[v1.ListIpv4AddressesRequest, v1.ListIpv4AddressesResponse]
+	createIpv4Address              *connect.Client[v1.CreateIpv4AddressRequest, v1.CreateIpv4AddressResponse]
+	deleteIpv4Address              *connect.Client[v1.DeleteIpv4AddressRequest, v1.DeleteIpv4AddressResponse]
+	attachIpv4Address              *connect.Client[v1.AttachIpv4AddressRequest, v1.AttachIpv4AddressResponse]
+	detachIpv4Address              *connect.Client[v1.DetachIpv4AddressRequest, v1.DetachIpv4AddressResponse]
+	getIpv4Address                 *connect.Client[v1.GetIpv4AddressRequest, v1.GetIpv4AddressResponse]
+	setIpv4AddressReverseDns       *connect.Client[v1.SetIpv4AddressReverseDnsRequest, v1.SetIpv4AddressReverseDnsResponse]
 	getServerFirewall              *connect.Client[v1.GetServerFirewallRequest, v1.GetServerFirewallResponse]
 	replaceServerFirewall          *connect.Client[v1.ReplaceServerFirewallRequest, v1.ReplaceServerFirewallResponse]
 	requestServerMailPorts         *connect.Client[v1.RequestServerMailPortsRequest, v1.RequestServerMailPortsResponse]
@@ -1100,6 +1218,41 @@ func (c *serverServiceClient) CreateSshKey(ctx context.Context, req *connect.Req
 // DeleteSshKey calls zonhoren.phron.v1.ServerService.DeleteSshKey.
 func (c *serverServiceClient) DeleteSshKey(ctx context.Context, req *connect.Request[v1.DeleteSshKeyRequest]) (*connect.Response[v1.DeleteSshKeyResponse], error) {
 	return c.deleteSshKey.CallUnary(ctx, req)
+}
+
+// ListIpv4Addresses calls zonhoren.phron.v1.ServerService.ListIpv4Addresses.
+func (c *serverServiceClient) ListIpv4Addresses(ctx context.Context, req *connect.Request[v1.ListIpv4AddressesRequest]) (*connect.Response[v1.ListIpv4AddressesResponse], error) {
+	return c.listIpv4Addresses.CallUnary(ctx, req)
+}
+
+// CreateIpv4Address calls zonhoren.phron.v1.ServerService.CreateIpv4Address.
+func (c *serverServiceClient) CreateIpv4Address(ctx context.Context, req *connect.Request[v1.CreateIpv4AddressRequest]) (*connect.Response[v1.CreateIpv4AddressResponse], error) {
+	return c.createIpv4Address.CallUnary(ctx, req)
+}
+
+// DeleteIpv4Address calls zonhoren.phron.v1.ServerService.DeleteIpv4Address.
+func (c *serverServiceClient) DeleteIpv4Address(ctx context.Context, req *connect.Request[v1.DeleteIpv4AddressRequest]) (*connect.Response[v1.DeleteIpv4AddressResponse], error) {
+	return c.deleteIpv4Address.CallUnary(ctx, req)
+}
+
+// AttachIpv4Address calls zonhoren.phron.v1.ServerService.AttachIpv4Address.
+func (c *serverServiceClient) AttachIpv4Address(ctx context.Context, req *connect.Request[v1.AttachIpv4AddressRequest]) (*connect.Response[v1.AttachIpv4AddressResponse], error) {
+	return c.attachIpv4Address.CallUnary(ctx, req)
+}
+
+// DetachIpv4Address calls zonhoren.phron.v1.ServerService.DetachIpv4Address.
+func (c *serverServiceClient) DetachIpv4Address(ctx context.Context, req *connect.Request[v1.DetachIpv4AddressRequest]) (*connect.Response[v1.DetachIpv4AddressResponse], error) {
+	return c.detachIpv4Address.CallUnary(ctx, req)
+}
+
+// GetIpv4Address calls zonhoren.phron.v1.ServerService.GetIpv4Address.
+func (c *serverServiceClient) GetIpv4Address(ctx context.Context, req *connect.Request[v1.GetIpv4AddressRequest]) (*connect.Response[v1.GetIpv4AddressResponse], error) {
+	return c.getIpv4Address.CallUnary(ctx, req)
+}
+
+// SetIpv4AddressReverseDns calls zonhoren.phron.v1.ServerService.SetIpv4AddressReverseDns.
+func (c *serverServiceClient) SetIpv4AddressReverseDns(ctx context.Context, req *connect.Request[v1.SetIpv4AddressReverseDnsRequest]) (*connect.Response[v1.SetIpv4AddressReverseDnsResponse], error) {
+	return c.setIpv4AddressReverseDns.CallUnary(ctx, req)
 }
 
 // GetServerFirewall calls zonhoren.phron.v1.ServerService.GetServerFirewall.
@@ -1307,7 +1460,9 @@ type ServerServiceHandler interface {
 	// order is COMPLETED or REFUSED: read the order until then.
 	GetCommitmentOrder(context.Context, *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error)
 	// DeleteServer deletes a Server, its disk and its disk backups, and releases its
-	// addresses, for good. Billing stops when the Server is gone. Works at any balance
+	// IPv6 addresses, for good. Its IPv4 Addresses are detached and kept: they stay
+	// with the Workspace and are billed until they are deleted. Billing for the
+	// Server stops when it is gone. Works at any balance
 	// and in any state but DELETED, unless the Server is quarantined;
 	// idempotent. The response carries the Server in state DELETING.
 	DeleteServer(context.Context, *connect.Request[v1.DeleteServerRequest]) (*connect.Response[v1.DeleteServerResponse], error)
@@ -1445,6 +1600,52 @@ type ServerServiceHandler interface {
 	// DeleteSshKey removes a saved key. Servers already created with it keep it.
 	// Idempotent. NOT_FOUND for a key of another Workspace or Organization.
 	DeleteSshKey(context.Context, *connect.Request[v1.DeleteSshKeyRequest]) (*connect.Response[v1.DeleteSshKeyResponse], error)
+	// ListIpv4Addresses lists a Workspace's IPv4 Addresses, or every Workspace's
+	// when workspace_id is empty. A deleted address is not listed. NOT_FOUND for a
+	// Workspace of another Organization.
+	ListIpv4Addresses(context.Context, *connect.Request[v1.ListIpv4AddressesRequest]) (*connect.Response[v1.ListIpv4AddressesResponse], error)
+	// CreateIpv4Address buys an IPv4 Address in a Location for a Workspace. The
+	// address is held from that moment and billed for every hour it is held,
+	// attached or not, so it is not attached until AttachIpv4Address. Buying is all
+	// or nothing: the address exists and is billed, or the call fails with a
+	// sentence that says why and nothing is billed. RESOURCE_EXHAUSTED when no IPv4
+	// address is free in the Location right now, or when the Organization's limit
+	// on IPv4 Addresses would be passed (the message names which);
+	// INVALID_ARGUMENT for a Location that is not offered now (ListServerLocations);
+	// FAILED_PRECONDITION while the Workspace is suspended (the message reads "This
+	// Workspace is suspended.") or its balance is not positive. Idempotent on
+	// request_id: the same request_id with the same fields returns the same
+	// address, and with other fields it is ALREADY_EXISTS. NOT_FOUND for a
+	// Workspace of another Organization.
+	CreateIpv4Address(context.Context, *connect.Request[v1.CreateIpv4AddressRequest]) (*connect.Response[v1.CreateIpv4AddressResponse], error)
+	// DeleteIpv4Address deletes an address for good: it cannot be got back, and
+	// Phron may give it to another customer. FAILED_PRECONDITION while the address
+	// is attached; detach it first. Idempotent. NOT_FOUND for an address of another
+	// Organization.
+	DeleteIpv4Address(context.Context, *connect.Request[v1.DeleteIpv4AddressRequest]) (*connect.Response[v1.DeleteIpv4AddressResponse], error)
+	// AttachIpv4Address attaches a held address to a Server of the same Workspace
+	// and Location, and takes effect at once. The first address attached to a
+	// Server is its main IPv4; a Server holds at most eight. The guest takes the
+	// change at its next DHCP renewal or a restart. FAILED_PRECONDITION while the
+	// address is attached to another Server (detach it first), while the Server
+	// already holds eight, or as for every call that changes a quarantined Server.
+	// INVALID_ARGUMENT for a Server in another Location. NOT_FOUND for a Server or
+	// an address that is not the caller's.
+	AttachIpv4Address(context.Context, *connect.Request[v1.AttachIpv4AddressRequest]) (*connect.Response[v1.AttachIpv4AddressResponse], error)
+	// DetachIpv4Address takes an address off its Server and keeps it, billed as
+	// before. If it was the main IPv4, the Server's next attached address becomes
+	// main. The guest keeps using it until its next DHCP renewal or a restart.
+	// Detaching an address that is not attached changes nothing. FAILED_PRECONDITION
+	// as for every call that changes a quarantined Server.
+	DetachIpv4Address(context.Context, *connect.Request[v1.DetachIpv4AddressRequest]) (*connect.Response[v1.DetachIpv4AddressResponse], error)
+	// GetIpv4Address returns one IPv4 Address. NOT_FOUND for one of another
+	// Organization, or one that is deleted.
+	GetIpv4Address(context.Context, *connect.Request[v1.GetIpv4AddressRequest]) (*connect.Response[v1.GetIpv4AddressResponse], error)
+	// SetIpv4AddressReverseDns sets the reverse DNS name (PTR) of an address: the
+	// name a remote server finds when it looks the address up. An empty name
+	// restores Phron's generic name. INVALID_ARGUMENT for a name that is not a host
+	// name. NOT_FOUND for an address of another Organization.
+	SetIpv4AddressReverseDns(context.Context, *connect.Request[v1.SetIpv4AddressReverseDnsRequest]) (*connect.Response[v1.SetIpv4AddressReverseDnsResponse], error)
 	// GetServerFirewall returns a Server's customer firewall with its revision.
 	GetServerFirewall(context.Context, *connect.Request[v1.GetServerFirewallRequest]) (*connect.Response[v1.GetServerFirewallResponse], error)
 	// ReplaceServerFirewall replaces the whole customer firewall: every rule in
@@ -1822,6 +2023,48 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(serverServiceMethods.ByName("DeleteSshKey")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serverServiceListIpv4AddressesHandler := connect.NewUnaryHandler(
+		ServerServiceListIpv4AddressesProcedure,
+		svc.ListIpv4Addresses,
+		connect.WithSchema(serverServiceMethods.ByName("ListIpv4Addresses")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceCreateIpv4AddressHandler := connect.NewUnaryHandler(
+		ServerServiceCreateIpv4AddressProcedure,
+		svc.CreateIpv4Address,
+		connect.WithSchema(serverServiceMethods.ByName("CreateIpv4Address")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceDeleteIpv4AddressHandler := connect.NewUnaryHandler(
+		ServerServiceDeleteIpv4AddressProcedure,
+		svc.DeleteIpv4Address,
+		connect.WithSchema(serverServiceMethods.ByName("DeleteIpv4Address")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceAttachIpv4AddressHandler := connect.NewUnaryHandler(
+		ServerServiceAttachIpv4AddressProcedure,
+		svc.AttachIpv4Address,
+		connect.WithSchema(serverServiceMethods.ByName("AttachIpv4Address")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceDetachIpv4AddressHandler := connect.NewUnaryHandler(
+		ServerServiceDetachIpv4AddressProcedure,
+		svc.DetachIpv4Address,
+		connect.WithSchema(serverServiceMethods.ByName("DetachIpv4Address")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceGetIpv4AddressHandler := connect.NewUnaryHandler(
+		ServerServiceGetIpv4AddressProcedure,
+		svc.GetIpv4Address,
+		connect.WithSchema(serverServiceMethods.ByName("GetIpv4Address")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceSetIpv4AddressReverseDnsHandler := connect.NewUnaryHandler(
+		ServerServiceSetIpv4AddressReverseDnsProcedure,
+		svc.SetIpv4AddressReverseDns,
+		connect.WithSchema(serverServiceMethods.ByName("SetIpv4AddressReverseDns")),
+		connect.WithHandlerOptions(opts...),
+	)
 	serverServiceGetServerFirewallHandler := connect.NewUnaryHandler(
 		ServerServiceGetServerFirewallProcedure,
 		svc.GetServerFirewall,
@@ -2046,6 +2289,20 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 			serverServiceCreateSshKeyHandler.ServeHTTP(w, r)
 		case ServerServiceDeleteSshKeyProcedure:
 			serverServiceDeleteSshKeyHandler.ServeHTTP(w, r)
+		case ServerServiceListIpv4AddressesProcedure:
+			serverServiceListIpv4AddressesHandler.ServeHTTP(w, r)
+		case ServerServiceCreateIpv4AddressProcedure:
+			serverServiceCreateIpv4AddressHandler.ServeHTTP(w, r)
+		case ServerServiceDeleteIpv4AddressProcedure:
+			serverServiceDeleteIpv4AddressHandler.ServeHTTP(w, r)
+		case ServerServiceAttachIpv4AddressProcedure:
+			serverServiceAttachIpv4AddressHandler.ServeHTTP(w, r)
+		case ServerServiceDetachIpv4AddressProcedure:
+			serverServiceDetachIpv4AddressHandler.ServeHTTP(w, r)
+		case ServerServiceGetIpv4AddressProcedure:
+			serverServiceGetIpv4AddressHandler.ServeHTTP(w, r)
+		case ServerServiceSetIpv4AddressReverseDnsProcedure:
+			serverServiceSetIpv4AddressReverseDnsHandler.ServeHTTP(w, r)
 		case ServerServiceGetServerFirewallProcedure:
 			serverServiceGetServerFirewallHandler.ServeHTTP(w, r)
 		case ServerServiceReplaceServerFirewallProcedure:
@@ -2197,6 +2454,34 @@ func (UnimplementedServerServiceHandler) CreateSshKey(context.Context, *connect.
 
 func (UnimplementedServerServiceHandler) DeleteSshKey(context.Context, *connect.Request[v1.DeleteSshKeyRequest]) (*connect.Response[v1.DeleteSshKeyResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.DeleteSshKey is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) ListIpv4Addresses(context.Context, *connect.Request[v1.ListIpv4AddressesRequest]) (*connect.Response[v1.ListIpv4AddressesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.ListIpv4Addresses is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) CreateIpv4Address(context.Context, *connect.Request[v1.CreateIpv4AddressRequest]) (*connect.Response[v1.CreateIpv4AddressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.CreateIpv4Address is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) DeleteIpv4Address(context.Context, *connect.Request[v1.DeleteIpv4AddressRequest]) (*connect.Response[v1.DeleteIpv4AddressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.DeleteIpv4Address is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) AttachIpv4Address(context.Context, *connect.Request[v1.AttachIpv4AddressRequest]) (*connect.Response[v1.AttachIpv4AddressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.AttachIpv4Address is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) DetachIpv4Address(context.Context, *connect.Request[v1.DetachIpv4AddressRequest]) (*connect.Response[v1.DetachIpv4AddressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.DetachIpv4Address is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) GetIpv4Address(context.Context, *connect.Request[v1.GetIpv4AddressRequest]) (*connect.Response[v1.GetIpv4AddressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.GetIpv4Address is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) SetIpv4AddressReverseDns(context.Context, *connect.Request[v1.SetIpv4AddressReverseDnsRequest]) (*connect.Response[v1.SetIpv4AddressReverseDnsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.SetIpv4AddressReverseDns is not implemented"))
 }
 
 func (UnimplementedServerServiceHandler) GetServerFirewall(context.Context, *connect.Request[v1.GetServerFirewallRequest]) (*connect.Response[v1.GetServerFirewallResponse], error) {
