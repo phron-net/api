@@ -706,9 +706,10 @@ message ServerFirewall {
   int64 applied_revision = 5;
 }
 
-// An SSH public key an Organization has saved. Any member of the Organization
-// can use it when creating a Server. It is copied into a Server's first boot
-// only: deleting a key does not remove it from a Server that already has it.
+// An SSH public key a Workspace has saved. A member who may create Servers in
+// the Workspace can use it when creating a Server there, and only there. It is
+// copied into a Server's first boot only: deleting a key does not remove it
+// from a Server that already has it.
 message SshKey {
   string id = 1;
   string name = 2;
@@ -717,6 +718,8 @@ message SshKey {
   // "SHA256:" followed by the unpadded base64 digest, as OpenSSH prints it.
   string fingerprint = 4;
   google.protobuf.Timestamp created_at = 5;
+  // The Workspace the key was saved in (Workspace.id).
+  string workspace_id = 6;
 }
 
 // A Server.

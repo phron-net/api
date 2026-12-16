@@ -72,7 +72,8 @@ service ServerService {
   // RESOURCE_EXHAUSTED when the platform has no room for another Server of that
   // size in the chosen Location (the message says so and nothing is charged);
   // INVALID_ARGUMENT for a Location that is unknown or not offered now;
-  // NOT_FOUND for an unknown or no longer offered Operating System or SSH key;
+  // NOT_FOUND for an unknown or no longer offered Operating System, or an SSH
+  // key that is unknown or saved in another Workspace (the two are the same answer);
   // FAILED_PRECONDITION when the Workspace's Server or vCPU limit (set with
   // SetWorkspaceLimits) would be passed, the message naming the limit, and
   // while the Workspace is suspended (SuspendWorkspace), the message reading
@@ -221,14 +222,16 @@ service ServerService {
   // other fields it is ALREADY_EXISTS.
   rpc ChangeServerSeries(ChangeServerSeriesRequest) returns (ChangeServerSeriesResponse);
 
-  // ListSshKeys lists the Organization's saved SSH keys.
+  // ListSshKeys lists a Workspace's saved SSH keys, or every Workspace's when
+  // workspace_id is empty.
   rpc ListSshKeys(ListSshKeysRequest) returns (ListSshKeysResponse);
-  // CreateSshKey saves a public key. INVALID_ARGUMENT for a key that is not a
-  // valid OpenSSH public key; ALREADY_EXISTS when the Organization already has
-  // a key with that fingerprint.
+  // CreateSshKey saves a public key in a Workspace. INVALID_ARGUMENT for a key
+  // that is not a valid OpenSSH public key; ALREADY_EXISTS when the Workspace
+  // already has a key with that fingerprint (another Workspace may save the
+  // same key); NOT_FOUND for a Workspace of another Organization.
   rpc CreateSshKey(CreateSshKeyRequest) returns (CreateSshKeyResponse);
   // DeleteSshKey removes a saved key. Servers already created with it keep it.
-  // Idempotent.
+  // Idempotent. NOT_FOUND for a key of another Workspace or Organization.
   rpc DeleteSshKey(DeleteSshKeyRequest) returns (DeleteSshKeyResponse);
 
   // GetServerFirewall returns a Server's customer firewall with its revision.
@@ -623,7 +626,9 @@ message CreateServerRequest {
   reserved "server_type_id";
   string operating_system_id = 3;
   // At least one saved SSH key, so the Server can be logged in to. The keys
-  // are installed at first boot.
+  // are installed at first boot. Each must be saved in the Workspace of the
+  // new Server (the Workspace's own, when workspace_id is empty); a key of
+  // another Workspace is NOT_FOUND, the same as an unknown key.
   repeated string ssh_key_ids = 4;
   // A UUID the caller makes up for this attempt and sends again unchanged on a
   // retry, so a retry cannot create a second Server. Required. Scoped to the
@@ -1067,7 +1072,11 @@ message ChangeServerSeriesResponse {
   Server server = 1;
 }
 
-message ListSshKeysRequest {}
+message ListSshKeysRequest {
+  // Only this Workspace's keys; empty means every Workspace of the Organization.
+  // A Workspace of another Organization answers NOT_FOUND.
+  string workspace_id = 1;
+}
 
 message ListSshKeysResponse {
   repeated SshKey ssh_keys = 1;
@@ -1076,6 +1085,9 @@ message ListSshKeysResponse {
 message CreateSshKeyRequest {
   string name = 1;
   string public_key = 2;
+  // The Workspace the key is saved in; empty is the Organization's default
+  // Workspace. A Workspace of another Organization answers NOT_FOUND.
+  string workspace_id = 3;
 }
 
 message CreateSshKeyResponse {
