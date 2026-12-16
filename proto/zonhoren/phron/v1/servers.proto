@@ -281,9 +281,16 @@ service ServerService {
   rpc GetIpv4Address(GetIpv4AddressRequest) returns (GetIpv4AddressResponse);
   // SetIpv4AddressReverseDns sets the reverse DNS name (PTR) of an address: the
   // name a remote server finds when it looks the address up. An empty name
-  // restores Phron's generic name. INVALID_ARGUMENT for a name that is not a host
-  // name. NOT_FOUND for an address of another Organization.
+  // restores the default name the provider gives the address while none is set.
+  // INVALID_ARGUMENT for a name that is not a host name. NOT_FOUND for an address
+  // of another Organization.
   rpc SetIpv4AddressReverseDns(SetIpv4AddressReverseDnsRequest) returns (SetIpv4AddressReverseDnsResponse);
+  // SetServerIpv6ReverseDns sets the reverse DNS name (PTR) of the Server's IPv6
+  // address, the address its guest is given: the name a remote server finds when
+  // it looks the address up. An empty name restores the provider's default name.
+  // INVALID_ARGUMENT for a name that is not a host name. NOT_FOUND for a Server
+  // of another Organization, or one that is deleted.
+  rpc SetServerIpv6ReverseDns(SetServerIpv6ReverseDnsRequest) returns (SetServerIpv6ReverseDnsResponse);
 
   // GetServerFirewall returns a Server's customer firewall with its revision.
   rpc GetServerFirewall(GetServerFirewallRequest) returns (GetServerFirewallResponse);
@@ -1226,12 +1233,24 @@ message GetIpv4AddressResponse {
 message SetIpv4AddressReverseDnsRequest {
   string ipv4_address_id = 1;
   // The reverse DNS name: a host name such as "mail.example.com", without the
-  // trailing dot. Empty restores Phron's generic name.
+  // trailing dot. Empty restores the default name the provider gives the
+  // address while none is set.
   string reverse_dns = 2;
 }
 
 message SetIpv4AddressReverseDnsResponse {
   Ipv4Address ipv4_address = 1;
+}
+
+message SetServerIpv6ReverseDnsRequest {
+  string server_id = 1;
+  // The reverse DNS name: a host name such as "mail.example.com", without the
+  // trailing dot. Empty restores the provider's default name.
+  string reverse_dns = 2;
+}
+
+message SetServerIpv6ReverseDnsResponse {
+  Server server = 1;
 }
 
 message GetServerFirewallRequest {

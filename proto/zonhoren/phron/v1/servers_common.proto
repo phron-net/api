@@ -756,7 +756,7 @@ message Ipv4Address {
   // next attached address becomes main. False while it is not attached.
   bool main = 6;
   // The reverse DNS name (PTR) of the address: the one SetIpv4AddressReverseDns
-  // set, or Phron's generic name while none is set.
+  // set, or the default name the provider gives the address while none is set.
   string reverse_dns = 7;
   Ipv4AddressState state = 8;
   google.protobuf.Timestamp created_at = 9;
@@ -922,6 +922,10 @@ message Server {
   // The IPv4 Addresses attached to the Server, its main one first. Empty for a
   // Server with none, which is reachable over IPv6 only. At most eight.
   repeated Ipv4Address ipv4_addresses = 48;
+  // The reverse DNS name (PTR) the customer set for the Server's IPv6 address
+  // with SetServerIpv6ReverseDns. Empty while none is set; the address then keeps
+  // the provider's default name.
+  string ipv6_reverse_dns = 49;
 }
 
 // A Server series: a group of the platform's hosts with the same processor
