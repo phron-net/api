@@ -3218,7 +3218,7 @@ type Ipv4Address struct {
 	// next attached address becomes main. False while it is not attached.
 	Main bool `protobuf:"varint,6,opt,name=main,proto3" json:"main,omitempty"`
 	// The reverse DNS name (PTR) of the address: the one SetIpv4AddressReverseDns
-	// set, or Phron's generic name while none is set.
+	// set, or the default name the provider gives the address while none is set.
 	ReverseDns    string                 `protobuf:"bytes,7,opt,name=reverse_dns,json=reverseDns,proto3" json:"reverse_dns,omitempty"`
 	State         Ipv4AddressState       `protobuf:"varint,8,opt,name=state,proto3,enum=zonhoren.phron.v1.Ipv4AddressState" json:"state,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
@@ -3466,8 +3466,12 @@ type Server struct {
 	// The IPv4 Addresses attached to the Server, its main one first. Empty for a
 	// Server with none, which is reachable over IPv6 only. At most eight.
 	Ipv4Addresses []*Ipv4Address `protobuf:"bytes,48,rep,name=ipv4_addresses,json=ipv4Addresses,proto3" json:"ipv4_addresses,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// The reverse DNS name (PTR) the customer set for the Server's IPv6 address
+	// with SetServerIpv6ReverseDns. Empty while none is set, and the address then
+	// has no reverse DNS name.
+	Ipv6ReverseDns string `protobuf:"bytes,49,opt,name=ipv6_reverse_dns,json=ipv6ReverseDns,proto3" json:"ipv6_reverse_dns,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Server) Reset() {
@@ -3778,6 +3782,13 @@ func (x *Server) GetIpv4Addresses() []*Ipv4Address {
 		return x.Ipv4Addresses
 	}
 	return nil
+}
+
+func (x *Server) GetIpv6ReverseDns() string {
+	if x != nil {
+		return x.Ipv6ReverseDns
+	}
+	return ""
 }
 
 // A Server series: a group of the platform's hosts with the same processor
@@ -4427,7 +4438,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"reverseDns\x129\n" +
 	"\x05state\x18\b \x01(\x0e2#.zonhoren.phron.v1.Ipv4AddressStateR\x05state\x129\n" +
 	"\n" +
-	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\x97\x11\n" +
+	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xc1\x11\n" +
 	"\x06Server\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
@@ -4477,7 +4488,8 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x0efailure_reason\x18- \x01(\tR\rfailureReason\x129\n" +
 	"\x16commitment_term_months\x18. \x01(\x05H\x03R\x14commitmentTermMonths\x88\x01\x01\x12$\n" +
 	"\x0eover_cpu_share\x18/ \x01(\bR\foverCpuShare\x12E\n" +
-	"\x0eipv4_addresses\x180 \x03(\v2\x1e.zonhoren.phron.v1.Ipv4AddressR\ripv4AddressesB\r\n" +
+	"\x0eipv4_addresses\x180 \x03(\v2\x1e.zonhoren.phron.v1.Ipv4AddressR\ripv4Addresses\x12(\n" +
+	"\x10ipv6_reverse_dns\x181 \x01(\tR\x0eipv6ReverseDnsB\r\n" +
 	"\v_deleted_atB\x14\n" +
 	"\x12_power_observed_atB\n" +
 	"\n" +

@@ -116,6 +116,9 @@ const (
 	// ServerServiceSetIpv4AddressReverseDnsProcedure is the fully-qualified name of the ServerService's
 	// SetIpv4AddressReverseDns RPC.
 	ServerServiceSetIpv4AddressReverseDnsProcedure = "/zonhoren.phron.v1.ServerService/SetIpv4AddressReverseDns"
+	// ServerServiceSetServerIpv6ReverseDnsProcedure is the fully-qualified name of the ServerService's
+	// SetServerIpv6ReverseDns RPC.
+	ServerServiceSetServerIpv6ReverseDnsProcedure = "/zonhoren.phron.v1.ServerService/SetServerIpv6ReverseDns"
 	// ServerServiceGetServerFirewallProcedure is the fully-qualified name of the ServerService's
 	// GetServerFirewall RPC.
 	ServerServiceGetServerFirewallProcedure = "/zonhoren.phron.v1.ServerService/GetServerFirewall"
@@ -444,9 +447,18 @@ type ServerServiceClient interface {
 	GetIpv4Address(context.Context, *connect.Request[v1.GetIpv4AddressRequest]) (*connect.Response[v1.GetIpv4AddressResponse], error)
 	// SetIpv4AddressReverseDns sets the reverse DNS name (PTR) of an address: the
 	// name a remote server finds when it looks the address up. An empty name
-	// restores Phron's generic name. INVALID_ARGUMENT for a name that is not a host
-	// name. NOT_FOUND for an address of another Organization.
+	// restores the default name the provider gives the address while none is set.
+	// INVALID_ARGUMENT for a name that is not a host name. NOT_FOUND for an address
+	// of another Organization.
 	SetIpv4AddressReverseDns(context.Context, *connect.Request[v1.SetIpv4AddressReverseDnsRequest]) (*connect.Response[v1.SetIpv4AddressReverseDnsResponse], error)
+	// SetServerIpv6ReverseDns sets the reverse DNS name (PTR) of the Server's IPv6
+	// address, the address its guest is given: the name a remote server finds when
+	// it looks the address up. An empty name removes the name; the address then has
+	// no reverse DNS name. A name set here can take a few minutes to show
+	// everywhere, since resolvers cache answers. INVALID_ARGUMENT for a name that
+	// is not a host name. NOT_FOUND for a Server of another Organization, or one
+	// that is deleted.
+	SetServerIpv6ReverseDns(context.Context, *connect.Request[v1.SetServerIpv6ReverseDnsRequest]) (*connect.Response[v1.SetServerIpv6ReverseDnsResponse], error)
 	// GetServerFirewall returns a Server's customer firewall with its revision.
 	GetServerFirewall(context.Context, *connect.Request[v1.GetServerFirewallRequest]) (*connect.Response[v1.GetServerFirewallResponse], error)
 	// ReplaceServerFirewall replaces the whole customer firewall: every rule in
@@ -870,6 +882,12 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(serverServiceMethods.ByName("SetIpv4AddressReverseDns")),
 			connect.WithClientOptions(opts...),
 		),
+		setServerIpv6ReverseDns: connect.NewClient[v1.SetServerIpv6ReverseDnsRequest, v1.SetServerIpv6ReverseDnsResponse](
+			httpClient,
+			baseURL+ServerServiceSetServerIpv6ReverseDnsProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("SetServerIpv6ReverseDns")),
+			connect.WithClientOptions(opts...),
+		),
 		getServerFirewall: connect.NewClient[v1.GetServerFirewallRequest, v1.GetServerFirewallResponse](
 			httpClient,
 			baseURL+ServerServiceGetServerFirewallProcedure,
@@ -1083,6 +1101,7 @@ type serverServiceClient struct {
 	detachIpv4Address              *connect.Client[v1.DetachIpv4AddressRequest, v1.DetachIpv4AddressResponse]
 	getIpv4Address                 *connect.Client[v1.GetIpv4AddressRequest, v1.GetIpv4AddressResponse]
 	setIpv4AddressReverseDns       *connect.Client[v1.SetIpv4AddressReverseDnsRequest, v1.SetIpv4AddressReverseDnsResponse]
+	setServerIpv6ReverseDns        *connect.Client[v1.SetServerIpv6ReverseDnsRequest, v1.SetServerIpv6ReverseDnsResponse]
 	getServerFirewall              *connect.Client[v1.GetServerFirewallRequest, v1.GetServerFirewallResponse]
 	replaceServerFirewall          *connect.Client[v1.ReplaceServerFirewallRequest, v1.ReplaceServerFirewallResponse]
 	requestServerMailPorts         *connect.Client[v1.RequestServerMailPortsRequest, v1.RequestServerMailPortsResponse]
@@ -1253,6 +1272,11 @@ func (c *serverServiceClient) GetIpv4Address(ctx context.Context, req *connect.R
 // SetIpv4AddressReverseDns calls zonhoren.phron.v1.ServerService.SetIpv4AddressReverseDns.
 func (c *serverServiceClient) SetIpv4AddressReverseDns(ctx context.Context, req *connect.Request[v1.SetIpv4AddressReverseDnsRequest]) (*connect.Response[v1.SetIpv4AddressReverseDnsResponse], error) {
 	return c.setIpv4AddressReverseDns.CallUnary(ctx, req)
+}
+
+// SetServerIpv6ReverseDns calls zonhoren.phron.v1.ServerService.SetServerIpv6ReverseDns.
+func (c *serverServiceClient) SetServerIpv6ReverseDns(ctx context.Context, req *connect.Request[v1.SetServerIpv6ReverseDnsRequest]) (*connect.Response[v1.SetServerIpv6ReverseDnsResponse], error) {
+	return c.setServerIpv6ReverseDns.CallUnary(ctx, req)
 }
 
 // GetServerFirewall calls zonhoren.phron.v1.ServerService.GetServerFirewall.
@@ -1643,9 +1667,18 @@ type ServerServiceHandler interface {
 	GetIpv4Address(context.Context, *connect.Request[v1.GetIpv4AddressRequest]) (*connect.Response[v1.GetIpv4AddressResponse], error)
 	// SetIpv4AddressReverseDns sets the reverse DNS name (PTR) of an address: the
 	// name a remote server finds when it looks the address up. An empty name
-	// restores Phron's generic name. INVALID_ARGUMENT for a name that is not a host
-	// name. NOT_FOUND for an address of another Organization.
+	// restores the default name the provider gives the address while none is set.
+	// INVALID_ARGUMENT for a name that is not a host name. NOT_FOUND for an address
+	// of another Organization.
 	SetIpv4AddressReverseDns(context.Context, *connect.Request[v1.SetIpv4AddressReverseDnsRequest]) (*connect.Response[v1.SetIpv4AddressReverseDnsResponse], error)
+	// SetServerIpv6ReverseDns sets the reverse DNS name (PTR) of the Server's IPv6
+	// address, the address its guest is given: the name a remote server finds when
+	// it looks the address up. An empty name removes the name; the address then has
+	// no reverse DNS name. A name set here can take a few minutes to show
+	// everywhere, since resolvers cache answers. INVALID_ARGUMENT for a name that
+	// is not a host name. NOT_FOUND for a Server of another Organization, or one
+	// that is deleted.
+	SetServerIpv6ReverseDns(context.Context, *connect.Request[v1.SetServerIpv6ReverseDnsRequest]) (*connect.Response[v1.SetServerIpv6ReverseDnsResponse], error)
 	// GetServerFirewall returns a Server's customer firewall with its revision.
 	GetServerFirewall(context.Context, *connect.Request[v1.GetServerFirewallRequest]) (*connect.Response[v1.GetServerFirewallResponse], error)
 	// ReplaceServerFirewall replaces the whole customer firewall: every rule in
@@ -2065,6 +2098,12 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(serverServiceMethods.ByName("SetIpv4AddressReverseDns")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serverServiceSetServerIpv6ReverseDnsHandler := connect.NewUnaryHandler(
+		ServerServiceSetServerIpv6ReverseDnsProcedure,
+		svc.SetServerIpv6ReverseDns,
+		connect.WithSchema(serverServiceMethods.ByName("SetServerIpv6ReverseDns")),
+		connect.WithHandlerOptions(opts...),
+	)
 	serverServiceGetServerFirewallHandler := connect.NewUnaryHandler(
 		ServerServiceGetServerFirewallProcedure,
 		svc.GetServerFirewall,
@@ -2303,6 +2342,8 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 			serverServiceGetIpv4AddressHandler.ServeHTTP(w, r)
 		case ServerServiceSetIpv4AddressReverseDnsProcedure:
 			serverServiceSetIpv4AddressReverseDnsHandler.ServeHTTP(w, r)
+		case ServerServiceSetServerIpv6ReverseDnsProcedure:
+			serverServiceSetServerIpv6ReverseDnsHandler.ServeHTTP(w, r)
 		case ServerServiceGetServerFirewallProcedure:
 			serverServiceGetServerFirewallHandler.ServeHTTP(w, r)
 		case ServerServiceReplaceServerFirewallProcedure:
@@ -2482,6 +2523,10 @@ func (UnimplementedServerServiceHandler) GetIpv4Address(context.Context, *connec
 
 func (UnimplementedServerServiceHandler) SetIpv4AddressReverseDns(context.Context, *connect.Request[v1.SetIpv4AddressReverseDnsRequest]) (*connect.Response[v1.SetIpv4AddressReverseDnsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.SetIpv4AddressReverseDns is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) SetServerIpv6ReverseDns(context.Context, *connect.Request[v1.SetServerIpv6ReverseDnsRequest]) (*connect.Response[v1.SetServerIpv6ReverseDnsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.SetServerIpv6ReverseDns is not implemented"))
 }
 
 func (UnimplementedServerServiceHandler) GetServerFirewall(context.Context, *connect.Request[v1.GetServerFirewallRequest]) (*connect.Response[v1.GetServerFirewallResponse], error) {
