@@ -21,7 +21,8 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // probed. Customers reach their Server over the network on its own addresses,
 // never through this service.
 //
-// A Server has no IPv4 address: it is reachable over IPv6 only.
+// A Server is reachable over IPv6 on its own addresses. It has an IPv4 address
+// only while IPv4 Addresses are attached to it (ListIpv4Addresses).
 //
 // The firewall RPCs edit the customer's own rules only. The platform's rules
 // (traffic to its own network, and mail ports 25 and 465 until opened on
@@ -36,8 +37,9 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 //
 // A quarantined Server (Server.quarantined) is read-only to its customer:
 // every call here that would change it (the power actions, delete, the
-// firewall, disk backups, disk restore, the mail-port request) is
-// FAILED_PRECONDITION until Phron releases it. Reading it is not affected.
+// firewall, disk backups, disk restore, the mail-port request, attaching and
+// detaching an IPv4 Address) is FAILED_PRECONDITION until Phron releases it.
+// Reading it is not affected.
 //
 // Money is a decimal string in USD; memory and disk are in GiB.
 service ServerService {
@@ -93,7 +95,9 @@ service ServerService {
   // order is COMPLETED or REFUSED: read the order until then.
   rpc GetCommitmentOrder(GetCommitmentOrderRequest) returns (GetCommitmentOrderResponse);
   // DeleteServer deletes a Server, its disk and its disk backups, and releases its
-  // addresses, for good. Billing stops when the Server is gone. Works at any balance
+  // IPv6 addresses, for good. Its IPv4 Addresses are detached and kept: they stay
+  // with the Workspace and are billed until they are deleted. Billing for the
+  // Server stops when it is gone. Works at any balance
   // and in any state but DELETED, unless the Server is quarantined;
   // idempotent. The response carries the Server in state DELETING.
   rpc DeleteServer(DeleteServerRequest) returns (DeleteServerResponse);
@@ -233,6 +237,53 @@ service ServerService {
   // DeleteSshKey removes a saved key. Servers already created with it keep it.
   // Idempotent. NOT_FOUND for a key of another Workspace or Organization.
   rpc DeleteSshKey(DeleteSshKeyRequest) returns (DeleteSshKeyResponse);
+
+  // ListIpv4Addresses lists a Workspace's IPv4 Addresses, or every Workspace's
+  // when workspace_id is empty. A deleted address is not listed. NOT_FOUND for a
+  // Workspace of another Organization.
+  rpc ListIpv4Addresses(ListIpv4AddressesRequest) returns (ListIpv4AddressesResponse);
+  // CreateIpv4Address buys an IPv4 Address in a Location for a Workspace. The
+  // address is held from that moment and billed for every hour it is held,
+  // attached or not, so it is not attached until AttachIpv4Address. Buying is all
+  // or nothing: the address exists and is billed, or the call fails with a
+  // sentence that says why and nothing is billed. RESOURCE_EXHAUSTED when no IPv4
+  // address is free in the Location right now, or when the Organization's limit
+  // on IPv4 Addresses would be passed (the message names which);
+  // INVALID_ARGUMENT for a Location that is not offered now (ListServerLocations);
+  // FAILED_PRECONDITION while the Workspace is suspended (the message reads "This
+  // Workspace is suspended.") or its balance is not positive. Idempotent on
+  // request_id: the same request_id with the same fields returns the same
+  // address, and with other fields it is ALREADY_EXISTS. NOT_FOUND for a
+  // Workspace of another Organization.
+  rpc CreateIpv4Address(CreateIpv4AddressRequest) returns (CreateIpv4AddressResponse);
+  // DeleteIpv4Address deletes an address for good: it cannot be got back, and
+  // Phron may give it to another customer. FAILED_PRECONDITION while the address
+  // is attached; detach it first. Idempotent. NOT_FOUND for an address of another
+  // Organization.
+  rpc DeleteIpv4Address(DeleteIpv4AddressRequest) returns (DeleteIpv4AddressResponse);
+  // AttachIpv4Address attaches a held address to a Server of the same Workspace
+  // and Location, and takes effect at once. The first address attached to a
+  // Server is its main IPv4; a Server holds at most eight. The guest takes the
+  // change at its next DHCP renewal or a restart. FAILED_PRECONDITION while the
+  // address is attached to another Server (detach it first), while the Server
+  // already holds eight, or as for every call that changes a quarantined Server.
+  // INVALID_ARGUMENT for a Server in another Location. NOT_FOUND for a Server or
+  // an address that is not the caller's.
+  rpc AttachIpv4Address(AttachIpv4AddressRequest) returns (AttachIpv4AddressResponse);
+  // DetachIpv4Address takes an address off its Server and keeps it, billed as
+  // before. If it was the main IPv4, the Server's next attached address becomes
+  // main. The guest keeps using it until its next DHCP renewal or a restart.
+  // Detaching an address that is not attached changes nothing. FAILED_PRECONDITION
+  // as for every call that changes a quarantined Server.
+  rpc DetachIpv4Address(DetachIpv4AddressRequest) returns (DetachIpv4AddressResponse);
+  // GetIpv4Address returns one IPv4 Address. NOT_FOUND for one of another
+  // Organization, or one that is deleted.
+  rpc GetIpv4Address(GetIpv4AddressRequest) returns (GetIpv4AddressResponse);
+  // SetIpv4AddressReverseDns sets the reverse DNS name (PTR) of an address: the
+  // name a remote server finds when it looks the address up. An empty name
+  // restores Phron's generic name. INVALID_ARGUMENT for a name that is not a host
+  // name. NOT_FOUND for an address of another Organization.
+  rpc SetIpv4AddressReverseDns(SetIpv4AddressReverseDnsRequest) returns (SetIpv4AddressReverseDnsResponse);
 
   // GetServerFirewall returns a Server's customer firewall with its revision.
   rpc GetServerFirewall(GetServerFirewallRequest) returns (GetServerFirewallResponse);
@@ -770,6 +821,13 @@ message CreateServerRequest {
   // kind: the backup is restored onto the new Server's disk. Part of what an
   // idempotent retry must repeat.
   ServerDiskKind disk_kind = 20;
+  // How many new IPv4 Addresses to buy in the Server's Location and attach to it
+  // at creation, from 0 to 8. The first one becomes the Server's main IPv4. The
+  // Server is created with all of them or none: when one cannot be bought, the
+  // create fails with a sentence that says why, and nothing is created or billed
+  // (CreateIpv4Address's refusals). INVALID_ARGUMENT above eight. Part of what an
+  // idempotent retry must repeat.
+  int32 new_ipv4_addresses = 21;
 }
 
 message CreateServerResponse {
@@ -1100,6 +1158,80 @@ message DeleteSshKeyRequest {
 
 message DeleteSshKeyResponse {
   string ssh_key_id = 1;
+}
+
+message ListIpv4AddressesRequest {
+  // Only this Workspace's addresses; empty means every Workspace of the
+  // Organization. A Workspace of another Organization answers NOT_FOUND.
+  string workspace_id = 1;
+}
+
+message ListIpv4AddressesResponse {
+  repeated Ipv4Address ipv4_addresses = 1;
+}
+
+message CreateIpv4AddressRequest {
+  // The Location (Location.id, as ListServerLocations names them) the address
+  // is bought in, for good.
+  string location = 1;
+  // The Workspace that holds the address, for good. Empty means the
+  // Organization's default Workspace. A Workspace of another Organization answers
+  // NOT_FOUND.
+  string workspace_id = 2;
+  // A UUID the caller makes up for this attempt and sends again unchanged on a
+  // retry, so a retry cannot buy a second address. Required. Scoped to the
+  // Organization.
+  string request_id = 3;
+}
+
+message CreateIpv4AddressResponse {
+  Ipv4Address ipv4_address = 1;
+}
+
+message DeleteIpv4AddressRequest {
+  string ipv4_address_id = 1;
+}
+
+message DeleteIpv4AddressResponse {
+  string ipv4_address_id = 1;
+}
+
+message AttachIpv4AddressRequest {
+  string ipv4_address_id = 1;
+  // The Server to attach the address to. It must be in the address's Workspace
+  // and Location.
+  string server_id = 2;
+}
+
+message AttachIpv4AddressResponse {
+  Ipv4Address ipv4_address = 1;
+}
+
+message DetachIpv4AddressRequest {
+  string ipv4_address_id = 1;
+}
+
+message DetachIpv4AddressResponse {
+  Ipv4Address ipv4_address = 1;
+}
+
+message GetIpv4AddressRequest {
+  string ipv4_address_id = 1;
+}
+
+message GetIpv4AddressResponse {
+  Ipv4Address ipv4_address = 1;
+}
+
+message SetIpv4AddressReverseDnsRequest {
+  string ipv4_address_id = 1;
+  // The reverse DNS name: a host name such as "mail.example.com", without the
+  // trailing dot. Empty restores Phron's generic name.
+  string reverse_dns = 2;
+}
+
+message SetIpv4AddressReverseDnsResponse {
+  Ipv4Address ipv4_address = 1;
 }
 
 message GetServerFirewallRequest {

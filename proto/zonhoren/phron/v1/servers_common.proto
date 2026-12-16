@@ -722,6 +722,44 @@ message SshKey {
   string workspace_id = 6;
 }
 
+// The state of an IPv4 Address.
+enum Ipv4AddressState {
+  IPV4_ADDRESS_STATE_UNSPECIFIED = 0;
+  // Held by its Workspace: billed for every hour it is held, attached or not.
+  IPV4_ADDRESS_STATE_HELD = 1;
+  // Taken back from its Workspace, for example because its Server was
+  // quarantined. It cannot be attached until Phron returns it.
+  IPV4_ADDRESS_STATE_RETIRED = 2;
+}
+
+// A public IPv4 address that a Workspace holds in one Location. While it is
+// attached to a Server it is that Server's IPv4 address: the Server is reachable
+// on it on every port its firewall allows, and it sends its IPv4 traffic from
+// it. An address is billed for every hour it is held, attached or not, until it
+// is deleted.
+message Ipv4Address {
+  string id = 1;
+  // The Workspace it belongs to, for good.
+  string workspace_id = 2;
+  // The Location (Location.id, "fsn1" or "hel1") it is in, for good: only Servers
+  // of that Location can take it.
+  string location = 3;
+  // The address in dotted form, e.g. "203.0.113.10".
+  string address = 4;
+  // The Server it is attached to now; empty while it is not attached.
+  string server_id = 5;
+  // True while it is its Server's main IPv4: the source of the Server's IPv4
+  // traffic, and the address its guest is given by DHCP. The first address
+  // attached to a Server is its main one; when the main one is detached, the
+  // next attached address becomes main. False while it is not attached.
+  bool main = 6;
+  // The reverse DNS name (PTR) of the address: the one SetIpv4AddressReverseDns
+  // set, or Phron's generic name while none is set.
+  string reverse_dns = 7;
+  Ipv4AddressState state = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
 // A Server.
 message Server {
   string id = 1;
@@ -879,6 +917,9 @@ message Server {
   // share, to clear it. False otherwise, and always false for a Dedicated Server.
   // Read when one Server is fetched on its own; a list of Servers leaves it false.
   bool over_cpu_share = 47;
+  // The IPv4 Addresses attached to the Server, its main one first. Empty for a
+  // Server with none, which is reachable over IPv6 only. At most eight.
+  repeated Ipv4Address ipv4_addresses = 48;
 }
 
 // A Server series: a group of the platform's hosts with the same processor
