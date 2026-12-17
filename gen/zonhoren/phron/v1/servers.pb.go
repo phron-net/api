@@ -2975,6 +2975,10 @@ func (x *ListIpv4AddressesRequest) GetWorkspaceId() string {
 type ListIpv4AddressesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Ipv4Addresses []*Ipv4Address         `protobuf:"bytes,1,rep,name=ipv4_addresses,json=ipv4Addresses,proto3" json:"ipv4_addresses,omitempty"`
+	// Whether IPv4 Addresses are offered to this Organization now. While it is
+	// false, buying, attaching and a create with addresses are refused; the
+	// addresses listed still answer.
+	Offered       bool `protobuf:"varint,2,opt,name=offered,proto3" json:"offered,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3014,6 +3018,13 @@ func (x *ListIpv4AddressesResponse) GetIpv4Addresses() []*Ipv4Address {
 		return x.Ipv4Addresses
 	}
 	return nil
+}
+
+func (x *ListIpv4AddressesResponse) GetOffered() bool {
+	if x != nil {
+		return x.Offered
+	}
+	return false
 }
 
 type CreateIpv4AddressRequest struct {
@@ -7077,9 +7088,10 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\n" +
 	"ssh_key_id\x18\x01 \x01(\tR\bsshKeyId\"=\n" +
 	"\x18ListIpv4AddressesRequest\x12!\n" +
-	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"b\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"|\n" +
 	"\x19ListIpv4AddressesResponse\x12E\n" +
-	"\x0eipv4_addresses\x18\x01 \x03(\v2\x1e.zonhoren.phron.v1.Ipv4AddressR\ripv4Addresses\"x\n" +
+	"\x0eipv4_addresses\x18\x01 \x03(\v2\x1e.zonhoren.phron.v1.Ipv4AddressR\ripv4Addresses\x12\x18\n" +
+	"\aoffered\x18\x02 \x01(\bR\aoffered\"x\n" +
 	"\x18CreateIpv4AddressRequest\x12\x1a\n" +
 	"\blocation\x18\x01 \x01(\tR\blocation\x12!\n" +
 	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x1d\n" +
