@@ -1182,6 +1182,12 @@ message ListIpv4AddressesResponse {
   // false, buying, attaching and a create with addresses are refused; the
   // addresses listed still answer.
   bool offered = 2;
+  // The hourly price of one IPv4 Address in `currency`: the rate a Server's
+  // create form quotes (ServerSizePrice.ipv4_address_hourly_price). Empty while
+  // the platform offers none, or the price book has no rate for the Workspace.
+  string ipv4_address_hourly_price = 3;
+  // The ISO 4217 code of ipv4_address_hourly_price; empty with it.
+  string currency = 4;
 }
 
 message CreateIpv4AddressRequest {
