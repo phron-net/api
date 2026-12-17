@@ -2154,8 +2154,13 @@ type ServerUplinkRate struct {
 	// (1000 is 1 TB, 4000 is 4 TB). Above it the Server pays
 	// ServerPrice.traffic_out_gb_usd.
 	TrafficAllowanceGb int32 `protobuf:"varint,3,opt,name=traffic_allowance_gb,json=trafficAllowanceGb,proto3" json:"traffic_allowance_gb,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Outbound traffic is unlimited on this tier for a Server with Shared or
+	// Dedicated vCPUs: no allowance applies and no per-TB rate is charged. A
+	// Lite Server on this tier is not unlimited and takes traffic_allowance_gb.
+	// True only for the 1 Gbps Shared tier.
+	TrafficUnlimited bool `protobuf:"varint,4,opt,name=traffic_unlimited,json=trafficUnlimited,proto3" json:"traffic_unlimited,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ServerUplinkRate) Reset() {
@@ -2207,6 +2212,13 @@ func (x *ServerUplinkRate) GetTrafficAllowanceGb() int32 {
 		return x.TrafficAllowanceGb
 	}
 	return 0
+}
+
+func (x *ServerUplinkRate) GetTrafficUnlimited() bool {
+	if x != nil {
+		return x.TrafficUnlimited
+	}
+	return false
 }
 
 // The vCPU rates of one Server series.
@@ -3441,7 +3453,8 @@ type Server struct {
 	// The Server's uplink tier: 1 Gbps Shared, the standard one, or 10 Gbps
 	// Shared, charged ServerUplinkRate.hourly_price for every hour it is held
 	// (price.hourly_price includes it). The tier sets the outbound traffic
-	// included each UTC month (ServerUplinkRate.traffic_allowance_gb). Never
+	// included each UTC month (ServerUplinkRate.traffic_allowance_gb, or none
+	// when ServerUplinkRate.traffic_unlimited). Never
 	// UNSPECIFIED.
 	Uplink ServerUplink `protobuf:"varint,35,opt,name=uplink,proto3,enum=zonhoren.phron.v1.ServerUplink" json:"uplink,omitempty"`
 	// The firmware the Server boots with, fixed at creation. UNSPECIFIED for a
@@ -4350,11 +4363,12 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x17own_prefix_hourly_price\x18\n" +
 	" \x01(\tR\x14ownPrefixHourlyPrice\x12F\n" +
 	"\fuplink_rates\x18\v \x03(\v2#.zonhoren.phron.v1.ServerUplinkRateR\vuplinkRatesB\x12\n" +
-	"\x10_lite_memory_gibJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\vshared_vcpuR\x0ededicated_vcpu\"\xa0\x01\n" +
+	"\x10_lite_memory_gibJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\vshared_vcpuR\x0ededicated_vcpu\"\xcd\x01\n" +
 	"\x10ServerUplinkRate\x127\n" +
 	"\x06uplink\x18\x01 \x01(\x0e2\x1f.zonhoren.phron.v1.ServerUplinkR\x06uplink\x12!\n" +
 	"\fhourly_price\x18\x02 \x01(\tR\vhourlyPrice\x120\n" +
-	"\x14traffic_allowance_gb\x18\x03 \x01(\x05R\x12trafficAllowanceGb\"\x9f\x03\n" +
+	"\x14traffic_allowance_gb\x18\x03 \x01(\x05R\x12trafficAllowanceGb\x12+\n" +
+	"\x11traffic_unlimited\x18\x04 \x01(\bR\x10trafficUnlimited\"\x9f\x03\n" +
 	"\x10ServerSeriesRate\x12\x1f\n" +
 	"\vseries_code\x18\x01 \x01(\tR\n" +
 	"seriesCode\x12B\n" +
