@@ -24,7 +24,20 @@ components:
         client-credentials grant.
 tags:
   - name: ServerService
+    description: >-
+      Servers: create, resize and delete a Server, power it on and off, its firewall, SSH keys, disk backups,
+      Custom Operating Systems, Private Networks, Server series and traffic.
   - name: StorageService
+    description: Object Storage: buckets, access keys and bucket limits.
   - name: FileSystemService
+    description: >-
+      File Systems: create one over a bucket, resize its cache, attach and detach Mounts on Servers, and read the
+      bucket again.
   - name: LoadBalancerService
+    description: >-
+      Load Balancers: a TCP load balancer with its own IPv6 address over your Servers, with listeners, targets and
+      health checks.
   - name: WorkspaceService
+    description: >-
+      Workspaces: create, rename, limit, suspend, resume and delete the Workspaces of your Organization, and read
+      what they cost.
