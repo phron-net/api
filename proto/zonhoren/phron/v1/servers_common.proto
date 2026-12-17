@@ -625,6 +625,11 @@ message ServerSizePrice {
   // (ServerSeriesRate.dedicated_server_fee), "0" for a Shared or Lite Server and
   // for a series without one.
   string server_fee_hourly_price = 8;
+  // The hourly price of one IPv4 Address, as a decimal string in `currency`. It
+  // is not part of hourly_price: an address is billed on its own, for every hour
+  // it is held, attached to a Server or not. Empty while the price book has no
+  // rate for it (no IPv4 Address can then be bought).
+  string ipv4_address_hourly_price = 9;
 }
 
 // Why a size is refused. field is one of "tier", "vcpus", "memory_gib",
