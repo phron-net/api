@@ -770,7 +770,7 @@ message Ipv4Address {
   // The Server it is attached to now; empty while it is not attached.
   string server_id = 5;
   // True while it is its Server's main IPv4: the source of the Server's IPv4
-  // traffic, and the address its guest is given by DHCP. The first address
+  // traffic, and the address its guest is configured with. The first address
   // attached to a Server is its main one; when the main one is detached, the
   // next attached address becomes main. False while it is not attached.
   bool main = 6;
