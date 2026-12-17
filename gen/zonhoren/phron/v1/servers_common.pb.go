@@ -2940,7 +2940,10 @@ func (x *ServerPortRange) GetLast() int32 {
 // e.g. "2001:db8::/32" or "203.0.113.0/24", and is required. A rule applies to
 // the family of its prefix: an IPv6 prefix to the Server's IPv6 address, an IPv4
 // prefix to its IPv4 Addresses. "::/0" is any IPv6 address and "0.0.0.0/0" is any
-// IPv4 address.
+// IPv4 address, so a rule that accepts any address is written twice: allow both
+// ::/0 and 0.0.0.0/0 to accept any address. A rule with "::/0" never admits an
+// IPv4 Address, so a Server whose defaults are deny needs a 0.0.0.0/0 rule to be
+// reached over IPv4.
 type ServerFirewallRule struct {
 	state        protoimpl.MessageState  `protogen:"open.v1"`
 	Direction    ServerFirewallDirection `protobuf:"varint,1,opt,name=direction,proto3,enum=zonhoren.phron.v1.ServerFirewallDirection" json:"direction,omitempty"`
