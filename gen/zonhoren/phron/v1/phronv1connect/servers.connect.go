@@ -468,9 +468,11 @@ type ServerServiceClient interface {
 	// ServerFirewallRule, or a list longer than the platform allows. Takes
 	// effect on the running Server without a restart.
 	ReplaceServerFirewall(context.Context, *connect.Request[v1.ReplaceServerFirewallRequest]) (*connect.Response[v1.ReplaceServerFirewallResponse], error)
-	// RequestServerMailPorts asks for outbound mail ports 25 and 465 to be
-	// opened for a Server. Phron answers after a waiting period; until then the
-	// Server's mail_ports reads REQUESTED. Idempotent while a request is
+	// RequestServerMailPorts asks for ports 25 and 465 to be opened for a
+	// Server's incoming mail. Sending mail on ports 25 and 465 is not available
+	// yet, so an open port does not let the Server send on them: send through
+	// port 587, which is always open. Phron answers after a waiting period; until
+	// then the Server's mail_ports reads REQUESTED. Idempotent while a request is
 	// pending; FAILED_PRECONDITION when the ports are already open or the Server
 	// is FAILED, DELETING or DELETED. A Server with a shared IPv6 /120 and no
 	// IPv4 Address has no address the ports could open on, and is refused.
@@ -1689,9 +1691,11 @@ type ServerServiceHandler interface {
 	// ServerFirewallRule, or a list longer than the platform allows. Takes
 	// effect on the running Server without a restart.
 	ReplaceServerFirewall(context.Context, *connect.Request[v1.ReplaceServerFirewallRequest]) (*connect.Response[v1.ReplaceServerFirewallResponse], error)
-	// RequestServerMailPorts asks for outbound mail ports 25 and 465 to be
-	// opened for a Server. Phron answers after a waiting period; until then the
-	// Server's mail_ports reads REQUESTED. Idempotent while a request is
+	// RequestServerMailPorts asks for ports 25 and 465 to be opened for a
+	// Server's incoming mail. Sending mail on ports 25 and 465 is not available
+	// yet, so an open port does not let the Server send on them: send through
+	// port 587, which is always open. Phron answers after a waiting period; until
+	// then the Server's mail_ports reads REQUESTED. Idempotent while a request is
 	// pending; FAILED_PRECONDITION when the ports are already open or the Server
 	// is FAILED, DELETING or DELETED. A Server with a shared IPv6 /120 and no
 	// IPv4 Address has no address the ports could open on, and is refused.

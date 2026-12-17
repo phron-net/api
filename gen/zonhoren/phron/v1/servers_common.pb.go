@@ -344,10 +344,11 @@ func (ServerFirewallAction) EnumDescriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{4}
 }
 
-// Whether a Server may send on outbound mail ports 25 and 465. Every new
+// Whether ports 25 and 465 are open to a Server's incoming mail. Every new
 // Server has them closed; they are opened on request after a waiting period.
 // Opened, they are open on the Server's IPv4 Addresses, and on its IPv6 address
-// only when it has its own /64. Port 587 is always open.
+// only when it has its own /64. Sending on ports 25 and 465 is not available
+// yet, whatever this value says; port 587 is always open.
 type ServerMailPorts int32
 
 const (
@@ -3373,7 +3374,8 @@ type Server struct {
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// Set once the Server is DELETED.
 	DeletedAt *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=deleted_at,json=deletedAt,proto3,oneof" json:"deleted_at,omitempty"`
-	// Outbound mail ports 25 and 465: closed until opened on request.
+	// Ports 25 and 465 for incoming mail: closed until opened on request. Sending
+	// on them is not available yet, whatever this value says.
 	MailPorts ServerMailPorts `protobuf:"varint,12,opt,name=mail_ports,json=mailPorts,proto3,enum=zonhoren.phron.v1.ServerMailPorts" json:"mail_ports,omitempty"`
 	Size      *ServerSize     `protobuf:"bytes,13,opt,name=size,proto3" json:"size,omitempty"`
 	// True when the Server bought its own /64 (CreateServerRequest.own_prefix,

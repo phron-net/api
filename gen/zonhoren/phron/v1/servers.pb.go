@@ -3934,8 +3934,9 @@ func (x *ReplaceServerFirewallResponse) GetFirewall() *ServerFirewall {
 type RequestServerMailPortsRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	ServerId string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
-	// What the Server will send mail for, for Phron to read. Required and not
-	// blank.
+	// What the mail is for, for Phron to read. Say whether the Server will
+	// receive mail on ports 25 and 465. Required and not blank. Sending on those
+	// ports is not available yet; port 587 is always open.
 	Reason        string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
