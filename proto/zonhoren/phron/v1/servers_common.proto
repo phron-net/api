@@ -499,6 +499,11 @@ message ServerUplinkRate {
   // (1000 is 1 TB, 4000 is 4 TB). Above it the Server pays
   // ServerPrice.traffic_out_gb_usd.
   int32 traffic_allowance_gb = 3;
+  // Outbound traffic is unlimited on this tier for a Server with Shared or
+  // Dedicated vCPUs: no allowance applies and no per-TB rate is charged. A
+  // Lite Server on this tier is not unlimited and takes traffic_allowance_gb.
+  // True only for the 1 Gbps Shared tier.
+  bool traffic_unlimited = 4;
 }
 
 // The vCPU rates of one Server series.
@@ -885,7 +890,8 @@ message Server {
   // The Server's uplink tier: 1 Gbps Shared, the standard one, or 10 Gbps
   // Shared, charged ServerUplinkRate.hourly_price for every hour it is held
   // (price.hourly_price includes it). The tier sets the outbound traffic
-  // included each UTC month (ServerUplinkRate.traffic_allowance_gb). Never
+  // included each UTC month (ServerUplinkRate.traffic_allowance_gb, or none
+  // when ServerUplinkRate.traffic_unlimited). Never
   // UNSPECIFIED.
   ServerUplink uplink = 35;
   // Fields 36 and 37 were removed: a 10 Gbps Shared order that no host with a
