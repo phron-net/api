@@ -108,10 +108,11 @@ enum ServerFirewallAction {
   SERVER_FIREWALL_ACTION_DROP = 2;
 }
 
-// Whether a Server may send on outbound mail ports 25 and 465. Every new
+// Whether ports 25 and 465 are open to a Server's incoming mail. Every new
 // Server has them closed; they are opened on request after a waiting period.
 // Opened, they are open on the Server's IPv4 Addresses, and on its IPv6 address
-// only when it has its own /64. Port 587 is always open.
+// only when it has its own /64. Sending on ports 25 and 465 is not available
+// yet, whatever this value says; port 587 is always open.
 enum ServerMailPorts {
   SERVER_MAIL_PORTS_UNSPECIFIED = 0;
   SERVER_MAIL_PORTS_CLOSED = 1;
@@ -803,7 +804,8 @@ message Server {
   google.protobuf.Timestamp created_at = 10;
   // Set once the Server is DELETED.
   optional google.protobuf.Timestamp deleted_at = 11;
-  // Outbound mail ports 25 and 465: closed until opened on request.
+  // Ports 25 and 465 for incoming mail: closed until opened on request. Sending
+  // on them is not available yet, whatever this value says.
   ServerMailPorts mail_ports = 12;
   ServerSize size = 13;
   // True when the Server bought its own /64 (CreateServerRequest.own_prefix,

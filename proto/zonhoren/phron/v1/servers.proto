@@ -304,9 +304,11 @@ service ServerService {
   // effect on the running Server without a restart.
   rpc ReplaceServerFirewall(ReplaceServerFirewallRequest) returns (ReplaceServerFirewallResponse);
 
-  // RequestServerMailPorts asks for outbound mail ports 25 and 465 to be
-  // opened for a Server. Phron answers after a waiting period; until then the
-  // Server's mail_ports reads REQUESTED. Idempotent while a request is
+  // RequestServerMailPorts asks for ports 25 and 465 to be opened for a
+  // Server's incoming mail. Sending mail on ports 25 and 465 is not available
+  // yet, so an open port does not let the Server send on them: send through
+  // port 587, which is always open. Phron answers after a waiting period; until
+  // then the Server's mail_ports reads REQUESTED. Idempotent while a request is
   // pending; FAILED_PRECONDITION when the ports are already open or the Server
   // is FAILED, DELETING or DELETED. A Server with a shared IPv6 /120 and no
   // IPv4 Address has no address the ports could open on, and is refused.
@@ -1293,8 +1295,9 @@ message ReplaceServerFirewallResponse {
 
 message RequestServerMailPortsRequest {
   string server_id = 1;
-  // What the Server will send mail for, for Phron to read. Required and not
-  // blank.
+  // What the mail is for, for Phron to read. Say whether the Server will
+  // receive mail on ports 25 and 465. Required and not blank. Sending on those
+  // ports is not available yet; port 587 is always open.
   string reason = 2;
 }
 
