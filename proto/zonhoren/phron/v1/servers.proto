@@ -1178,6 +1178,10 @@ message ListIpv4AddressesRequest {
 
 message ListIpv4AddressesResponse {
   repeated Ipv4Address ipv4_addresses = 1;
+  // Whether IPv4 Addresses are offered to this Organization now. While it is
+  // false, buying, attaching and a create with addresses are refused; the
+  // addresses listed still answer.
+  bool offered = 2;
 }
 
 message CreateIpv4AddressRequest {
