@@ -110,7 +110,8 @@ enum ServerFirewallAction {
 
 // Whether a Server may send on outbound mail ports 25 and 465. Every new
 // Server has them closed; they are opened on request after a waiting period.
-// Port 587 is always open.
+// Opened, they are open on the Server's IPv4 Addresses, and on its IPv6 address
+// only when it has its own /64. Port 587 is always open.
 enum ServerMailPorts {
   SERVER_MAIL_PORTS_UNSPECIFIED = 0;
   SERVER_MAIL_PORTS_CLOSED = 1;
@@ -675,8 +676,11 @@ message ServerPortRange {
 // that sets ports for one, or sets ports with no protocol, is INVALID_ARGUMENT.
 // Absent means every port.
 //
-// remote_prefix is an IPv6 prefix with no bits set beyond its length, e.g.
-// "2001:db8::/32", and is required; "::/0" means any address.
+// remote_prefix is an IPv4 or an IPv6 prefix with no bits set beyond its length,
+// e.g. "2001:db8::/32" or "203.0.113.0/24", and is required. A rule applies to
+// the family of its prefix: an IPv6 prefix to the Server's IPv6 address, an IPv4
+// prefix to its IPv4 Addresses. "::/0" is any IPv6 address and "0.0.0.0/0" is any
+// IPv4 address.
 message ServerFirewallRule {
   ServerFirewallDirection direction = 1;
   ServerFirewallAction action = 2;
@@ -692,7 +696,8 @@ message ServerFirewallRule {
 // Rules are evaluated in list order, the first match decides, and a packet
 // that matches no rule gets the default for its direction. A new Server's
 // defaults are both ACCEPT: it is reachable on every protocol until the
-// customer says otherwise.
+// customer says otherwise. Each default applies to both families: to the
+// Server's IPv6 address and to every IPv4 Address it holds.
 //
 // THE PLATFORM'S OWN RULES ARE NOT IN THIS MESSAGE. Traffic to the platform's
 // own network is always dropped (apart from Phron Object Storage's public endpoint) and mail
