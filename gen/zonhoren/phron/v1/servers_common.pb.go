@@ -3246,7 +3246,7 @@ type Ipv4Address struct {
 	// The Server it is attached to now; empty while it is not attached.
 	ServerId string `protobuf:"bytes,5,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
 	// True while it is its Server's main IPv4: the source of the Server's IPv4
-	// traffic, and the address its guest is given by DHCP. The first address
+	// traffic, and the address its guest is configured with. The first address
 	// attached to a Server is its main one; when the main one is detached, the
 	// next attached address becomes main. False while it is not attached.
 	Main bool `protobuf:"varint,6,opt,name=main,proto3" json:"main,omitempty"`

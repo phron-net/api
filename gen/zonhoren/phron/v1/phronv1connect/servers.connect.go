@@ -429,8 +429,8 @@ type ServerServiceClient interface {
 	DeleteIpv4Address(context.Context, *connect.Request[v1.DeleteIpv4AddressRequest]) (*connect.Response[v1.DeleteIpv4AddressResponse], error)
 	// AttachIpv4Address attaches a held address to a Server of the same Workspace
 	// and Location, and takes effect at once. The first address attached to a
-	// Server is its main IPv4; a Server holds at most eight. The guest takes the
-	// change at its next DHCP renewal or a restart. FAILED_PRECONDITION while the
+	// Server is its main IPv4; a Server holds at most eight. A running Server
+	// starts using the address at its next restart. FAILED_PRECONDITION while the
 	// address is attached to another Server (detach it first), while the Server
 	// already holds eight, or as for every call that changes a quarantined Server.
 	// INVALID_ARGUMENT for a Server in another Location. NOT_FOUND for a Server or
@@ -438,7 +438,8 @@ type ServerServiceClient interface {
 	AttachIpv4Address(context.Context, *connect.Request[v1.AttachIpv4AddressRequest]) (*connect.Response[v1.AttachIpv4AddressResponse], error)
 	// DetachIpv4Address takes an address off its Server and keeps it, billed as
 	// before. If it was the main IPv4, the Server's next attached address becomes
-	// main. The guest keeps using it until its next DHCP renewal or a restart.
+	// main. The Server keeps the address configured until its next restart, and
+	// traffic from it stops at once, so restart the Server after detaching.
 	// Detaching an address that is not attached changes nothing. FAILED_PRECONDITION
 	// as for every call that changes a quarantined Server.
 	DetachIpv4Address(context.Context, *connect.Request[v1.DetachIpv4AddressRequest]) (*connect.Response[v1.DetachIpv4AddressResponse], error)
@@ -1652,8 +1653,8 @@ type ServerServiceHandler interface {
 	DeleteIpv4Address(context.Context, *connect.Request[v1.DeleteIpv4AddressRequest]) (*connect.Response[v1.DeleteIpv4AddressResponse], error)
 	// AttachIpv4Address attaches a held address to a Server of the same Workspace
 	// and Location, and takes effect at once. The first address attached to a
-	// Server is its main IPv4; a Server holds at most eight. The guest takes the
-	// change at its next DHCP renewal or a restart. FAILED_PRECONDITION while the
+	// Server is its main IPv4; a Server holds at most eight. A running Server
+	// starts using the address at its next restart. FAILED_PRECONDITION while the
 	// address is attached to another Server (detach it first), while the Server
 	// already holds eight, or as for every call that changes a quarantined Server.
 	// INVALID_ARGUMENT for a Server in another Location. NOT_FOUND for a Server or
@@ -1661,7 +1662,8 @@ type ServerServiceHandler interface {
 	AttachIpv4Address(context.Context, *connect.Request[v1.AttachIpv4AddressRequest]) (*connect.Response[v1.AttachIpv4AddressResponse], error)
 	// DetachIpv4Address takes an address off its Server and keeps it, billed as
 	// before. If it was the main IPv4, the Server's next attached address becomes
-	// main. The guest keeps using it until its next DHCP renewal or a restart.
+	// main. The Server keeps the address configured until its next restart, and
+	// traffic from it stops at once, so restart the Server after detaching.
 	// Detaching an address that is not attached changes nothing. FAILED_PRECONDITION
 	// as for every call that changes a quarantined Server.
 	DetachIpv4Address(context.Context, *connect.Request[v1.DetachIpv4AddressRequest]) (*connect.Response[v1.DetachIpv4AddressResponse], error)
