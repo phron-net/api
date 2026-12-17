@@ -28,7 +28,7 @@ tags:
       Servers: create, resize and delete a Server, power it on and off, its firewall, SSH keys, disk backups,
       Custom Operating Systems, Private Networks, Server series and traffic.
   - name: StorageService
-    description: Object Storage: buckets, access keys and bucket limits.
+    description: "Object Storage: buckets, access keys and bucket limits."
   - name: FileSystemService
     description: >-
       File Systems: create one over a bucket, resize its cache, attach and detach Mounts on Servers, and read the
