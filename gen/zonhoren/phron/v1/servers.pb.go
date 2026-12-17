@@ -2978,7 +2978,13 @@ type ListIpv4AddressesResponse struct {
 	// Whether IPv4 Addresses are offered to this Organization now. While it is
 	// false, buying, attaching and a create with addresses are refused; the
 	// addresses listed still answer.
-	Offered       bool `protobuf:"varint,2,opt,name=offered,proto3" json:"offered,omitempty"`
+	Offered bool `protobuf:"varint,2,opt,name=offered,proto3" json:"offered,omitempty"`
+	// The hourly price of one IPv4 Address in `currency`: the rate a Server's
+	// create form quotes (ServerSizePrice.ipv4_address_hourly_price). Empty while
+	// the platform offers none, or the price book has no rate for the Workspace.
+	Ipv4AddressHourlyPrice string `protobuf:"bytes,3,opt,name=ipv4_address_hourly_price,json=ipv4AddressHourlyPrice,proto3" json:"ipv4_address_hourly_price,omitempty"`
+	// The ISO 4217 code of ipv4_address_hourly_price; empty with it.
+	Currency      string `protobuf:"bytes,4,opt,name=currency,proto3" json:"currency,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3025,6 +3031,20 @@ func (x *ListIpv4AddressesResponse) GetOffered() bool {
 		return x.Offered
 	}
 	return false
+}
+
+func (x *ListIpv4AddressesResponse) GetIpv4AddressHourlyPrice() string {
+	if x != nil {
+		return x.Ipv4AddressHourlyPrice
+	}
+	return ""
+}
+
+func (x *ListIpv4AddressesResponse) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
 }
 
 type CreateIpv4AddressRequest struct {
@@ -7088,10 +7108,12 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\n" +
 	"ssh_key_id\x18\x01 \x01(\tR\bsshKeyId\"=\n" +
 	"\x18ListIpv4AddressesRequest\x12!\n" +
-	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"|\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"\xd3\x01\n" +
 	"\x19ListIpv4AddressesResponse\x12E\n" +
 	"\x0eipv4_addresses\x18\x01 \x03(\v2\x1e.zonhoren.phron.v1.Ipv4AddressR\ripv4Addresses\x12\x18\n" +
-	"\aoffered\x18\x02 \x01(\bR\aoffered\"x\n" +
+	"\aoffered\x18\x02 \x01(\bR\aoffered\x129\n" +
+	"\x19ipv4_address_hourly_price\x18\x03 \x01(\tR\x16ipv4AddressHourlyPrice\x12\x1a\n" +
+	"\bcurrency\x18\x04 \x01(\tR\bcurrency\"x\n" +
 	"\x18CreateIpv4AddressRequest\x12\x1a\n" +
 	"\blocation\x18\x01 \x01(\tR\blocation\x12!\n" +
 	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x1d\n" +
