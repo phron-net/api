@@ -2649,8 +2649,13 @@ type ServerSizePrice struct {
 	// (ServerSeriesRate.dedicated_server_fee), "0" for a Shared or Lite Server and
 	// for a series without one.
 	ServerFeeHourlyPrice string `protobuf:"bytes,8,opt,name=server_fee_hourly_price,json=serverFeeHourlyPrice,proto3" json:"server_fee_hourly_price,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// The hourly price of one IPv4 Address, as a decimal string in `currency`. It
+	// is not part of hourly_price: an address is billed on its own, for every hour
+	// it is held, attached to a Server or not. Empty while the price book has no
+	// rate for it (no IPv4 Address can then be bought).
+	Ipv4AddressHourlyPrice string `protobuf:"bytes,9,opt,name=ipv4_address_hourly_price,json=ipv4AddressHourlyPrice,proto3" json:"ipv4_address_hourly_price,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *ServerSizePrice) Reset() {
@@ -2721,6 +2726,13 @@ func (x *ServerSizePrice) GetUplinkHourlyPrice() string {
 func (x *ServerSizePrice) GetServerFeeHourlyPrice() string {
 	if x != nil {
 		return x.ServerFeeHourlyPrice
+	}
+	return ""
+}
+
+func (x *ServerSizePrice) GetIpv4AddressHourlyPrice() string {
+	if x != nil {
+		return x.Ipv4AddressHourlyPrice
 	}
 	return ""
 }
@@ -4381,14 +4393,15 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x11_max_shared_vcpusB\x16\n" +
 	"\x14_max_dedicated_vcpusB\x1e\n" +
 	"\x1c_own_prefix_min_shared_vcpusB!\n" +
-	"\x1f_own_prefix_min_dedicated_vcpusJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x0emax_memory_gibR\fmax_disk_gib\"\xc6\x02\n" +
+	"\x1f_own_prefix_min_dedicated_vcpusJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x0emax_memory_gibR\fmax_disk_gib\"\x81\x03\n" +
 	"\x0fServerSizePrice\x12!\n" +
 	"\fhourly_price\x18\x01 \x01(\tR\vhourlyPrice\x12J\n" +
 	"\"scheduled_disk_backup_hourly_price\x18\x03 \x01(\tR\x1escheduledDiskBackupHourlyPrice\x12\x1a\n" +
 	"\bcurrency\x18\x05 \x01(\tR\bcurrency\x125\n" +
 	"\x17own_prefix_hourly_price\x18\x06 \x01(\tR\x14ownPrefixHourlyPrice\x12.\n" +
 	"\x13uplink_hourly_price\x18\a \x01(\tR\x11uplinkHourlyPrice\x125\n" +
-	"\x17server_fee_hourly_price\x18\b \x01(\tR\x14serverFeeHourlyPriceJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05\"A\n" +
+	"\x17server_fee_hourly_price\x18\b \x01(\tR\x14serverFeeHourlyPrice\x129\n" +
+	"\x19ipv4_address_hourly_price\x18\t \x01(\tR\x16ipv4AddressHourlyPriceJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05\"A\n" +
 	"\x11ServerSizeProblem\x12\x14\n" +
 	"\x05field\x18\x01 \x01(\tR\x05field\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"\x85\x01\n" +
