@@ -472,7 +472,8 @@ type ServerServiceClient interface {
 	// opened for a Server. Phron answers after a waiting period; until then the
 	// Server's mail_ports reads REQUESTED. Idempotent while a request is
 	// pending; FAILED_PRECONDITION when the ports are already open or the Server
-	// is FAILED, DELETING or DELETED.
+	// is FAILED, DELETING or DELETED. A Server with a shared IPv6 /120 and no
+	// IPv4 Address has no address the ports could open on, and is refused.
 	RequestServerMailPorts(context.Context, *connect.Request[v1.RequestServerMailPortsRequest]) (*connect.Response[v1.RequestServerMailPortsResponse], error)
 	// EnrollServerDiskBackups turns scheduled disk backups on for a Server (they
 	// are optional; a new Server is not enrolled). From the next scheduled slot a
@@ -1692,7 +1693,8 @@ type ServerServiceHandler interface {
 	// opened for a Server. Phron answers after a waiting period; until then the
 	// Server's mail_ports reads REQUESTED. Idempotent while a request is
 	// pending; FAILED_PRECONDITION when the ports are already open or the Server
-	// is FAILED, DELETING or DELETED.
+	// is FAILED, DELETING or DELETED. A Server with a shared IPv6 /120 and no
+	// IPv4 Address has no address the ports could open on, and is refused.
 	RequestServerMailPorts(context.Context, *connect.Request[v1.RequestServerMailPortsRequest]) (*connect.Response[v1.RequestServerMailPortsResponse], error)
 	// EnrollServerDiskBackups turns scheduled disk backups on for a Server (they
 	// are optional; a new Server is not enrolled). From the next scheduled slot a
