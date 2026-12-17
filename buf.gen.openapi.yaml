@@ -1,0 +1,13 @@
+version: v2
+# The OpenAPI 3.1 description of the API, for the reference on phron.net. Local plugin only:
+# nothing is sent to a hosted generator. The version is pinned in scripts/tools.env.
+# The output goes to openapi/dist/, which is not committed: each release attaches it.
+clean: false
+plugins:
+  - local: protoc-gen-connect-openapi
+    out: openapi/dist
+    opt:
+      - base=openapi/base.yaml
+      - path=phron.openapi.yaml
+      - short-service-tags
+      - without-default-tags

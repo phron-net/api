@@ -94,6 +94,13 @@ Nothing is sent to a hosted generator.
   the last tag.
 - `ci` (pull requests) runs the same checks and fails if the generated code is
   not up to date.
+- Every release carries two files, which [phron.net](https://phron.net/docs/)
+  builds its API and Go reference from: `phron.openapi.yaml`, the OpenAPI 3.1
+  description of the API (made from `proto/` by `scripts/openapi.sh`, with
+  `protoc-gen-connect-openapi`, base in `openapi/base.yaml`), and
+  `phron-api.go.json`, the reference of the Go packages in `gen/` (made by
+  `scripts/reference.sh`). Both are at
+  `https://github.com/phron-net/api/releases/latest/download/<file>`.
 
 The `.proto` files are the same contract the service serves. Field names and
 numbers never change incompatibly.

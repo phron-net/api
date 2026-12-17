@@ -31,3 +31,9 @@ jobs:
         run: go vet ./...
       - name: go build
         run: go build ./...
+      # The references phron.net builds from each release: a doc comment or proto the generators
+      # cannot read fails here, not in the release job that needs the files.
+      - name: OpenAPI description
+        run: bash scripts/openapi.sh "$RUNNER_TEMP/phron.openapi.yaml"
+      - name: Go reference
+        run: bash scripts/reference.sh "$RUNNER_TEMP/phron-api.go.json"

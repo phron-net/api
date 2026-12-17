@@ -1,0 +1,30 @@
+openapi: 3.1.0
+info:
+  title: Phron API
+  summary: The Phron API for Servers, Object Storage, File Systems, Load Balancers and Workspaces.
+  description: >-
+    Every call is an HTTPS POST of a JSON body to
+    https://api.phron.net/zonhoren.phron.v1.<Service>/<Method>, signed in with an
+    access token of an API client of your Organization.
+  version: 1.0.0
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: https://api.phron.net
+security:
+  - bearer: []
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: >-
+        The access token of an API client of your Organization, from the OAuth 2.0
+        client-credentials grant.
+tags:
+  - name: ServerService
+  - name: StorageService
+  - name: FileSystemService
+  - name: LoadBalancerService
+  - name: WorkspaceService

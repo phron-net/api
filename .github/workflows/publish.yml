@@ -61,3 +61,20 @@ jobs:
           git tag "$next" HEAD
           git push -q origin "$next"
           echo "Tagged ${next} on $(git rev-parse --short HEAD)." | tee -a "$GITHUB_STEP_SUMMARY"
+      # Each release carries the references phron.net builds its API and client library reference
+      # from (https://github.com/phron-net/api/releases/latest/download/<file>), so a release
+      # updates the docs site with no hand step. The newest tag gets them on every run, so a
+      # release made before this step existed is back-filled by the next push to main.
+      - name: Attach the references to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag=$(git tag -l 'v*' --sort=-v:refname | head -n1)
+          bash scripts/openapi.sh "$RUNNER_TEMP/phron.openapi.yaml"
+          bash scripts/reference.sh "$RUNNER_TEMP/phron-api.go.json"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --verify-tag --title "$tag" \
+              --notes "Phron API ${tag}: the protos, the generated Go client, the OpenAPI description and the Go reference."
+          fi
+          gh release upload "$tag" "$RUNNER_TEMP/phron.openapi.yaml" "$RUNNER_TEMP/phron-api.go.json" --clobber
