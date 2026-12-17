@@ -10,4 +10,3 @@ plugins:
       - base=openapi/base.yaml
       - path=phron.openapi.yaml
       - short-service-tags
-      - without-default-tags
