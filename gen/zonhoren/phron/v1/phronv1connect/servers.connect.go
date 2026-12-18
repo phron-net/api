@@ -239,7 +239,7 @@ type ServerServiceClient interface {
 	ListServerLocations(context.Context, *connect.Request[v1.ListServerLocationsRequest]) (*connect.Response[v1.ListServerLocationsResponse], error)
 	// CreateServer creates a Server and starts its build. Billing starts when it
 	// is accepted. FAILED_PRECONDITION when the balance is not positive or the
-	// Organization has not passed its identity check (a pass never runs out);
+	// Organization has not completed its account setup (once complete, it stays complete);
 	// RESOURCE_EXHAUSTED when the platform has no room for another Server of that
 	// size in the chosen Location (the message says so and nothing is charged);
 	// INVALID_ARGUMENT for a Location that is unknown or not offered now;
@@ -1463,7 +1463,7 @@ type ServerServiceHandler interface {
 	ListServerLocations(context.Context, *connect.Request[v1.ListServerLocationsRequest]) (*connect.Response[v1.ListServerLocationsResponse], error)
 	// CreateServer creates a Server and starts its build. Billing starts when it
 	// is accepted. FAILED_PRECONDITION when the balance is not positive or the
-	// Organization has not passed its identity check (a pass never runs out);
+	// Organization has not completed its account setup (once complete, it stays complete);
 	// RESOURCE_EXHAUSTED when the platform has no room for another Server of that
 	// size in the chosen Location (the message says so and nothing is charged);
 	// INVALID_ARGUMENT for a Location that is unknown or not offered now;
