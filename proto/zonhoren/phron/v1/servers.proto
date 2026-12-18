@@ -839,6 +839,21 @@ message CreateServerRequest {
   // (CreateIpv4Address's refusals). INVALID_ARGUMENT above eight. Part of what an
   // idempotent retry must repeat.
   int32 new_ipv4_addresses = 21;
+  // IPv4 Addresses the Workspace already holds, attached to the Server at
+  // creation instead of bought: each must be held by the Workspace, in the
+  // Server's Location and attached to no Server (NOT_FOUND for an address that
+  // is not the caller's or is deleted; FAILED_PRECONDITION for one that is
+  // attached to another Server or retired; INVALID_ARGUMENT for one listed
+  // twice). They come first, so the first is the Server's main IPv4, and the
+  // addresses of new_ipv4_addresses follow. At most eight in all. Part of what
+  // an idempotent retry must repeat: the same ids in the same order. The create
+  // is all or nothing, as for new_ipv4_addresses.
+  repeated string ipv4_address_ids = 22;
+  // Buy the new addresses (new_ipv4_addresses) fresh, as CreateIpv4Address's
+  // fresh does: each gives up the address a plain purchase would give back, and
+  // costs ListIpv4AddressesResponse.ipv4_address_switch_price once. Part of what
+  // an idempotent retry must repeat.
+  bool fresh_ipv4_addresses = 23;
 }
 
 message CreateServerResponse {
@@ -870,6 +885,14 @@ message GetServerResponse {
 
 message DeleteServerRequest {
   string server_id = 1;
+  // What happens to the Server's attached IPv4 Addresses when the Server is
+  // deleted. False (the default) keeps them: each is detached, stays held in
+  // its Workspace and is billed as held until the customer deletes it
+  // (DeleteIpv4Address). True deletes them with the Server: each is removed at
+  // the end of the deletion, stops being billed then, and is no longer held. The
+  // choice is made by the first request of a deletion; a repeat answers the
+  // Server as it is.
+  bool delete_ipv4_addresses = 2;
 }
 
 message DeleteServerResponse {
@@ -1187,6 +1210,30 @@ message ListIpv4AddressesResponse {
   string ipv4_address_hourly_price = 3;
   // The ISO 4217 code of ipv4_address_hourly_price; empty with it.
   string currency = 4;
+  // The IPv4 Addresses an Organization gave back by deleting them, in each Location, that come back to it on its next
+  // purchase there, newest deleted first (the first is the one a plain purchase takes). An address leaves this list when a
+  // purchase takes it back, when a switch gives it up, and 10 days after its deletion. Its Organization's only, in every
+  // Workspace.
+  repeated RecentlyDeletedIpv4Address recently_deleted = 5;
+  // The one-time fee of a switch (CreateIpv4Address with fresh, or CreateServer
+  // with fresh_ipv4_addresses): one switch gives up the address a plain purchase
+  // would take back and costs this, in `currency`. Empty while the platform
+  // prices no switch for the Workspace.
+  string ipv4_address_switch_price = 6;
+}
+
+// An IPv4 Address the Organization deleted and that comes back to it on its next purchase in its Location (see
+// ListIpv4AddressesResponse.recently_deleted).
+message RecentlyDeletedIpv4Address {
+  // The Location (Location.id) the address is in.
+  string location = 1;
+  // The address in dotted form.
+  string address = 2;
+  // When the address was deleted.
+  google.protobuf.Timestamp deleted_at = 3;
+  // The address stops coming back to the Organization at this time, 10 days after the deletion; after it the address
+  // goes to the public stock.
+  google.protobuf.Timestamp comes_back_until = 4;
 }
 
 message CreateIpv4AddressRequest {
@@ -1201,6 +1248,14 @@ message CreateIpv4AddressRequest {
   // retry, so a retry cannot buy a second address. Required. Scoped to the
   // Organization.
   string request_id = 3;
+  // Ask for a fresh address instead of the one a purchase would give back (the
+  // most recently deleted of the Organization's, see
+  // ListIpv4AddressesResponse.recently_deleted). The address given up is then
+  // gone for this Organization, and the purchase costs
+  // ListIpv4AddressesResponse.ipv4_address_switch_price once. With nothing to
+  // give back, the purchase is a plain one and costs nothing. Part of what a
+  // retry must repeat.
+  bool fresh = 4;
 }
 
 message CreateIpv4AddressResponse {
@@ -1208,6 +1263,10 @@ message CreateIpv4AddressResponse {
 }
 
 message DeleteIpv4AddressRequest {
+  // The address to delete. It is then not billed from its deletion, and it
+  // comes back to the Organization on its next purchase in its Location for 10
+  // days (ListIpv4AddressesResponse.recently_deleted); after that it may be given
+  // to another customer.
   string ipv4_address_id = 1;
 }
 
