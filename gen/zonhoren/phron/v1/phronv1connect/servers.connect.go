@@ -323,8 +323,8 @@ type ServerServiceClient interface {
 	//   Shared it is applied as a larger size is, and keeps its address; to
 	//   1 Gbps Shared no disk is copied. The tier's fee is charged for every
 	//   hour in which the Server held 10 Gbps Shared at any moment;
-	// - an own /64 bought, given up (own_prefix), or removed because the new
-	//   size is below the series' threshold: it restarts with its new address.
+	// - an own /64 bought or given up (own_prefix): it restarts with its new
+	//   address.
 	// A stopped Server stays stopped and starts with the new size. An hour is
 	// billed at the most expensive size allocated during it: a larger size from
 	// the hour of the resize, a smaller one from the hour after the Server has
@@ -373,10 +373,9 @@ type ServerServiceClient interface {
 	// Location. A cold move, only on the customer's request: the platform never
 	// does it by itself. The Server is stopped if it is running, moved, and
 	// started again, so it restarts (a Server that was stopped stays stopped);
-	// its disk, address, firewall, disk backups and billing are kept, except that
-	// a bought own /64 is removed when the size is below the target series'
-	// threshold (the Server gets a /120 block and a new address). The Server's
-	// disk and its firmware state move to a host of the target series with it:
+	// its disk, address (its own /64 included), firewall, disk backups and billing
+	// are kept. The Server's disk and its firmware state move to a host of the
+	// target series with it:
 	// they are copied while the Server is stopped, so a running Server is down
 	// for about the option's downtime_minutes (QuoteServerSeriesChange); a stopped
 	// one is copied and stays stopped. The new boot
@@ -1547,8 +1546,8 @@ type ServerServiceHandler interface {
 	//   Shared it is applied as a larger size is, and keeps its address; to
 	//   1 Gbps Shared no disk is copied. The tier's fee is charged for every
 	//   hour in which the Server held 10 Gbps Shared at any moment;
-	// - an own /64 bought, given up (own_prefix), or removed because the new
-	//   size is below the series' threshold: it restarts with its new address.
+	// - an own /64 bought or given up (own_prefix): it restarts with its new
+	//   address.
 	// A stopped Server stays stopped and starts with the new size. An hour is
 	// billed at the most expensive size allocated during it: a larger size from
 	// the hour of the resize, a smaller one from the hour after the Server has
@@ -1597,10 +1596,9 @@ type ServerServiceHandler interface {
 	// Location. A cold move, only on the customer's request: the platform never
 	// does it by itself. The Server is stopped if it is running, moved, and
 	// started again, so it restarts (a Server that was stopped stays stopped);
-	// its disk, address, firewall, disk backups and billing are kept, except that
-	// a bought own /64 is removed when the size is below the target series'
-	// threshold (the Server gets a /120 block and a new address). The Server's
-	// disk and its firmware state move to a host of the target series with it:
+	// its disk, address (its own /64 included), firewall, disk backups and billing
+	// are kept. The Server's disk and its firmware state move to a host of the
+	// target series with it:
 	// they are copied while the Server is stopped, so a running Server is down
 	// for about the option's downtime_minutes (QuoteServerSeriesChange); a stopped
 	// one is copied and stays stopped. The new boot

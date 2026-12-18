@@ -2322,9 +2322,6 @@ type ServerSizeRules struct {
 	// The upper limits of each Server series, one entry per series that has a
 	// limit of its own. The maximums above apply to a series with no entry, and
 	// to a field an entry leaves out. The minimums are the same in every series.
-	// Whether a size may buy its own /64 is only the
-	// series' (an entry's own_prefix_min_* fields): a series with no entry offers
-	// no own /64.
 	SeriesLimits []*ServerSeriesSizeLimits `protobuf:"bytes,14,rep,name=series_limits,json=seriesLimits,proto3" json:"series_limits,omitempty"`
 	// The memory options of each Server series and every size each one sells: a
 	// Server's memory is always the figure of one option of its series for its
@@ -2563,17 +2560,8 @@ type ServerSeriesSizeLimits struct {
 	// Each limit is absent when the series has none of its own: the maximum of ServerSizeRules applies.
 	MaxSharedVcpus    *int32 `protobuf:"varint,2,opt,name=max_shared_vcpus,json=maxSharedVcpus,proto3,oneof" json:"max_shared_vcpus,omitempty"`
 	MaxDedicatedVcpus *int32 `protobuf:"varint,3,opt,name=max_dedicated_vcpus,json=maxDedicatedVcpus,proto3,oneof" json:"max_dedicated_vcpus,omitempty"`
-	// From this many vCPUs of the tier on, a Server of this series may buy its own
-	// IPv6 /64 (CreateServerRequest.own_prefix) at
-	// ServerPrice.own_prefix_hourly_price; every Server without one has its own
-	// /120 block, free, whatever its size. Absent: the series offers no own /64
-	// for that tier. A resize or a series change that takes a Server that bought
-	// one below the threshold removes it: the Server goes back to a free /120
-	// block and its address changes.
-	OwnPrefixMinSharedVcpus    *int32 `protobuf:"varint,6,opt,name=own_prefix_min_shared_vcpus,json=ownPrefixMinSharedVcpus,proto3,oneof" json:"own_prefix_min_shared_vcpus,omitempty"`
-	OwnPrefixMinDedicatedVcpus *int32 `protobuf:"varint,7,opt,name=own_prefix_min_dedicated_vcpus,json=ownPrefixMinDedicatedVcpus,proto3,oneof" json:"own_prefix_min_dedicated_vcpus,omitempty"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *ServerSeriesSizeLimits) Reset() {
@@ -2623,20 +2611,6 @@ func (x *ServerSeriesSizeLimits) GetMaxSharedVcpus() int32 {
 func (x *ServerSeriesSizeLimits) GetMaxDedicatedVcpus() int32 {
 	if x != nil && x.MaxDedicatedVcpus != nil {
 		return *x.MaxDedicatedVcpus
-	}
-	return 0
-}
-
-func (x *ServerSeriesSizeLimits) GetOwnPrefixMinSharedVcpus() int32 {
-	if x != nil && x.OwnPrefixMinSharedVcpus != nil {
-		return *x.OwnPrefixMinSharedVcpus
-	}
-	return 0
-}
-
-func (x *ServerSeriesSizeLimits) GetOwnPrefixMinDedicatedVcpus() int32 {
-	if x != nil && x.OwnPrefixMinDedicatedVcpus != nil {
-		return *x.OwnPrefixMinDedicatedVcpus
 	}
 	return 0
 }
@@ -2752,8 +2726,8 @@ func (x *ServerSizePrice) GetIpv4AddressHourlyPrice() string {
 }
 
 // Why a size is refused. field is one of "tier", "vcpus", "memory_gib",
-// "disk_gib", "own_prefix" (an own /64 asked for a size or series that does
-// not offer one), "uplink" (an uplink tier that is not sold), "disk_kind" (a
+// "disk_gib", "own_prefix" (an own /64 asked in a currency with no rate for
+// one), "uplink" (an uplink tier that is not sold), "disk_kind" (a
 // disk kind the series or the boot cannot have); reason is a sentence for the
 // customer.
 type ServerSizeProblem struct {
@@ -4406,18 +4380,14 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\fmin_disk_gib\x18\x04 \x01(\x05R\n" +
 	"minDiskGib\x12 \n" +
 	"\fmax_disk_gib\x18\x05 \x01(\x05R\n" +
-	"maxDiskGib\"\xc3\x03\n" +
+	"maxDiskGib\"\xbd\x02\n" +
 	"\x16ServerSeriesSizeLimits\x12\x1f\n" +
 	"\vseries_code\x18\x01 \x01(\tR\n" +
 	"seriesCode\x12-\n" +
 	"\x10max_shared_vcpus\x18\x02 \x01(\x05H\x00R\x0emaxSharedVcpus\x88\x01\x01\x123\n" +
-	"\x13max_dedicated_vcpus\x18\x03 \x01(\x05H\x01R\x11maxDedicatedVcpus\x88\x01\x01\x12A\n" +
-	"\x1bown_prefix_min_shared_vcpus\x18\x06 \x01(\x05H\x02R\x17ownPrefixMinSharedVcpus\x88\x01\x01\x12G\n" +
-	"\x1eown_prefix_min_dedicated_vcpus\x18\a \x01(\x05H\x03R\x1aownPrefixMinDedicatedVcpus\x88\x01\x01B\x13\n" +
+	"\x13max_dedicated_vcpus\x18\x03 \x01(\x05H\x01R\x11maxDedicatedVcpus\x88\x01\x01B\x13\n" +
 	"\x11_max_shared_vcpusB\x16\n" +
-	"\x14_max_dedicated_vcpusB\x1e\n" +
-	"\x1c_own_prefix_min_shared_vcpusB!\n" +
-	"\x1f_own_prefix_min_dedicated_vcpusJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x0emax_memory_gibR\fmax_disk_gib\"\x81\x03\n" +
+	"\x14_max_dedicated_vcpusJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bR\x0emax_memory_gibR\fmax_disk_gibR\x1bown_prefix_min_shared_vcpusR\x1eown_prefix_min_dedicated_vcpus\"\x81\x03\n" +
 	"\x0fServerSizePrice\x12!\n" +
 	"\fhourly_price\x18\x01 \x01(\tR\vhourlyPrice\x12J\n" +
 	"\"scheduled_disk_backup_hourly_price\x18\x03 \x01(\tR\x1escheduledDiskBackupHourlyPrice\x12\x1a\n" +
