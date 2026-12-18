@@ -22,84 +22,84 @@ const (
 )
 
 // Where a storage (shared or dedicated) is in its life.
-type StorageTenantState int32
+type StorageState int32
 
 const (
-	StorageTenantState_STORAGE_TENANT_STATE_UNSPECIFIED StorageTenantState = 0
+	StorageState_STORAGE_STATE_UNSPECIFIED StorageState = 0
 	// No storage exists yet (shared storage is created with its first
 	// bucket).
-	StorageTenantState_STORAGE_TENANT_STATE_NOT_CREATED StorageTenantState = 1
+	StorageState_STORAGE_STATE_NOT_CREATED StorageState = 1
 	// Being prepared; the first bucket is created once it is ready.
-	StorageTenantState_STORAGE_TENANT_STATE_PROVISIONING StorageTenantState = 2
-	StorageTenantState_STORAGE_TENANT_STATE_ACTIVE       StorageTenantState = 3
+	StorageState_STORAGE_STATE_PROVISIONING StorageState = 2
+	StorageState_STORAGE_STATE_ACTIVE       StorageState = 3
 	// The Workspace's balance is used up, or a Budget stopped it: all access is
 	// blocked and the data is kept. A used-up balance deletes the storage at
 	// once; a Budget stop keeps it until the Workspace's Spend state is ok again.
-	StorageTenantState_STORAGE_TENANT_STATE_FROZEN StorageTenantState = 5
+	StorageState_STORAGE_STATE_FROZEN StorageState = 5
 	// The platform lacks room to grow the storage: writes denied, reads
 	// continue.
-	StorageTenantState_STORAGE_TENANT_STATE_CAPACITY_BLOCKED StorageTenantState = 7
+	StorageState_STORAGE_STATE_CAPACITY_BLOCKED StorageState = 7
 	// The Organization is suspended by Phron: the same freeze as FROZEN, but
 	// a top-up does not lift it.
-	StorageTenantState_STORAGE_TENANT_STATE_SUSPENDED StorageTenantState = 8
+	StorageState_STORAGE_STATE_SUSPENDED StorageState = 8
 	// The customer deleted the storage, or the platform did because the
 	// balance was used up; the teardown is in progress.
-	StorageTenantState_STORAGE_TENANT_STATE_DELETING StorageTenantState = 9
+	StorageState_STORAGE_STATE_DELETING StorageState = 9
 	// Preparing the storage failed; whatever was
 	// started has been removed. Asking for a bucket again prepares it again.
-	StorageTenantState_STORAGE_TENANT_STATE_FAILED StorageTenantState = 10
+	StorageState_STORAGE_STATE_FAILED StorageState = 10
 )
 
-// Enum value maps for StorageTenantState.
+// Enum value maps for StorageState.
 var (
-	StorageTenantState_name = map[int32]string{
-		0:  "STORAGE_TENANT_STATE_UNSPECIFIED",
-		1:  "STORAGE_TENANT_STATE_NOT_CREATED",
-		2:  "STORAGE_TENANT_STATE_PROVISIONING",
-		3:  "STORAGE_TENANT_STATE_ACTIVE",
-		5:  "STORAGE_TENANT_STATE_FROZEN",
-		7:  "STORAGE_TENANT_STATE_CAPACITY_BLOCKED",
-		8:  "STORAGE_TENANT_STATE_SUSPENDED",
-		9:  "STORAGE_TENANT_STATE_DELETING",
-		10: "STORAGE_TENANT_STATE_FAILED",
+	StorageState_name = map[int32]string{
+		0:  "STORAGE_STATE_UNSPECIFIED",
+		1:  "STORAGE_STATE_NOT_CREATED",
+		2:  "STORAGE_STATE_PROVISIONING",
+		3:  "STORAGE_STATE_ACTIVE",
+		5:  "STORAGE_STATE_FROZEN",
+		7:  "STORAGE_STATE_CAPACITY_BLOCKED",
+		8:  "STORAGE_STATE_SUSPENDED",
+		9:  "STORAGE_STATE_DELETING",
+		10: "STORAGE_STATE_FAILED",
 	}
-	StorageTenantState_value = map[string]int32{
-		"STORAGE_TENANT_STATE_UNSPECIFIED":      0,
-		"STORAGE_TENANT_STATE_NOT_CREATED":      1,
-		"STORAGE_TENANT_STATE_PROVISIONING":     2,
-		"STORAGE_TENANT_STATE_ACTIVE":           3,
-		"STORAGE_TENANT_STATE_FROZEN":           5,
-		"STORAGE_TENANT_STATE_CAPACITY_BLOCKED": 7,
-		"STORAGE_TENANT_STATE_SUSPENDED":        8,
-		"STORAGE_TENANT_STATE_DELETING":         9,
-		"STORAGE_TENANT_STATE_FAILED":           10,
+	StorageState_value = map[string]int32{
+		"STORAGE_STATE_UNSPECIFIED":      0,
+		"STORAGE_STATE_NOT_CREATED":      1,
+		"STORAGE_STATE_PROVISIONING":     2,
+		"STORAGE_STATE_ACTIVE":           3,
+		"STORAGE_STATE_FROZEN":           5,
+		"STORAGE_STATE_CAPACITY_BLOCKED": 7,
+		"STORAGE_STATE_SUSPENDED":        8,
+		"STORAGE_STATE_DELETING":         9,
+		"STORAGE_STATE_FAILED":           10,
 	}
 )
 
-func (x StorageTenantState) Enum() *StorageTenantState {
-	p := new(StorageTenantState)
+func (x StorageState) Enum() *StorageState {
+	p := new(StorageState)
 	*p = x
 	return p
 }
 
-func (x StorageTenantState) String() string {
+func (x StorageState) String() string {
 	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
 }
 
-func (StorageTenantState) Descriptor() protoreflect.EnumDescriptor {
+func (StorageState) Descriptor() protoreflect.EnumDescriptor {
 	return file_zonhoren_phron_v1_storage_common_proto_enumTypes[0].Descriptor()
 }
 
-func (StorageTenantState) Type() protoreflect.EnumType {
+func (StorageState) Type() protoreflect.EnumType {
 	return &file_zonhoren_phron_v1_storage_common_proto_enumTypes[0]
 }
 
-func (x StorageTenantState) Number() protoreflect.EnumNumber {
+func (x StorageState) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
-// Deprecated: Use StorageTenantState.Descriptor instead.
-func (StorageTenantState) EnumDescriptor() ([]byte, []int) {
+// Deprecated: Use StorageState.Descriptor instead.
+func (StorageState) EnumDescriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_storage_common_proto_rawDescGZIP(), []int{0}
 }
 
@@ -469,18 +469,18 @@ const file_zonhoren_phron_v1_storage_common_proto_rawDesc = "" +
 	"\x11StorageLimitState\x12:\n" +
 	"\x05phase\x18\x01 \x01(\x0e2$.zonhoren.phron.v1.StorageLimitPhaseR\x05phase\x12#\n" +
 	"\rservers_ready\x18\x02 \x01(\x05R\fserversReady\x12#\n" +
-	"\rservers_total\x18\x03 \x01(\x05R\fserversTotal*\xb6\x03\n" +
-	"\x12StorageTenantState\x12$\n" +
-	" STORAGE_TENANT_STATE_UNSPECIFIED\x10\x00\x12$\n" +
-	" STORAGE_TENANT_STATE_NOT_CREATED\x10\x01\x12%\n" +
-	"!STORAGE_TENANT_STATE_PROVISIONING\x10\x02\x12\x1f\n" +
-	"\x1bSTORAGE_TENANT_STATE_ACTIVE\x10\x03\x12\x1f\n" +
-	"\x1bSTORAGE_TENANT_STATE_FROZEN\x10\x05\x12)\n" +
-	"%STORAGE_TENANT_STATE_CAPACITY_BLOCKED\x10\a\x12\"\n" +
-	"\x1eSTORAGE_TENANT_STATE_SUSPENDED\x10\b\x12!\n" +
-	"\x1dSTORAGE_TENANT_STATE_DELETING\x10\t\x12\x1f\n" +
-	"\x1bSTORAGE_TENANT_STATE_FAILED\x10\n" +
-	"\"\x04\b\x04\x10\x04\"\x04\b\x06\x10\x06*#STORAGE_TENANT_STATE_WRITES_BLOCKED*'STORAGE_TENANT_STATE_FLAGGED_FOR_REVIEW*\xcb\x01\n" +
+	"\rservers_total\x18\x03 \x01(\x05R\fserversTotal*\xe3\x02\n" +
+	"\fStorageState\x12\x1d\n" +
+	"\x19STORAGE_STATE_UNSPECIFIED\x10\x00\x12\x1d\n" +
+	"\x19STORAGE_STATE_NOT_CREATED\x10\x01\x12\x1e\n" +
+	"\x1aSTORAGE_STATE_PROVISIONING\x10\x02\x12\x18\n" +
+	"\x14STORAGE_STATE_ACTIVE\x10\x03\x12\x18\n" +
+	"\x14STORAGE_STATE_FROZEN\x10\x05\x12\"\n" +
+	"\x1eSTORAGE_STATE_CAPACITY_BLOCKED\x10\a\x12\x1b\n" +
+	"\x17STORAGE_STATE_SUSPENDED\x10\b\x12\x1a\n" +
+	"\x16STORAGE_STATE_DELETING\x10\t\x12\x18\n" +
+	"\x14STORAGE_STATE_FAILED\x10\n" +
+	"\"\x04\b\x04\x10\x04\"\x04\b\x06\x10\x06*\x1cSTORAGE_STATE_WRITES_BLOCKED* STORAGE_STATE_FLAGGED_FOR_REVIEW*\xcb\x01\n" +
 	"\x17StoragePermissionPreset\x12)\n" +
 	"%STORAGE_PERMISSION_PRESET_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eSTORAGE_PERMISSION_PRESET_FULL\x10\x01\x120\n" +
@@ -524,7 +524,7 @@ func file_zonhoren_phron_v1_storage_common_proto_rawDescGZIP() []byte {
 var file_zonhoren_phron_v1_storage_common_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
 var file_zonhoren_phron_v1_storage_common_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_zonhoren_phron_v1_storage_common_proto_goTypes = []any{
-	(StorageTenantState)(0),      // 0: zonhoren.phron.v1.StorageTenantState
+	(StorageState)(0),            // 0: zonhoren.phron.v1.StorageState
 	(StoragePermissionPreset)(0), // 1: zonhoren.phron.v1.StoragePermissionPreset
 	(StorageKeyOwnerKind)(0),     // 2: zonhoren.phron.v1.StorageKeyOwnerKind
 	(StorageKeyStatus)(0),        // 3: zonhoren.phron.v1.StorageKeyStatus

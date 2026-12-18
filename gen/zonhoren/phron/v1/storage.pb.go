@@ -718,7 +718,7 @@ func (x *StoragePricing) GetEgressInternetFreeStoredRatio() string {
 
 type GetStorageOverviewResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	State StorageTenantState     `protobuf:"varint,1,opt,name=state,proto3,enum=zonhoren.phron.v1.StorageTenantState" json:"state,omitempty"`
+	State StorageState           `protobuf:"varint,1,opt,name=state,proto3,enum=zonhoren.phron.v1.StorageState" json:"state,omitempty"`
 	// The storage's S3 endpoint (an https URL), empty until the storage exists.
 	// S3 tools use path-style addressing against it.
 	EndpointUrl string `protobuf:"bytes,2,opt,name=endpoint_url,json=endpointUrl,proto3" json:"endpoint_url,omitempty"`
@@ -794,11 +794,11 @@ func (*GetStorageOverviewResponse) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *GetStorageOverviewResponse) GetState() StorageTenantState {
+func (x *GetStorageOverviewResponse) GetState() StorageState {
 	if x != nil {
 		return x.State
 	}
-	return StorageTenantState_STORAGE_TENANT_STATE_UNSPECIFIED
+	return StorageState_STORAGE_STATE_UNSPECIFIED
 }
 
 func (x *GetStorageOverviewResponse) GetEndpointUrl() string {
@@ -895,8 +895,8 @@ type StorageCellSummary struct {
 	// The S3 signing region of the Location, e.g. "eu-fsn-1".
 	Region string `protobuf:"bytes,3,opt,name=region,proto3" json:"region,omitempty"`
 	// The endpoint S3 tools use (path-style), empty while no endpoint serves it.
-	EndpointUrl string             `protobuf:"bytes,4,opt,name=endpoint_url,json=endpointUrl,proto3" json:"endpoint_url,omitempty"`
-	State       StorageTenantState `protobuf:"varint,5,opt,name=state,proto3,enum=zonhoren.phron.v1.StorageTenantState" json:"state,omitempty"`
+	EndpointUrl string       `protobuf:"bytes,4,opt,name=endpoint_url,json=endpointUrl,proto3" json:"endpoint_url,omitempty"`
+	State       StorageState `protobuf:"varint,5,opt,name=state,proto3,enum=zonhoren.phron.v1.StorageState" json:"state,omitempty"`
 	// The text every bucket name of the Cell starts with.
 	BucketNamePrefix string                       `protobuf:"bytes,6,opt,name=bucket_name_prefix,json=bucketNamePrefix,proto3" json:"bucket_name_prefix,omitempty"`
 	Provisioning     *StorageProvisioningProgress `protobuf:"bytes,7,opt,name=provisioning,proto3,oneof" json:"provisioning,omitempty"`
@@ -968,11 +968,11 @@ func (x *StorageCellSummary) GetEndpointUrl() string {
 	return ""
 }
 
-func (x *StorageCellSummary) GetState() StorageTenantState {
+func (x *StorageCellSummary) GetState() StorageState {
 	if x != nil {
 		return x.State
 	}
-	return StorageTenantState_STORAGE_TENANT_STATE_UNSPECIFIED
+	return StorageState_STORAGE_STATE_UNSPECIFIED
 }
 
 func (x *StorageCellSummary) GetBucketNamePrefix() string {
@@ -1570,7 +1570,7 @@ type CreateStorageBucketResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Absent while the storage is still being prepared.
 	Bucket        *StorageBucketItem           `protobuf:"bytes,1,opt,name=bucket,proto3,oneof" json:"bucket,omitempty"`
-	State         StorageTenantState           `protobuf:"varint,2,opt,name=state,proto3,enum=zonhoren.phron.v1.StorageTenantState" json:"state,omitempty"`
+	State         StorageState                 `protobuf:"varint,2,opt,name=state,proto3,enum=zonhoren.phron.v1.StorageState" json:"state,omitempty"`
 	Provisioning  *StorageProvisioningProgress `protobuf:"bytes,3,opt,name=provisioning,proto3,oneof" json:"provisioning,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1613,11 +1613,11 @@ func (x *CreateStorageBucketResponse) GetBucket() *StorageBucketItem {
 	return nil
 }
 
-func (x *CreateStorageBucketResponse) GetState() StorageTenantState {
+func (x *CreateStorageBucketResponse) GetState() StorageState {
 	if x != nil {
 		return x.State
 	}
-	return StorageTenantState_STORAGE_TENANT_STATE_UNSPECIFIED
+	return StorageState_STORAGE_STATE_UNSPECIFIED
 }
 
 func (x *CreateStorageBucketResponse) GetProvisioning() *StorageProvisioningProgress {
@@ -3115,7 +3115,7 @@ func (x *DeleteStorageRequest) GetDedicatedHiveId() string {
 
 type DeleteStorageResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	State         StorageTenantState     `protobuf:"varint,1,opt,name=state,proto3,enum=zonhoren.phron.v1.StorageTenantState" json:"state,omitempty"`
+	State         StorageState           `protobuf:"varint,1,opt,name=state,proto3,enum=zonhoren.phron.v1.StorageState" json:"state,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3150,11 +3150,11 @@ func (*DeleteStorageResponse) Descriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{40}
 }
 
-func (x *DeleteStorageResponse) GetState() StorageTenantState {
+func (x *DeleteStorageResponse) GetState() StorageState {
 	if x != nil {
 		return x.State
 	}
-	return StorageTenantState_STORAGE_TENANT_STATE_UNSPECIFIED
+	return StorageState_STORAGE_STATE_UNSPECIFIED
 }
 
 // Dedicated storage as the customer sees it: the Organization's own storage in
@@ -3172,8 +3172,8 @@ type DedicatedHive struct {
 	Region string `protobuf:"bytes,4,opt,name=region,proto3" json:"region,omitempty"`
 	// The endpoint S3 tools use (path-style): https://<label>.<region>.standard.phronobjects.com,
 	// where the label is opaque and never reused.
-	EndpointUrl string             `protobuf:"bytes,5,opt,name=endpoint_url,json=endpointUrl,proto3" json:"endpoint_url,omitempty"`
-	State       StorageTenantState `protobuf:"varint,6,opt,name=state,proto3,enum=zonhoren.phron.v1.StorageTenantState" json:"state,omitempty"`
+	EndpointUrl string       `protobuf:"bytes,5,opt,name=endpoint_url,json=endpointUrl,proto3" json:"endpoint_url,omitempty"`
+	State       StorageState `protobuf:"varint,6,opt,name=state,proto3,enum=zonhoren.phron.v1.StorageState" json:"state,omitempty"`
 	// Set only while state is PROVISIONING.
 	Provisioning *StorageProvisioningProgress `protobuf:"bytes,7,opt,name=provisioning,proto3,oneof" json:"provisioning,omitempty"`
 	Usage        *StorageUsage                `protobuf:"bytes,8,opt,name=usage,proto3" json:"usage,omitempty"`
@@ -3254,11 +3254,11 @@ func (x *DedicatedHive) GetEndpointUrl() string {
 	return ""
 }
 
-func (x *DedicatedHive) GetState() StorageTenantState {
+func (x *DedicatedHive) GetState() StorageState {
 	if x != nil {
 		return x.State
 	}
-	return StorageTenantState_STORAGE_TENANT_STATE_UNSPECIFIED
+	return StorageState_STORAGE_STATE_UNSPECIFIED
 }
 
 func (x *DedicatedHive) GetProvisioning() *StorageProvisioningProgress {
@@ -4001,9 +4001,9 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x11price_per_gb_hour\x18\x06 \x01(\tR\x0epricePerGbHour\x12>\n" +
 	"\x1cprice_per_tb_egress_internet\x18\a \x01(\tR\x18pricePerTbEgressInternet\x125\n" +
 	"\x17egress_internet_free_gb\x18\b \x01(\x05R\x14egressInternetFreeGb\x12H\n" +
-	"!egress_internet_free_stored_ratio\x18\t \x01(\tR\x1degressInternetFreeStoredRatioJ\x04\b\x02\x10\x03R\x13monthly_minimum_usd\"\xa0\x06\n" +
-	"\x1aGetStorageOverviewResponse\x12;\n" +
-	"\x05state\x18\x01 \x01(\x0e2%.zonhoren.phron.v1.StorageTenantStateR\x05state\x12!\n" +
+	"!egress_internet_free_stored_ratio\x18\t \x01(\tR\x1degressInternetFreeStoredRatioJ\x04\b\x02\x10\x03R\x13monthly_minimum_usd\"\x9a\x06\n" +
+	"\x1aGetStorageOverviewResponse\x125\n" +
+	"\x05state\x18\x01 \x01(\x0e2\x1f.zonhoren.phron.v1.StorageStateR\x05state\x12!\n" +
 	"\fendpoint_url\x18\x02 \x01(\tR\vendpointUrl\x12\x16\n" +
 	"\x06region\x18\x03 \x01(\tR\x06region\x12W\n" +
 	"\fprovisioning\x18\x04 \x01(\v2..zonhoren.phron.v1.StorageProvisioningProgressH\x00R\fprovisioning\x88\x01\x01\x125\n" +
@@ -4019,13 +4019,13 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"spendState\x12*\n" +
 	"\x11dedicated_hive_id\x18\x10 \x01(\tR\x0fdedicatedHiveIdB\x0f\n" +
 	"\r_provisioningJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
-	"R\vdelinquencyR\x1aself_service_ceiling_bytesR\x17latest_capacity_request\"\xa9\x04\n" +
+	"R\vdelinquencyR\x1aself_service_ceiling_bytesR\x17latest_capacity_request\"\xa3\x04\n" +
 	"\x12StorageCellSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\blocation\x18\x02 \x01(\tR\blocation\x12\x16\n" +
 	"\x06region\x18\x03 \x01(\tR\x06region\x12!\n" +
-	"\fendpoint_url\x18\x04 \x01(\tR\vendpointUrl\x12;\n" +
-	"\x05state\x18\x05 \x01(\x0e2%.zonhoren.phron.v1.StorageTenantStateR\x05state\x12,\n" +
+	"\fendpoint_url\x18\x04 \x01(\tR\vendpointUrl\x125\n" +
+	"\x05state\x18\x05 \x01(\x0e2\x1f.zonhoren.phron.v1.StorageStateR\x05state\x12,\n" +
 	"\x12bucket_name_prefix\x18\x06 \x01(\tR\x10bucketNamePrefix\x12W\n" +
 	"\fprovisioning\x18\a \x01(\v2..zonhoren.phron.v1.StorageProvisioningProgressH\x00R\fprovisioning\x88\x01\x01\x125\n" +
 	"\x05usage\x18\b \x01(\v2\x1f.zonhoren.phron.v1.StorageUsageR\x05usage\x129\n" +
@@ -4089,10 +4089,10 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\fworkspace_id\x18\x05 \x01(\tR\vworkspaceId\x12*\n" +
 	"\x11dedicated_hive_id\x18\x06 \x01(\tR\x0fdedicatedHiveIdB\x0e\n" +
 	"\f_limit_bytesB\x0e\n" +
-	"\f_object_lock\"\x92\x02\n" +
+	"\f_object_lock\"\x8c\x02\n" +
 	"\x1bCreateStorageBucketResponse\x12A\n" +
-	"\x06bucket\x18\x01 \x01(\v2$.zonhoren.phron.v1.StorageBucketItemH\x00R\x06bucket\x88\x01\x01\x12;\n" +
-	"\x05state\x18\x02 \x01(\x0e2%.zonhoren.phron.v1.StorageTenantStateR\x05state\x12W\n" +
+	"\x06bucket\x18\x01 \x01(\v2$.zonhoren.phron.v1.StorageBucketItemH\x00R\x06bucket\x88\x01\x01\x125\n" +
+	"\x05state\x18\x02 \x01(\x0e2\x1f.zonhoren.phron.v1.StorageStateR\x05state\x12W\n" +
 	"\fprovisioning\x18\x03 \x01(\v2..zonhoren.phron.v1.StorageProvisioningProgressH\x01R\fprovisioning\x88\x01\x01B\t\n" +
 	"\a_bucketB\x0f\n" +
 	"\r_provisioning\"\x9b\x01\n" +
@@ -4200,16 +4200,16 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\fconfirmation\x18\x01 \x01(\tR\fconfirmation\x12!\n" +
 	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x1a\n" +
 	"\blocation\x18\x03 \x01(\tR\blocation\x12*\n" +
-	"\x11dedicated_hive_id\x18\x04 \x01(\tR\x0fdedicatedHiveId\"T\n" +
-	"\x15DeleteStorageResponse\x12;\n" +
-	"\x05state\x18\x01 \x01(\x0e2%.zonhoren.phron.v1.StorageTenantStateR\x05state\"\x98\x04\n" +
+	"\x11dedicated_hive_id\x18\x04 \x01(\tR\x0fdedicatedHiveId\"N\n" +
+	"\x15DeleteStorageResponse\x125\n" +
+	"\x05state\x18\x01 \x01(\x0e2\x1f.zonhoren.phron.v1.StorageStateR\x05state\"\x92\x04\n" +
 	"\rDedicatedHive\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
 	"\blocation\x18\x03 \x01(\tR\blocation\x12\x16\n" +
 	"\x06region\x18\x04 \x01(\tR\x06region\x12!\n" +
-	"\fendpoint_url\x18\x05 \x01(\tR\vendpointUrl\x12;\n" +
-	"\x05state\x18\x06 \x01(\x0e2%.zonhoren.phron.v1.StorageTenantStateR\x05state\x12W\n" +
+	"\fendpoint_url\x18\x05 \x01(\tR\vendpointUrl\x125\n" +
+	"\x05state\x18\x06 \x01(\x0e2\x1f.zonhoren.phron.v1.StorageStateR\x05state\x12W\n" +
 	"\fprovisioning\x18\a \x01(\v2..zonhoren.phron.v1.StorageProvisioningProgressH\x00R\fprovisioning\x88\x01\x01\x125\n" +
 	"\x05usage\x18\b \x01(\v2\x1f.zonhoren.phron.v1.StorageUsageR\x05usage\x129\n" +
 	"\n" +
@@ -4363,7 +4363,7 @@ var file_zonhoren_phron_v1_storage_proto_goTypes = []any{
 	(*ListDedicatedHivesRequest)(nil),              // 50: zonhoren.phron.v1.ListDedicatedHivesRequest
 	(*ListDedicatedHivesResponse)(nil),             // 51: zonhoren.phron.v1.ListDedicatedHivesResponse
 	(*timestamppb.Timestamp)(nil),                  // 52: google.protobuf.Timestamp
-	(StorageTenantState)(0),                        // 53: zonhoren.phron.v1.StorageTenantState
+	(StorageState)(0),                              // 53: zonhoren.phron.v1.StorageState
 	(*Location)(nil),                               // 54: zonhoren.phron.v1.Location
 	(WorkspaceSpendState)(0),                       // 55: zonhoren.phron.v1.WorkspaceSpendState
 	(*StorageLimitState)(nil),                      // 56: zonhoren.phron.v1.StorageLimitState
@@ -4375,14 +4375,14 @@ var file_zonhoren_phron_v1_storage_proto_depIdxs = []int32{
 	2,  // 0: zonhoren.phron.v1.GetStorageUsageSeriesResponse.days:type_name -> zonhoren.phron.v1.StorageUsageDay
 	52, // 1: zonhoren.phron.v1.StorageProvisioningProgress.estimated_ready_at:type_name -> google.protobuf.Timestamp
 	52, // 2: zonhoren.phron.v1.StorageUsage.sampled_at:type_name -> google.protobuf.Timestamp
-	53, // 3: zonhoren.phron.v1.GetStorageOverviewResponse.state:type_name -> zonhoren.phron.v1.StorageTenantState
+	53, // 3: zonhoren.phron.v1.GetStorageOverviewResponse.state:type_name -> zonhoren.phron.v1.StorageState
 	5,  // 4: zonhoren.phron.v1.GetStorageOverviewResponse.provisioning:type_name -> zonhoren.phron.v1.StorageProvisioningProgress
 	6,  // 5: zonhoren.phron.v1.GetStorageOverviewResponse.usage:type_name -> zonhoren.phron.v1.StorageUsage
 	7,  // 6: zonhoren.phron.v1.GetStorageOverviewResponse.pricing:type_name -> zonhoren.phron.v1.StoragePricing
 	54, // 7: zonhoren.phron.v1.GetStorageOverviewResponse.locations:type_name -> zonhoren.phron.v1.Location
 	9,  // 8: zonhoren.phron.v1.GetStorageOverviewResponse.cells:type_name -> zonhoren.phron.v1.StorageCellSummary
 	55, // 9: zonhoren.phron.v1.GetStorageOverviewResponse.spend_state:type_name -> zonhoren.phron.v1.WorkspaceSpendState
-	53, // 10: zonhoren.phron.v1.StorageCellSummary.state:type_name -> zonhoren.phron.v1.StorageTenantState
+	53, // 10: zonhoren.phron.v1.StorageCellSummary.state:type_name -> zonhoren.phron.v1.StorageState
 	5,  // 11: zonhoren.phron.v1.StorageCellSummary.provisioning:type_name -> zonhoren.phron.v1.StorageProvisioningProgress
 	6,  // 12: zonhoren.phron.v1.StorageCellSummary.usage:type_name -> zonhoren.phron.v1.StorageUsage
 	52, // 13: zonhoren.phron.v1.StorageCellSummary.created_at:type_name -> google.protobuf.Timestamp
@@ -4396,7 +4396,7 @@ var file_zonhoren_phron_v1_storage_proto_depIdxs = []int32{
 	13, // 21: zonhoren.phron.v1.ListStorageBucketsResponse.buckets:type_name -> zonhoren.phron.v1.StorageBucketItem
 	14, // 22: zonhoren.phron.v1.CreateStorageBucketRequest.object_lock:type_name -> zonhoren.phron.v1.StorageObjectLock
 	13, // 23: zonhoren.phron.v1.CreateStorageBucketResponse.bucket:type_name -> zonhoren.phron.v1.StorageBucketItem
-	53, // 24: zonhoren.phron.v1.CreateStorageBucketResponse.state:type_name -> zonhoren.phron.v1.StorageTenantState
+	53, // 24: zonhoren.phron.v1.CreateStorageBucketResponse.state:type_name -> zonhoren.phron.v1.StorageState
 	5,  // 25: zonhoren.phron.v1.CreateStorageBucketResponse.provisioning:type_name -> zonhoren.phron.v1.StorageProvisioningProgress
 	57, // 26: zonhoren.phron.v1.StorageKeyItem.preset:type_name -> zonhoren.phron.v1.StoragePermissionPreset
 	52, // 27: zonhoren.phron.v1.StorageKeyItem.expires_at:type_name -> google.protobuf.Timestamp
@@ -4417,8 +4417,8 @@ var file_zonhoren_phron_v1_storage_proto_depIdxs = []int32{
 	21, // 42: zonhoren.phron.v1.DismissStorageKeyCreatorNoticeResponse.key:type_name -> zonhoren.phron.v1.StorageKeyItem
 	13, // 43: zonhoren.phron.v1.SetStorageBucketLimitResponse.bucket:type_name -> zonhoren.phron.v1.StorageBucketItem
 	13, // 44: zonhoren.phron.v1.ClearStorageBucketLimitResponse.bucket:type_name -> zonhoren.phron.v1.StorageBucketItem
-	53, // 45: zonhoren.phron.v1.DeleteStorageResponse.state:type_name -> zonhoren.phron.v1.StorageTenantState
-	53, // 46: zonhoren.phron.v1.DedicatedHive.state:type_name -> zonhoren.phron.v1.StorageTenantState
+	53, // 45: zonhoren.phron.v1.DeleteStorageResponse.state:type_name -> zonhoren.phron.v1.StorageState
+	53, // 46: zonhoren.phron.v1.DedicatedHive.state:type_name -> zonhoren.phron.v1.StorageState
 	5,  // 47: zonhoren.phron.v1.DedicatedHive.provisioning:type_name -> zonhoren.phron.v1.StorageProvisioningProgress
 	6,  // 48: zonhoren.phron.v1.DedicatedHive.usage:type_name -> zonhoren.phron.v1.StorageUsage
 	52, // 49: zonhoren.phron.v1.DedicatedHive.created_at:type_name -> google.protobuf.Timestamp
