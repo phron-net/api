@@ -11,35 +11,35 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // CreateStorageKeyResponse.secret_access_key, returned exactly once.
 
 // Where a storage (shared or dedicated) is in its life.
-enum StorageTenantState {
-  STORAGE_TENANT_STATE_UNSPECIFIED = 0;
+enum StorageState {
+  STORAGE_STATE_UNSPECIFIED = 0;
   // No storage exists yet (shared storage is created with its first
   // bucket).
-  STORAGE_TENANT_STATE_NOT_CREATED = 1;
+  STORAGE_STATE_NOT_CREATED = 1;
   // Being prepared; the first bucket is created once it is ready.
-  STORAGE_TENANT_STATE_PROVISIONING = 2;
-  STORAGE_TENANT_STATE_ACTIVE = 3;
+  STORAGE_STATE_PROVISIONING = 2;
+  STORAGE_STATE_ACTIVE = 3;
   // Retired: the writes-blocked stage that came before FROZEN.
   reserved 4;
-  reserved "STORAGE_TENANT_STATE_WRITES_BLOCKED";
+  reserved "STORAGE_STATE_WRITES_BLOCKED";
   // The Workspace's balance is used up, or a Budget stopped it: all access is
   // blocked and the data is kept. A used-up balance deletes the storage at
   // once; a Budget stop keeps it until the Workspace's Spend state is ok again.
-  STORAGE_TENANT_STATE_FROZEN = 5;
+  STORAGE_STATE_FROZEN = 5;
   reserved 6;
-  reserved "STORAGE_TENANT_STATE_FLAGGED_FOR_REVIEW";
+  reserved "STORAGE_STATE_FLAGGED_FOR_REVIEW";
   // The platform lacks room to grow the storage: writes denied, reads
   // continue.
-  STORAGE_TENANT_STATE_CAPACITY_BLOCKED = 7;
+  STORAGE_STATE_CAPACITY_BLOCKED = 7;
   // The Organization is suspended by Phron: the same freeze as FROZEN, but
   // a top-up does not lift it.
-  STORAGE_TENANT_STATE_SUSPENDED = 8;
+  STORAGE_STATE_SUSPENDED = 8;
   // The customer deleted the storage, or the platform did because the
   // balance was used up; the teardown is in progress.
-  STORAGE_TENANT_STATE_DELETING = 9;
+  STORAGE_STATE_DELETING = 9;
   // Preparing the storage failed; whatever was
   // started has been removed. Asking for a bucket again prepares it again.
-  STORAGE_TENANT_STATE_FAILED = 10;
+  STORAGE_STATE_FAILED = 10;
 }
 
 // What a Storage Access Key may do. All presets are limited to the key's

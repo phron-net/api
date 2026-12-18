@@ -311,7 +311,7 @@ message StoragePricing {
 }
 
 message GetStorageOverviewResponse {
-  StorageTenantState state = 1;
+  StorageState state = 1;
   // The storage's S3 endpoint (an https URL), empty until the storage exists.
   // S3 tools use path-style addressing against it.
   string endpoint_url = 2;
@@ -370,7 +370,7 @@ message StorageCellSummary {
   string region = 3;
   // The endpoint S3 tools use (path-style), empty while no endpoint serves it.
   string endpoint_url = 4;
-  StorageTenantState state = 5;
+  StorageState state = 5;
   // The text every bucket name of the Cell starts with.
   string bucket_name_prefix = 6;
   optional StorageProvisioningProgress provisioning = 7;
@@ -518,7 +518,7 @@ message CreateStorageBucketRequest {
 message CreateStorageBucketResponse {
   // Absent while the storage is still being prepared.
   optional StorageBucketItem bucket = 1;
-  StorageTenantState state = 2;
+  StorageState state = 2;
   optional StorageProvisioningProgress provisioning = 3;
 }
 
@@ -788,7 +788,7 @@ message DeleteStorageRequest {
 }
 
 message DeleteStorageResponse {
-  StorageTenantState state = 1;
+  StorageState state = 1;
 }
 
 // Dedicated storage as the customer sees it: the Organization's own storage in
@@ -806,7 +806,7 @@ message DedicatedHive {
   // The endpoint S3 tools use (path-style): https://<label>.<region>.standard.phronobjects.com,
   // where the label is opaque and never reused.
   string endpoint_url = 5;
-  StorageTenantState state = 6;
+  StorageState state = 6;
   // Set only while state is PROVISIONING.
   optional StorageProvisioningProgress provisioning = 7;
   StorageUsage usage = 8;
