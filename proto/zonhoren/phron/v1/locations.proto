@@ -11,7 +11,7 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // data) is ever placed in another Location. Moving between
 // Locations is a copy the customer makes.
 message Location {
-  // The stable id, "fsn1" or "hel1". Pass it back in
+  // The stable id, as ListServerLocations returns it. Pass it back in
   // CreateServerRequest.location, QuoteServerRequest.location and
   // CreateStorageBucketRequest.location.
   string id = 1;

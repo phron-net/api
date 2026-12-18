@@ -734,7 +734,8 @@ message CreateServerRequest {
   // `#cloud-boothook` or `#include` (INVALID_ARGUMENT otherwise, and for a MIME
   // multipart message or gzip). On a Custom Operating System without
   // cloud_init it is handed to the system exactly as given (plain text, at most
-  // 65536 bytes, any first line: a Talos machine configuration, for one).
+  // 65536 bytes, any first line: a configuration document in the system's own
+  // format, for one).
   // Empty means none. Not a place for secrets: anyone who can
   // read the guest's disk can read it. It is never returned by any call, and
   // it is part of what an idempotent retry must repeat unchanged
