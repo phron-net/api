@@ -43,8 +43,10 @@ const (
 	// the Server is booting for the first time.
 	ServerState_SERVER_STATE_PROVISIONING ServerState = 3
 	ServerState_SERVER_STATE_RUNNING      ServerState = 4
-	// Powered off. The Server keeps its disk and its addresses, and is still billed
-	// in full, because the capacity it needs to start again stays reserved.
+	// Powered off. The Server keeps its disk and its addresses. A stopped Standard
+	// or Lite Server is charged for its disk and its address only; a stopped
+	// Dedicated Server is billed in full, because the capacity it needs to start
+	// again stays reserved (see StopServer).
 	ServerState_SERVER_STATE_STOPPED ServerState = 5
 	// The Server was deleted; teardown is in progress. The
 	// disk and the addresses are being released.
@@ -1450,7 +1452,8 @@ type CustomOperatingSystem struct {
 	// customer's user data. Without it the Server boots the disk as it is: no SSH
 	// key is installed, and the customer's user data (exactly as given) and the
 	// Server's network settings are handed to the system in the NoCloud format
-	// for it to apply itself (Talos reads its machine configuration this way);
+	// for it to apply itself (a system with its own configuration agent reads it
+	// this way);
 	// the platform adds nothing of its own.
 	CloudInit bool `protobuf:"varint,13,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
 	// The user the SSH keys are installed for when cloud_init is set (the
@@ -3212,8 +3215,8 @@ type Ipv4Address struct {
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// The Workspace it belongs to, for good.
 	WorkspaceId string `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	// The Location (Location.id, "fsn1" or "hel1") it is in, for good: only Servers
-	// of that Location can take it.
+	// The Location (Location.id, as ListServerLocations returns it) it is in, for
+	// good: only Servers of that Location can take it.
 	Location string `protobuf:"bytes,3,opt,name=location,proto3" json:"location,omitempty"`
 	// The address in dotted form, e.g. "203.0.113.10".
 	Address string `protobuf:"bytes,4,opt,name=address,proto3" json:"address,omitempty"`
@@ -3379,8 +3382,8 @@ type Server struct {
 	// and this tells that restore from a first build. False for a Server being
 	// built the first time, and once the restore ends.
 	Restoring bool `protobuf:"varint,19,opt,name=restoring,proto3" json:"restoring,omitempty"`
-	// The Location (Location.id, "fsn1" or "hel1") the Server lives in, chosen
-	// at creation and never changed. ListServerLocations names it.
+	// The Location (Location.id) the Server lives in, chosen at creation and never
+	// changed. ListServerLocations names it.
 	Location string `protobuf:"bytes,20,opt,name=location,proto3" json:"location,omitempty"`
 	// The Workspace (its id) the Server belongs to.
 	WorkspaceId string `protobuf:"bytes,21,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`

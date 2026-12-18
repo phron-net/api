@@ -29,7 +29,7 @@ const (
 // Locations is a copy the customer makes.
 type Location struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The stable id, "fsn1" or "hel1". Pass it back in
+	// The stable id, as ListServerLocations returns it. Pass it back in
 	// CreateServerRequest.location, QuoteServerRequest.location and
 	// CreateStorageBucketRequest.location.
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
