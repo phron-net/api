@@ -539,9 +539,8 @@ message ServerSizeRules {
   // (OperatingSystem.min_disk_gib), and the larger of the two applies. The
   // largest disk is the size's own (ServerShapeSize.max_disk_gib).
   int32 min_disk_gib = 9;
-  // The thresholds from which a Server may buy its own IPv6 /64 are per series
-  // (ServerSeriesSizeLimits.own_prefix_min_shared_vcpus and
-  // own_prefix_min_dedicated_vcpus), no longer one pair for every series.
+  // Removed: a Server may buy its own IPv6 /64 at any size, so no size threshold
+  // is kept here or per series.
   reserved 11, 12;
   reserved "own_prefix_min_shared_vcpus", "own_prefix_min_dedicated_vcpus";
   reserved 13, 15, 16;
@@ -549,9 +548,6 @@ message ServerSizeRules {
   // The upper limits of each Server series, one entry per series that has a
   // limit of its own. The maximums above apply to a series with no entry, and
   // to a field an entry leaves out. The minimums are the same in every series.
-  // Whether a size may buy its own /64 is only the
-  // series' (an entry's own_prefix_min_* fields): a series with no entry offers
-  // no own /64.
   repeated ServerSeriesSizeLimits series_limits = 14;
   // The memory options of each Server series and every size each one sells: a
   // Server's memory is always the figure of one option of its series for its
@@ -599,15 +595,10 @@ message ServerSeriesSizeLimits {
   // (ServerSizeRules.host_shapes).
   reserved 4, 5;
   reserved "max_memory_gib", "max_disk_gib";
-  // From this many vCPUs of the tier on, a Server of this series may buy its own
-  // IPv6 /64 (CreateServerRequest.own_prefix) at
-  // ServerPrice.own_prefix_hourly_price; every Server without one has its own
-  // /120 block, free, whatever its size. Absent: the series offers no own /64
-  // for that tier. A resize or a series change that takes a Server that bought
-  // one below the threshold removes it: the Server goes back to a free /120
-  // block and its address changes.
-  optional int32 own_prefix_min_shared_vcpus = 6;
-  optional int32 own_prefix_min_dedicated_vcpus = 7;
+  // The fields 6 and 7 were the vCPU thresholds of an own /64 of this series:
+  // every Server may buy one, so no series sets a threshold.
+  reserved 6, 7;
+  reserved "own_prefix_min_shared_vcpus", "own_prefix_min_dedicated_vcpus";
 }
 
 // What one size costs under one Server Price: the sum of its units' rates.
@@ -640,8 +631,8 @@ message ServerSizePrice {
 }
 
 // Why a size is refused. field is one of "tier", "vcpus", "memory_gib",
-// "disk_gib", "own_prefix" (an own /64 asked for a size or series that does
-// not offer one), "uplink" (an uplink tier that is not sold), "disk_kind" (a
+// "disk_gib", "own_prefix" (an own /64 asked in a currency with no rate for
+// one), "uplink" (an uplink tier that is not sold), "disk_kind" (a
 // disk kind the series or the boot cannot have); reason is a sentence for the
 // customer.
 message ServerSizeProblem {
