@@ -679,6 +679,25 @@ message QuoteServerResponse {
   // uplink in the Location asked for, whatever the request's uplink, so a form
   // can offer the choice. False when no Location was asked for.
   bool uplink_10g_available = 10;
+  // The own /64 that would come back to the Organization in the Location
+  // asked for: the one a plain purchase takes, newest release first. Absent
+  // when the Organization's pool there is empty. Given whatever own_prefix
+  // asked, so a form can show it.
+  OwnPrefixComingBack own_prefix_coming_back = 11;
+  // The one-time fee of a switch (CreateServerRequest.fresh_own_prefix): one
+  // switch gives up the /64 a plain purchase would take back and costs this, in
+  // `currency`. Empty while the platform prices no switch for the currency.
+  string own_prefix_switch_price = 12;
+}
+
+// An own IPv6 /64 that comes back to its Organization for its next purchase in
+// the Location (see QuoteServerResponse.own_prefix_coming_back).
+message OwnPrefixComingBack {
+  // The /64 in CIDR form.
+  string prefix = 1;
+  // It stops coming back to the Organization at this time, 10 days after the
+  // Server let it go. After it the /64 may be given to another customer.
+  google.protobuf.Timestamp comes_back_until = 2;
 }
 
 message ListOperatingSystemsRequest {}
@@ -874,6 +893,14 @@ message CreateServerRequest {
   // costs ListIpv4AddressesResponse.ipv4_address_switch_price once. Part of what
   // an idempotent retry must repeat.
   bool fresh_ipv4_addresses = 23;
+  // Buy the own /64 fresh: the /64 a plain purchase would take back (the most
+  // recently released of the Organization's, which it may take back for ten
+  // days) is given up for good, and the one-time switch fee
+  // (QuoteServerResponse.own_prefix_switch_price) is billed once to the
+  // Workspace. With no /64 to take back the purchase is a plain one and costs
+  // nothing. INVALID_ARGUMENT without own_prefix. Part of what an idempotent
+  // retry must repeat.
+  bool fresh_own_prefix = 24;
 }
 
 message CreateServerResponse {
@@ -977,6 +1004,12 @@ message ResizeServerRequest {
   // went in the instant between the check and the resize. INVALID_ARGUMENT with
   // the problem "uplink" when the price book does not sell the tier.
   ServerUplink uplink = 6;
+  // Buy the own /64 fresh, as CreateServerRequest.fresh_own_prefix does: the
+  // /64 a plain purchase would take back is given up, and the switch fee
+  // (QuoteServerResizeResponse.own_prefix_switch_price) is billed once. Only a
+  // resize that buys an own /64 for a Server without one (own_prefix true):
+  // INVALID_ARGUMENT otherwise.
+  bool fresh_own_prefix = 7;
 }
 
 message ResizeServerResponse {
@@ -1075,6 +1108,13 @@ message QuoteServerResizeResponse {
   // disk's size (a plain restart), for a stopped Server and when no disk is
   // copied or grown.
   optional uint32 downtime_minutes = 13;
+  // The own /64 that would come back to the Organization in the Server's
+  // Location: the one a resize that buys one takes, newest release first. Absent
+  // when the Organization's pool there is empty.
+  OwnPrefixComingBack own_prefix_coming_back = 14;
+  // The one-time fee of a switch (ResizeServerRequest.fresh_own_prefix), as
+  // QuoteServerResponse.own_prefix_switch_price.
+  string own_prefix_switch_price = 15;
 }
 
 message QuoteServerResizeLimitRequest {
