@@ -855,7 +855,10 @@ type CreateServerRequest struct {
 	// ServerPrice.own_prefix_hourly_price, instead of the free /120 block a Server
 	// has otherwise. Every size may buy one where the currency has a rate for it
 	// (QuoteServerResponse.own_prefix_eligible): INVALID_ARGUMENT with the problem
-	// "own_prefix" otherwise. Part of what an idempotent retry must repeat.
+	// "own_prefix" otherwise. Part of what an idempotent retry must repeat. An
+	// Organization buys at most five own /64s an hour, new Servers and resizes
+	// together; a further one is RESOURCE_EXHAUSTED, and its message says how many
+	// minutes to wait.
 	OwnPrefix bool `protobuf:"varint,15,opt,name=own_prefix,json=ownPrefix,proto3" json:"own_prefix,omitempty"`
 	// The uplink tier (Server.uplink). UNSPECIFIED is 1 Gbps Shared. 10 Gbps
 	// Shared places the Server on a host with a 10 Gbit link and is charged
@@ -1751,7 +1754,10 @@ type ResizeServerRequest struct {
 	// absent keeps what the Server has. Any change gives the Server a NEW IPv6
 	// address (a /64 of its own, or a /120 block) and restarts a running Server.
 	// true for a Server without its own /64 needs a currency with a rate for one
-	// (INVALID_ARGUMENT with the problem "own_prefix" otherwise).
+	// (INVALID_ARGUMENT with the problem "own_prefix" otherwise). An Organization
+	// buys at most five own /64s an hour, new Servers and resizes together; a
+	// further one is RESOURCE_EXHAUSTED, and its message says how many minutes to
+	// wait.
 	OwnPrefix *bool `protobuf:"varint,5,opt,name=own_prefix,json=ownPrefix,proto3,oneof" json:"own_prefix,omitempty"`
 	// The uplink tier after the resize (Server.uplink); UNSPECIFIED keeps the
 	// Server's. 10 Gbps Shared needs a 10 Gbit link in the Server's series and

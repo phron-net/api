@@ -425,6 +425,9 @@ type ServerServiceClient interface {
 	// Phron may give it to another customer. FAILED_PRECONDITION while the address
 	// is attached; detach it first. Idempotent. NOT_FOUND for an address of another
 	// Organization.
+	// An Organization attaches, detaches and deletes IPv4 Addresses at most 20
+	// times an hour in all; a further call is RESOURCE_EXHAUSTED, and its message
+	// says how many minutes to wait.
 	DeleteIpv4Address(context.Context, *connect.Request[v1.DeleteIpv4AddressRequest]) (*connect.Response[v1.DeleteIpv4AddressResponse], error)
 	// AttachIpv4Address attaches a held address to a Server of the same Workspace
 	// and Location, and takes effect at once. The first address attached to a
@@ -434,6 +437,9 @@ type ServerServiceClient interface {
 	// already holds eight, or as for every call that changes a quarantined Server.
 	// INVALID_ARGUMENT for a Server in another Location. NOT_FOUND for a Server or
 	// an address that is not the caller's.
+	// An Organization attaches, detaches and deletes IPv4 Addresses at most 20
+	// times an hour in all; a further call is RESOURCE_EXHAUSTED, and its message
+	// says how many minutes to wait.
 	AttachIpv4Address(context.Context, *connect.Request[v1.AttachIpv4AddressRequest]) (*connect.Response[v1.AttachIpv4AddressResponse], error)
 	// DetachIpv4Address takes an address off its Server and keeps it, billed as
 	// before. If it was the main IPv4, the Server's next attached address becomes
@@ -441,6 +447,9 @@ type ServerServiceClient interface {
 	// traffic from it stops at once, so restart the Server after detaching.
 	// Detaching an address that is not attached changes nothing. FAILED_PRECONDITION
 	// as for every call that changes a quarantined Server.
+	// An Organization attaches, detaches and deletes IPv4 Addresses at most 20
+	// times an hour in all; a further call is RESOURCE_EXHAUSTED, and its message
+	// says how many minutes to wait.
 	DetachIpv4Address(context.Context, *connect.Request[v1.DetachIpv4AddressRequest]) (*connect.Response[v1.DetachIpv4AddressResponse], error)
 	// GetIpv4Address returns one IPv4 Address. NOT_FOUND for one of another
 	// Organization, or one that is deleted.
@@ -1656,6 +1665,9 @@ type ServerServiceHandler interface {
 	// Phron may give it to another customer. FAILED_PRECONDITION while the address
 	// is attached; detach it first. Idempotent. NOT_FOUND for an address of another
 	// Organization.
+	// An Organization attaches, detaches and deletes IPv4 Addresses at most 20
+	// times an hour in all; a further call is RESOURCE_EXHAUSTED, and its message
+	// says how many minutes to wait.
 	DeleteIpv4Address(context.Context, *connect.Request[v1.DeleteIpv4AddressRequest]) (*connect.Response[v1.DeleteIpv4AddressResponse], error)
 	// AttachIpv4Address attaches a held address to a Server of the same Workspace
 	// and Location, and takes effect at once. The first address attached to a
@@ -1665,6 +1677,9 @@ type ServerServiceHandler interface {
 	// already holds eight, or as for every call that changes a quarantined Server.
 	// INVALID_ARGUMENT for a Server in another Location. NOT_FOUND for a Server or
 	// an address that is not the caller's.
+	// An Organization attaches, detaches and deletes IPv4 Addresses at most 20
+	// times an hour in all; a further call is RESOURCE_EXHAUSTED, and its message
+	// says how many minutes to wait.
 	AttachIpv4Address(context.Context, *connect.Request[v1.AttachIpv4AddressRequest]) (*connect.Response[v1.AttachIpv4AddressResponse], error)
 	// DetachIpv4Address takes an address off its Server and keeps it, billed as
 	// before. If it was the main IPv4, the Server's next attached address becomes
@@ -1672,6 +1687,9 @@ type ServerServiceHandler interface {
 	// traffic from it stops at once, so restart the Server after detaching.
 	// Detaching an address that is not attached changes nothing. FAILED_PRECONDITION
 	// as for every call that changes a quarantined Server.
+	// An Organization attaches, detaches and deletes IPv4 Addresses at most 20
+	// times an hour in all; a further call is RESOURCE_EXHAUSTED, and its message
+	// says how many minutes to wait.
 	DetachIpv4Address(context.Context, *connect.Request[v1.DetachIpv4AddressRequest]) (*connect.Response[v1.DetachIpv4AddressResponse], error)
 	// GetIpv4Address returns one IPv4 Address. NOT_FOUND for one of another
 	// Organization, or one that is deleted.
