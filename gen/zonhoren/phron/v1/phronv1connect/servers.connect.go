@@ -450,6 +450,10 @@ type ServerServiceClient interface {
 	// restores the default name the provider gives the address while none is set.
 	// INVALID_ARGUMENT for a name that is not a host name. NOT_FOUND for an address
 	// of another Organization.
+	// An Organization can change reverse DNS names five times an hour, IPv6 and
+	// IPv4 names together; a further change is RESOURCE_EXHAUSTED, and its message
+	// says when to try again. Setting the name an address already has is not a
+	// change.
 	SetIpv4AddressReverseDns(context.Context, *connect.Request[v1.SetIpv4AddressReverseDnsRequest]) (*connect.Response[v1.SetIpv4AddressReverseDnsResponse], error)
 	// SetServerIpv6ReverseDns sets the reverse DNS name (PTR) of the Server's IPv6
 	// address, the address its guest is given: the name a remote server finds when
@@ -458,6 +462,10 @@ type ServerServiceClient interface {
 	// everywhere, since resolvers cache answers. INVALID_ARGUMENT for a name that
 	// is not a host name. NOT_FOUND for a Server of another Organization, or one
 	// that is deleted.
+	// An Organization can change reverse DNS names five times an hour, IPv6 and
+	// IPv4 names together; a further change is RESOURCE_EXHAUSTED, and its message
+	// says when to try again. Setting the name an address already has is not a
+	// change.
 	SetServerIpv6ReverseDns(context.Context, *connect.Request[v1.SetServerIpv6ReverseDnsRequest]) (*connect.Response[v1.SetServerIpv6ReverseDnsResponse], error)
 	// GetServerFirewall returns a Server's customer firewall with its revision.
 	GetServerFirewall(context.Context, *connect.Request[v1.GetServerFirewallRequest]) (*connect.Response[v1.GetServerFirewallResponse], error)
@@ -1673,6 +1681,10 @@ type ServerServiceHandler interface {
 	// restores the default name the provider gives the address while none is set.
 	// INVALID_ARGUMENT for a name that is not a host name. NOT_FOUND for an address
 	// of another Organization.
+	// An Organization can change reverse DNS names five times an hour, IPv6 and
+	// IPv4 names together; a further change is RESOURCE_EXHAUSTED, and its message
+	// says when to try again. Setting the name an address already has is not a
+	// change.
 	SetIpv4AddressReverseDns(context.Context, *connect.Request[v1.SetIpv4AddressReverseDnsRequest]) (*connect.Response[v1.SetIpv4AddressReverseDnsResponse], error)
 	// SetServerIpv6ReverseDns sets the reverse DNS name (PTR) of the Server's IPv6
 	// address, the address its guest is given: the name a remote server finds when
@@ -1681,6 +1693,10 @@ type ServerServiceHandler interface {
 	// everywhere, since resolvers cache answers. INVALID_ARGUMENT for a name that
 	// is not a host name. NOT_FOUND for a Server of another Organization, or one
 	// that is deleted.
+	// An Organization can change reverse DNS names five times an hour, IPv6 and
+	// IPv4 names together; a further change is RESOURCE_EXHAUSTED, and its message
+	// says when to try again. Setting the name an address already has is not a
+	// change.
 	SetServerIpv6ReverseDns(context.Context, *connect.Request[v1.SetServerIpv6ReverseDnsRequest]) (*connect.Response[v1.SetServerIpv6ReverseDnsResponse], error)
 	// GetServerFirewall returns a Server's customer firewall with its revision.
 	GetServerFirewall(context.Context, *connect.Request[v1.GetServerFirewallRequest]) (*connect.Response[v1.GetServerFirewallResponse], error)
