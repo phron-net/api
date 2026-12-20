@@ -284,6 +284,10 @@ service ServerService {
   // restores the default name the provider gives the address while none is set.
   // INVALID_ARGUMENT for a name that is not a host name. NOT_FOUND for an address
   // of another Organization.
+  // An Organization can change reverse DNS names five times an hour, IPv6 and
+  // IPv4 names together; a further change is RESOURCE_EXHAUSTED, and its message
+  // says when to try again. Setting the name an address already has is not a
+  // change.
   rpc SetIpv4AddressReverseDns(SetIpv4AddressReverseDnsRequest) returns (SetIpv4AddressReverseDnsResponse);
   // SetServerIpv6ReverseDns sets the reverse DNS name (PTR) of the Server's IPv6
   // address, the address its guest is given: the name a remote server finds when
@@ -292,6 +296,10 @@ service ServerService {
   // everywhere, since resolvers cache answers. INVALID_ARGUMENT for a name that
   // is not a host name. NOT_FOUND for a Server of another Organization, or one
   // that is deleted.
+  // An Organization can change reverse DNS names five times an hour, IPv6 and
+  // IPv4 names together; a further change is RESOURCE_EXHAUSTED, and its message
+  // says when to try again. Setting the name an address already has is not a
+  // change.
   rpc SetServerIpv6ReverseDns(SetServerIpv6ReverseDnsRequest) returns (SetServerIpv6ReverseDnsResponse);
 
   // GetServerFirewall returns a Server's customer firewall with its revision.

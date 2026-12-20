@@ -768,11 +768,32 @@ message Ipv4Address {
   // attached to a Server is its main one; when the main one is detached, the
   // next attached address becomes main. False while it is not attached.
   bool main = 6;
-  // The reverse DNS name (PTR) of the address: the one SetIpv4AddressReverseDns
-  // set, or the default name the provider gives the address while none is set.
+  // The reverse DNS name (PTR) set for the address with
+  // SetIpv4AddressReverseDns. Empty while none is set; other servers then find
+  // the default name the provider gives the address.
   string reverse_dns = 7;
   Ipv4AddressState state = 8;
   google.protobuf.Timestamp created_at = 9;
+  // Whether other servers find reverse_dns yet.
+  ReverseDnsState reverse_dns_state = 10;
+}
+
+// Whether the reverse DNS name of an address is the one other servers find yet.
+// Read when one Server is fetched on its own (for its IPv6 address and its IPv4
+// Addresses) and for the addresses ListIpv4Addresses and GetIpv4Address return;
+// everywhere else it is UNSPECIFIED.
+enum ReverseDnsState {
+  // Not read.
+  REVERSE_DNS_STATE_UNSPECIFIED = 0;
+  // Other servers find the name now; resolvers that still hold the old answer
+  // follow within a few minutes. With no name set, the old name is gone.
+  REVERSE_DNS_STATE_PUBLISHED = 1;
+  // Not published yet. Phron keeps trying by itself, usually within an hour;
+  // the name does not need to be set again.
+  REVERSE_DNS_STATE_PENDING = 2;
+  // The IPv4 Address is not attached to a Server, so other servers find its
+  // default name. The name set for it is published when it is attached again.
+  REVERSE_DNS_STATE_NOT_ATTACHED = 3;
 }
 
 // A Server.
@@ -941,6 +962,8 @@ message Server {
   // with SetServerIpv6ReverseDns. Empty while none is set, and the address then
   // has no reverse DNS name.
   string ipv6_reverse_dns = 49;
+  // Whether other servers find ipv6_reverse_dns yet.
+  ReverseDnsState ipv6_reverse_dns_state = 50;
 }
 
 // A Server series: a group of the platform's hosts with the same processor
