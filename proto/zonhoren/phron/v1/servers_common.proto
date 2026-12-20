@@ -964,6 +964,12 @@ message Server {
   string ipv6_reverse_dns = 49;
   // Whether other servers find ipv6_reverse_dns yet.
   ReverseDnsState ipv6_reverse_dns_state = 50;
+  // True while the Server has sent more outbound traffic over the last seven
+  // days than its share allows, so it may get less network capacity than other
+  // Servers while the network is busy. Lower its traffic, or choose a size with
+  // a larger share, to clear it. False otherwise. Read when one Server is
+  // fetched on its own; a list of Servers leaves it false.
+  bool over_uplink_share = 51;
 }
 
 // A Server series: a group of the platform's hosts with the same processor
