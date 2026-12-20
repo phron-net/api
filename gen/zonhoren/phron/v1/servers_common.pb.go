@@ -3557,8 +3557,14 @@ type Server struct {
 	Ipv6ReverseDns string `protobuf:"bytes,49,opt,name=ipv6_reverse_dns,json=ipv6ReverseDns,proto3" json:"ipv6_reverse_dns,omitempty"`
 	// Whether other servers find ipv6_reverse_dns yet.
 	Ipv6ReverseDnsState ReverseDnsState `protobuf:"varint,50,opt,name=ipv6_reverse_dns_state,json=ipv6ReverseDnsState,proto3,enum=zonhoren.phron.v1.ReverseDnsState" json:"ipv6_reverse_dns_state,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// True while the Server has sent more outbound traffic over the last seven
+	// days than its share allows, so it may get less network capacity than other
+	// Servers while the network is busy. Lower its traffic, or choose a size with
+	// a larger share, to clear it. False otherwise. Read when one Server is
+	// fetched on its own; a list of Servers leaves it false.
+	OverUplinkShare bool `protobuf:"varint,51,opt,name=over_uplink_share,json=overUplinkShare,proto3" json:"over_uplink_share,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Server) Reset() {
@@ -3883,6 +3889,13 @@ func (x *Server) GetIpv6ReverseDnsState() ReverseDnsState {
 		return x.Ipv6ReverseDnsState
 	}
 	return ReverseDnsState_REVERSE_DNS_STATE_UNSPECIFIED
+}
+
+func (x *Server) GetOverUplinkShare() bool {
+	if x != nil {
+		return x.OverUplinkShare
+	}
+	return false
 }
 
 // A Server series: a group of the platform's hosts with the same processor
@@ -4532,7 +4545,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12N\n" +
 	"\x11reverse_dns_state\x18\n" +
-	" \x01(\x0e2\".zonhoren.phron.v1.ReverseDnsStateR\x0freverseDnsState\"\x9a\x12\n" +
+	" \x01(\x0e2\".zonhoren.phron.v1.ReverseDnsStateR\x0freverseDnsState\"\xc6\x12\n" +
 	"\x06Server\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
@@ -4584,7 +4597,8 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x0eover_cpu_share\x18/ \x01(\bR\foverCpuShare\x12E\n" +
 	"\x0eipv4_addresses\x180 \x03(\v2\x1e.zonhoren.phron.v1.Ipv4AddressR\ripv4Addresses\x12(\n" +
 	"\x10ipv6_reverse_dns\x181 \x01(\tR\x0eipv6ReverseDns\x12W\n" +
-	"\x16ipv6_reverse_dns_state\x182 \x01(\x0e2\".zonhoren.phron.v1.ReverseDnsStateR\x13ipv6ReverseDnsStateB\r\n" +
+	"\x16ipv6_reverse_dns_state\x182 \x01(\x0e2\".zonhoren.phron.v1.ReverseDnsStateR\x13ipv6ReverseDnsState\x12*\n" +
+	"\x11over_uplink_share\x183 \x01(\bR\x0foverUplinkShareB\r\n" +
 	"\v_deleted_atB\x14\n" +
 	"\x12_power_observed_atB\n" +
 	"\n" +
