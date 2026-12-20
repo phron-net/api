@@ -137,8 +137,8 @@ service ServerService {
   // QuoteServerSeriesChange and ChangeServerSeries. What happens to a running
   // Server depends on the change, and QuoteServerResize says which before you
   // resize (restarts, and how long the Server is down):
-  // - fewer vCPUs or less memory, or Dedicated: it restarts with the new size;
-  // - more vCPUs or memory, Shared: it keeps running and keeps its address, with
+  // - fewer vCPUs or less memory, or Lite: it restarts with the new size;
+  // - more vCPUs or memory, Shared or Dedicated: it keeps running and keeps its address, with
   //   a brief pause possible while the new size takes over, or restarts with
   //   the new size when it cannot be kept running or prefer_restart is set.
   //   When the change needs the Server's disk copied first, a Server that keeps
