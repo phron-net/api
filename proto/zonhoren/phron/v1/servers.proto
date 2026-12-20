@@ -259,6 +259,9 @@ service ServerService {
   // Phron may give it to another customer. FAILED_PRECONDITION while the address
   // is attached; detach it first. Idempotent. NOT_FOUND for an address of another
   // Organization.
+  // An Organization attaches, detaches and deletes IPv4 Addresses at most 20
+  // times an hour in all; a further call is RESOURCE_EXHAUSTED, and its message
+  // says how many minutes to wait.
   rpc DeleteIpv4Address(DeleteIpv4AddressRequest) returns (DeleteIpv4AddressResponse);
   // AttachIpv4Address attaches a held address to a Server of the same Workspace
   // and Location, and takes effect at once. The first address attached to a
@@ -268,6 +271,9 @@ service ServerService {
   // already holds eight, or as for every call that changes a quarantined Server.
   // INVALID_ARGUMENT for a Server in another Location. NOT_FOUND for a Server or
   // an address that is not the caller's.
+  // An Organization attaches, detaches and deletes IPv4 Addresses at most 20
+  // times an hour in all; a further call is RESOURCE_EXHAUSTED, and its message
+  // says how many minutes to wait.
   rpc AttachIpv4Address(AttachIpv4AddressRequest) returns (AttachIpv4AddressResponse);
   // DetachIpv4Address takes an address off its Server and keeps it, billed as
   // before. If it was the main IPv4, the Server's next attached address becomes
@@ -275,6 +281,9 @@ service ServerService {
   // traffic from it stops at once, so restart the Server after detaching.
   // Detaching an address that is not attached changes nothing. FAILED_PRECONDITION
   // as for every call that changes a quarantined Server.
+  // An Organization attaches, detaches and deletes IPv4 Addresses at most 20
+  // times an hour in all; a further call is RESOURCE_EXHAUSTED, and its message
+  // says how many minutes to wait.
   rpc DetachIpv4Address(DetachIpv4AddressRequest) returns (DetachIpv4AddressResponse);
   // GetIpv4Address returns one IPv4 Address. NOT_FOUND for one of another
   // Organization, or one that is deleted.
@@ -791,7 +800,10 @@ message CreateServerRequest {
   // ServerPrice.own_prefix_hourly_price, instead of the free /120 block a Server
   // has otherwise. Every size may buy one where the currency has a rate for it
   // (QuoteServerResponse.own_prefix_eligible): INVALID_ARGUMENT with the problem
-  // "own_prefix" otherwise. Part of what an idempotent retry must repeat.
+  // "own_prefix" otherwise. Part of what an idempotent retry must repeat. An
+  // Organization buys at most five own /64s an hour, new Servers and resizes
+  // together; a further one is RESOURCE_EXHAUSTED, and its message says how many
+  // minutes to wait.
   bool own_prefix = 15;
   // The uplink tier (Server.uplink). UNSPECIFIED is 1 Gbps Shared. 10 Gbps
   // Shared places the Server on a host with a 10 Gbit link and is charged
@@ -952,7 +964,10 @@ message ResizeServerRequest {
   // absent keeps what the Server has. Any change gives the Server a NEW IPv6
   // address (a /64 of its own, or a /120 block) and restarts a running Server.
   // true for a Server without its own /64 needs a currency with a rate for one
-  // (INVALID_ARGUMENT with the problem "own_prefix" otherwise).
+  // (INVALID_ARGUMENT with the problem "own_prefix" otherwise). An Organization
+  // buys at most five own /64s an hour, new Servers and resizes together; a
+  // further one is RESOURCE_EXHAUSTED, and its message says how many minutes to
+  // wait.
   optional bool own_prefix = 5;
   // The uplink tier after the resize (Server.uplink); UNSPECIFIED keeps the
   // Server's. 10 Gbps Shared needs a 10 Gbit link in the Server's series and
