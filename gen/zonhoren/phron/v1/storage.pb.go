@@ -27,7 +27,7 @@ type StoragePlacement int32
 
 const (
 	StoragePlacement_STORAGE_PLACEMENT_UNSPECIFIED StoragePlacement = 0
-	// A Cell in shared storage.
+	// Shared storage.
 	StoragePlacement_STORAGE_PLACEMENT_SHARED StoragePlacement = 1
 	// Dedicated storage of the Organization's own.
 	StoragePlacement_STORAGE_PLACEMENT_DEDICATED StoragePlacement = 2
@@ -319,7 +319,7 @@ type GetStorageOverviewRequest struct {
 	// storage. Empty means the Organization's default Workspace. A Workspace of
 	// another Organization answers NOT_FOUND.
 	WorkspaceId string `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	// The Location (Location.id) of the Cell this call is about, when the
+	// The Location (Location.id) of the storage this call is about, when the
 	// Workspace has storage in more than one. Empty means the Workspace's only
 	// storage; INVALID_ARGUMENT when it has storage in two Locations and this is
 	// empty. NOT_FOUND for a Location the Workspace has no storage in.
@@ -739,16 +739,16 @@ type GetStorageOverviewResponse struct {
 	Locations []*Location `protobuf:"bytes,11,rep,name=locations,proto3" json:"locations,omitempty"`
 	// The Workspace (its id) the storage the overview describes belongs to.
 	WorkspaceId string `protobuf:"bytes,12,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	// The text every bucket name of the described Cell starts with (a shared
-	// Cell's `<label>-`), empty for dedicated storage or when no Cell is described. The
+	// The text every bucket name of the described shared storage starts with,
+	// empty for dedicated storage or when no shared storage is described. The
 	// customer chooses only the part after it (CreateStorageBucketRequest.name
 	// is that part); every other call, and every name a response returns, is the
 	// full name.
 	BucketNamePrefix string `protobuf:"bytes,13,opt,name=bucket_name_prefix,json=bucketNamePrefix,proto3" json:"bucket_name_prefix,omitempty"`
-	// Every shared Cell of the Workspace, one per Location. Empty when the
-	// answer describes dedicated storage or the Workspace has none yet. With two Cells
-	// and no location in the request, the fields above that belong to one Cell
-	// (state, endpoint_url, region, usage, location, provisioning,
+	// Every shared storage of the Workspace, one per Location. Empty when the
+	// answer describes dedicated storage or the Workspace has none yet. With two
+	// shared storages and no location in the request, the fields above that belong
+	// to one storage (state, endpoint_url, region, usage, location, provisioning,
 	// bucket_name_prefix) are left empty and this list carries both.
 	Cells []*StorageCellSummary `protobuf:"bytes,14,rep,name=cells,proto3" json:"cells,omitempty"`
 	// The Spend state of the Workspace the overview is about. A page offers
@@ -885,26 +885,26 @@ func (x *GetStorageOverviewResponse) GetDedicatedHiveId() string {
 	return ""
 }
 
-// One shared Cell as the customer sees it.
+// One shared storage of the Workspace as the customer sees it.
 type StorageCellSummary struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The Cell's id.
+	// Its id.
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// The Location (Location.id) the Cell lives in; it never changes.
+	// The Location (Location.id) it lives in; it never changes.
 	Location string `protobuf:"bytes,2,opt,name=location,proto3" json:"location,omitempty"`
 	// The S3 signing region of the Location, e.g. "eu-fsn-1".
 	Region string `protobuf:"bytes,3,opt,name=region,proto3" json:"region,omitempty"`
 	// The endpoint S3 tools use (path-style), empty while no endpoint serves it.
 	EndpointUrl string       `protobuf:"bytes,4,opt,name=endpoint_url,json=endpointUrl,proto3" json:"endpoint_url,omitempty"`
 	State       StorageState `protobuf:"varint,5,opt,name=state,proto3,enum=zonhoren.phron.v1.StorageState" json:"state,omitempty"`
-	// The text every bucket name of the Cell starts with.
+	// The text every bucket name of this storage starts with.
 	BucketNamePrefix string                       `protobuf:"bytes,6,opt,name=bucket_name_prefix,json=bucketNamePrefix,proto3" json:"bucket_name_prefix,omitempty"`
 	Provisioning     *StorageProvisioningProgress `protobuf:"bytes,7,opt,name=provisioning,proto3,oneof" json:"provisioning,omitempty"`
 	Usage            *StorageUsage                `protobuf:"bytes,8,opt,name=usage,proto3" json:"usage,omitempty"`
 	CreatedAt        *timestamppb.Timestamp       `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	// Set when the platform found the storage behind the Cell gone and rebuilt it
-	// empty: what the Cell held before this moment is lost, and what is stored
-	// after it is not. Absent for a Cell that lost nothing.
+	// Set when the platform found the storage gone and rebuilt it empty: what it
+	// held before this moment is lost, and what is stored after it is not. Absent
+	// when nothing was lost.
 	DataLostAt    *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=data_lost_at,json=dataLostAt,proto3,oneof" json:"data_lost_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1013,7 +1013,9 @@ func (x *StorageCellSummary) GetDataLostAt() *timestamppb.Timestamp {
 type GetStorageAvailabilityRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The Location (Location.id) asked about.
-	Location  string           `protobuf:"bytes,1,opt,name=location,proto3" json:"location,omitempty"`
+	Location string `protobuf:"bytes,1,opt,name=location,proto3" json:"location,omitempty"`
+	// SHARED or DEDICATED. For DEDICATED the answer also lists the blocks that can
+	// be bought.
 	Placement StoragePlacement `protobuf:"varint,2,opt,name=placement,proto3,enum=zonhoren.phron.v1.StoragePlacement" json:"placement,omitempty"`
 	// The Workspace (its id) the storage would belong to. Empty means the
 	// Organization's default Workspace; another Organization's answers NOT_FOUND.
@@ -1087,8 +1089,7 @@ type GetStorageAvailabilityResponse struct {
 	// usable bytes of every block in `blocks` together. Absent when not known.
 	MaxBytes *int64 `protobuf:"varint,5,opt,name=max_bytes,json=maxBytes,proto3,oneof" json:"max_bytes,omitempty"`
 	// True when the Workspace already has shared storage in that Location (only
-	// one Cell per Location and bandwidth tier is allowed), so SHARED is not
-	// offered again there.
+	// one is allowed per Location), so SHARED is not offered again there.
 	AlreadyExists bool `protobuf:"varint,6,opt,name=already_exists,json=alreadyExists,proto3" json:"already_exists,omitempty"`
 	// The blocks of dedicated storage that can be bought in the Location now, one
 	// entry per block, largest first. Only for DEDICATED; empty when none can be
@@ -1183,7 +1184,7 @@ type ListStorageBucketsRequest struct {
 	// storage. Empty means the Organization's default Workspace. A Workspace of
 	// another Organization answers NOT_FOUND.
 	WorkspaceId string `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	// The Location (Location.id) of the Cell this call is about, when the
+	// The Location (Location.id) of the storage this call is about, when the
 	// Workspace has storage in more than one. Empty means the Workspace's only
 	// storage; INVALID_ARGUMENT when it has storage in two Locations and this is
 	// empty. NOT_FOUND for a Location the Workspace has no storage in.
@@ -1460,11 +1461,13 @@ func (x *ListStorageBucketsResponse) GetBuckets() []*StorageBucketItem {
 
 type CreateStorageBucketRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// An S3 bucket name; unique within the storage it is created in only. For a
-	// shared Cell this is the customer's part only, at most 52 characters: the
+	// An S3 bucket name; unique within the storage it is created in only. In
+	// shared storage this is the customer's part only, at most 52 characters: the
 	// bucket is created as bucket_name_prefix + name, and the response (and
 	// every other call) carries the full name.
-	Name       string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The new bucket's size limit in bytes, a spend guard (see
+	// SetStorageBucketLimit). Absent: no limit.
 	LimitBytes *int64 `protobuf:"varint,2,opt,name=limit_bytes,json=limitBytes,proto3,oneof" json:"limit_bytes,omitempty"`
 	// Makes the bucket lock-enabled (Governance mode), with an optional default
 	// retention. Asking again for a lock-enabled bucket that exists sets its
@@ -1629,12 +1632,13 @@ func (x *CreateStorageBucketResponse) GetProvisioning() *StorageProvisioningProg
 
 type DeleteStorageBucketRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The bucket's full name, as ListStorageBuckets returns it.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// The Workspace (its id) this call is about: the Workspace's own
 	// storage. Empty means the Organization's default Workspace. A Workspace of
 	// another Organization answers NOT_FOUND.
 	WorkspaceId string `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	// The Location (Location.id) of the Cell this call is about, when the
+	// The Location (Location.id) of the storage this call is about, when the
 	// Workspace has storage in more than one. Empty means the Workspace's only
 	// storage; INVALID_ARGUMENT when it has storage in two Locations and this is
 	// empty. NOT_FOUND for a Location the Workspace has no storage in.
@@ -1968,23 +1972,34 @@ func (x *StorageKeyItem) GetFolders() []*StorageKeyFolder {
 }
 
 type CreateStorageKeyRequest struct {
-	state  protoimpl.MessageState  `protogen:"open.v1"`
-	Name   string                  `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A name for the key, shown in lists: 1 to 64 characters after leading and
+	// trailing spaces are removed, with no control characters (INVALID_ARGUMENT
+	// otherwise).
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// What the key may do: FULL (objects and buckets), READ_WRITE_OBJECTS (read,
+	// write and delete objects) or READ_ONLY_OBJECTS (read and list objects).
+	// Required; INVALID_ARGUMENT when unspecified.
 	Preset StoragePermissionPreset `protobuf:"varint,2,opt,name=preset,proto3,enum=zonhoren.phron.v1.StoragePermissionPreset" json:"preset,omitempty"`
-	// Restrict the key to these buckets; empty, with `folders` empty, means every
-	// bucket.
-	BucketNames []string               `protobuf:"bytes,3,rep,name=bucket_names,json=bucketNames,proto3" json:"bucket_names,omitempty"`
-	ExpiresAt   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3,oneof" json:"expires_at,omitempty"`
+	// Restrict the key to these buckets, by full name; empty, with `folders`
+	// empty, means every bucket. At most 20 (INVALID_ARGUMENT otherwise).
+	BucketNames []string `protobuf:"bytes,3,rep,name=bucket_names,json=bucketNames,proto3" json:"bucket_names,omitempty"`
+	// When the key stops working, at least one minute from now (INVALID_ARGUMENT
+	// otherwise). After it the key is EXPIRED and cannot be resumed. Absent: the
+	// key does not expire.
+	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3,oneof" json:"expires_at,omitempty"`
 	// The Workspace (its id) this call is about: the Workspace's own
 	// storage. Empty means the Organization's default Workspace. A Workspace of
 	// another Organization answers NOT_FOUND.
 	WorkspaceId string `protobuf:"bytes,5,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	// The Location (Location.id) of the Cell this call is about, when the
+	// The Location (Location.id) of the storage this call is about, when the
 	// Workspace has storage in more than one. Empty means the Workspace's only
 	// storage; INVALID_ARGUMENT when it has storage in two Locations and this is
 	// empty. NOT_FOUND for a Location the Workspace has no storage in.
 	Location string `protobuf:"bytes,6,opt,name=location,proto3" json:"location,omitempty"`
-	// Who owns the key. Required (INVALID_ARGUMENT when unspecified). A Personal
+	// Who owns the key: WORKSPACE (for software no one person answers for) or
+	// PERSONAL (for one member's own tools). Required (INVALID_ARGUMENT when
+	// unspecified). A Personal
 	// Key is owned by the caller. A program calling this API with an API client
 	// can create Workspace Keys only (FAILED_PRECONDITION otherwise).
 	OwnerKind StorageKeyOwnerKind `protobuf:"varint,7,opt,name=owner_kind,json=ownerKind,proto3,enum=zonhoren.phron.v1.StorageKeyOwnerKind" json:"owner_kind,omitempty"`
@@ -2156,7 +2171,7 @@ type ListStorageKeysRequest struct {
 	// storage. Empty means the Organization's default Workspace. A Workspace of
 	// another Organization answers NOT_FOUND.
 	WorkspaceId string `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	// The Location (Location.id) of the Cell this call is about, when the
+	// The Location (Location.id) of the storage this call is about, when the
 	// Workspace has storage in more than one. Empty means the Workspace's only
 	// storage; INVALID_ARGUMENT when it has storage in two Locations and this is
 	// empty. NOT_FOUND for a Location the Workspace has no storage in.
@@ -2278,7 +2293,8 @@ func (x *ListStorageKeysResponse) GetKeys() []*StorageKeyItem {
 
 type SuspendStorageKeyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	KeyId string                 `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	// The key's id (StorageKeyItem.id, from ListStorageKeys).
+	KeyId string `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	// The Workspace (its id) this call is about: the Workspace's own
 	// storage. Empty means the Organization's default Workspace. A Workspace of
 	// another Organization answers NOT_FOUND.
@@ -2377,7 +2393,8 @@ func (x *SuspendStorageKeyResponse) GetKey() *StorageKeyItem {
 
 type ResumeStorageKeyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	KeyId string                 `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	// The key's id (StorageKeyItem.id, from ListStorageKeys).
+	KeyId string `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	// The Workspace (its id) this call is about: the Workspace's own
 	// storage. Empty means the Organization's default Workspace. A Workspace of
 	// another Organization answers NOT_FOUND.
@@ -2476,7 +2493,8 @@ func (x *ResumeStorageKeyResponse) GetKey() *StorageKeyItem {
 
 type DeleteStorageKeyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	KeyId string                 `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	// The key's id (StorageKeyItem.id, from ListStorageKeys).
+	KeyId string `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	// The Workspace (its id) this call is about: the Workspace's own
 	// storage. Empty means the Organization's default Workspace. A Workspace of
 	// another Organization answers NOT_FOUND.
@@ -2677,7 +2695,8 @@ func (x *SuspendStorageKeysByMemberResponse) GetKeys() []*StorageKeyItem {
 
 type DismissStorageKeyCreatorNoticeRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	KeyId string                 `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	// The key's id (StorageKeyItem.id, from ListStorageKeys).
+	KeyId string `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	// The Workspace (its id) this call is about: the Workspace's own
 	// storage. Empty means the Organization's default Workspace. A Workspace of
 	// another Organization answers NOT_FOUND.
@@ -2775,15 +2794,16 @@ func (x *DismissStorageKeyCreatorNoticeResponse) GetKey() *StorageKeyItem {
 }
 
 type SetStorageBucketLimitRequest struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	BucketName string                 `protobuf:"bytes,1,opt,name=bucket_name,json=bucketName,proto3" json:"bucket_name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The bucket's full name, as ListStorageBuckets returns it.
+	BucketName string `protobuf:"bytes,1,opt,name=bucket_name,json=bucketName,proto3" json:"bucket_name,omitempty"`
 	// Must be positive; use ClearStorageBucketLimit to remove a limit.
 	LimitBytes int64 `protobuf:"varint,2,opt,name=limit_bytes,json=limitBytes,proto3" json:"limit_bytes,omitempty"`
 	// The Workspace (its id) this call is about: the Workspace's own
 	// storage. Empty means the Organization's default Workspace. A Workspace of
 	// another Organization answers NOT_FOUND.
 	WorkspaceId string `protobuf:"bytes,3,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	// The Location (Location.id) of the Cell this call is about, when the
+	// The Location (Location.id) of the storage this call is about, when the
 	// Workspace has storage in more than one. Empty means the Workspace's only
 	// storage; INVALID_ARGUMENT when it has storage in two Locations and this is
 	// empty. NOT_FOUND for a Location the Workspace has no storage in.
@@ -2908,13 +2928,14 @@ func (x *SetStorageBucketLimitResponse) GetBucket() *StorageBucketItem {
 }
 
 type ClearStorageBucketLimitRequest struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	BucketName string                 `protobuf:"bytes,1,opt,name=bucket_name,json=bucketName,proto3" json:"bucket_name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The bucket's full name, as ListStorageBuckets returns it.
+	BucketName string `protobuf:"bytes,1,opt,name=bucket_name,json=bucketName,proto3" json:"bucket_name,omitempty"`
 	// The Workspace (its id) this call is about: the Workspace's own
 	// storage. Empty means the Organization's default Workspace. A Workspace of
 	// another Organization answers NOT_FOUND.
 	WorkspaceId string `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	// The Location (Location.id) of the Cell this call is about, when the
+	// The Location (Location.id) of the storage this call is about, when the
 	// Workspace has storage in more than one. Empty means the Workspace's only
 	// storage; INVALID_ARGUMENT when it has storage in two Locations and this is
 	// empty. NOT_FOUND for a Location the Workspace has no storage in.
@@ -3040,7 +3061,7 @@ type DeleteStorageRequest struct {
 	// storage. Empty means the Organization's default Workspace. A Workspace of
 	// another Organization answers NOT_FOUND.
 	WorkspaceId string `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	// The Location (Location.id) of the Cell this call is about, when the
+	// The Location (Location.id) of the storage this call is about, when the
 	// Workspace has storage in more than one. Empty means the Workspace's only
 	// storage; INVALID_ARGUMENT when it has storage in two Locations and this is
 	// empty. NOT_FOUND for a Location the Workspace has no storage in.
@@ -3377,7 +3398,7 @@ type BuyDedicatedHiveBlocksRequest struct {
 	DedicatedHiveId string `protobuf:"bytes,1,opt,name=dedicated_hive_id,json=dedicatedHiveId,proto3" json:"dedicated_hive_id,omitempty"`
 	// The block to buy (StorageBlock.key). Required; INVALID_ARGUMENT when empty.
 	Block string `protobuf:"bytes,2,opt,name=block,proto3" json:"block,omitempty"`
-	// How many blocks of that block to buy at once. 0 and 1 both mean one.
+	// How many blocks of that kind to buy at once. 0 and 1 both mean one.
 	BlockCount int32 `protobuf:"varint,3,opt,name=block_count,json=blockCount,proto3" json:"block_count,omitempty"`
 	// A UUID the caller makes up for this attempt and sends again unchanged on a
 	// retry, so a retry cannot buy twice. Required. Scoped to the Organization.
@@ -3696,15 +3717,16 @@ type CreateDedicatedHiveRequest struct {
 	// retry, so a retry cannot create a second dedicated storage. Required. Scoped
 	// to the Organization.
 	RequestId string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	// The monthly_fee and currency of the QuoteDedicatedHive answer the
-	// customer confirmed; FAILED_PRECONDITION when the Price in force now
-	// differs.
+	// The monthly_fee of the QuoteDedicatedHive answer the customer confirmed;
+	// FAILED_PRECONDITION when the Price in force now differs.
 	AcceptedMonthlyFee string `protobuf:"bytes,5,opt,name=accepted_monthly_fee,json=acceptedMonthlyFee,proto3" json:"accepted_monthly_fee,omitempty"`
-	AcceptedCurrency   string `protobuf:"bytes,6,opt,name=accepted_currency,json=acceptedCurrency,proto3" json:"accepted_currency,omitempty"`
+	// The currency of that answer (QuoteDedicatedHiveResponse.currency);
+	// FAILED_PRECONDITION when the Price in force now is in another currency.
+	AcceptedCurrency string `protobuf:"bytes,6,opt,name=accepted_currency,json=acceptedCurrency,proto3" json:"accepted_currency,omitempty"`
 	// The block to buy first (StorageBlock.key, from GetStorageAvailability for
 	// DEDICATED in this Location). Required; INVALID_ARGUMENT when empty.
 	Block string `protobuf:"bytes,7,opt,name=block,proto3" json:"block,omitempty"`
-	// How many blocks of that block to buy at once. 0 and 1 both mean one.
+	// How many blocks of that kind to buy at once. 0 and 1 both mean one.
 	BlockCount    int32 `protobuf:"varint,8,opt,name=block_count,json=blockCount,proto3" json:"block_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

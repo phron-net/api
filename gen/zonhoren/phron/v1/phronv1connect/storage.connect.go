@@ -100,22 +100,26 @@ type StorageServiceClient interface {
 	// GetStorageOverview returns the Organization's storage state, endpoint,
 	// usage, cost this month and price. Safe to call before any storage exists
 	// (state NOT_CREATED).
+	// Roles: Admin, Developer, Viewer.
 	GetStorageOverview(context.Context, *connect.Request[v1.GetStorageOverviewRequest]) (*connect.Response[v1.GetStorageOverviewResponse], error)
 	// GetStorageUsageSeries returns the Organization's Object Storage usage of one
 	// UTC month, day by day: the average billed storage and the bytes sent out,
 	// split into data sent to the internet (billed) and data sent to Phron Servers
 	// (not charged). It covers all of the Organization's storage (every
-	// Workspace, Location, Cell and dedicated storage) and needs no storage to exist
+	// Workspace, Location, and shared and dedicated storage) and needs no storage to exist
 	// now: a month the Organization held nothing in answers zeros, and a past
 	// month is answerable for as long as billing holds its quantities. The
 	// figures are read from the billing record, so a part that could not be read
 	// sets `unavailable` and no zeros stand in its place. INVALID_ARGUMENT for a
 	// malformed month or one after the current month.
+	// Roles: Admin, Developer, Viewer, held at the Organization (a Workspace Role
+	// does not reach it).
 	GetStorageUsageSeries(context.Context, *connect.Request[v1.GetStorageUsageSeriesRequest]) (*connect.Response[v1.GetStorageUsageSeriesResponse], error)
 	// GetStorageAvailability tells what the platform can create in a Location
 	// now, so clients ask the platform and never assume a fixed ceiling.
 	// Safe to call before any storage exists. For DEDICATED it also lists the
 	// blocks of dedicated storage that can be bought now (StorageBlock).
+	// Roles: Admin, Developer, Viewer.
 	GetStorageAvailability(context.Context, *connect.Request[v1.GetStorageAvailabilityRequest]) (*connect.Response[v1.GetStorageAvailabilityResponse], error)
 	// QuoteDedicatedHive answers, before the customer confirms, what dedicated
 	// storage (the Organization's own, shared with no other Organization) in a
@@ -123,11 +127,12 @@ type StorageServiceClient interface {
 	// the Workspace; whether it can be created there now; and how many of the
 	// Organization's allowed dedicated storages are in use. Safe to call before
 	// any storage exists. INVALID_ARGUMENT for an id that is not a Location.
+	// Roles: Admin, Developer, Viewer.
 	QuoteDedicatedHive(context.Context, *connect.Request[v1.QuoteDedicatedHiveRequest]) (*connect.Response[v1.QuoteDedicatedHiveResponse], error)
 	// CreateDedicatedHive creates dedicated storage in a Workspace and returns at
 	// once: it is built in the background and its state moves from PROVISIONING
 	// to ACTIVE (or FAILED). Its first blocks are bought with it: the storage
-	// reserves the usable bytes of block_count blocks of the block named (see
+	// reserves the usable bytes of block_count blocks of the kind named (see
 	// StorageBlock). A Workspace may hold several dedicated storages
 	// besides its shared storage, up to the Organization's limit (RESOURCE_EXHAUSTED
 	// once every allowed dedicated storage exists). FAILED_PRECONDITION when the
@@ -141,12 +146,15 @@ type StorageServiceClient interface {
 	// until the hour it is deleted. The reserved bytes are billed at the storage
 	// rate from that hour whether they are filled or not. The storage never grows
 	// by itself: more space is bought with BuyDedicatedHiveBlocks.
+	// Roles: Admin, Developer.
 	CreateDedicatedHive(context.Context, *connect.Request[v1.CreateDedicatedHiveRequest]) (*connect.Response[v1.CreateDedicatedHiveResponse], error)
 	// ListDedicatedHives lists the Workspace's dedicated storages that are not
 	// deleted, oldest first, with the Organization's limit.
+	// Roles: Admin, Developer, Viewer.
 	ListDedicatedHives(context.Context, *connect.Request[v1.ListDedicatedHivesRequest]) (*connect.Response[v1.ListDedicatedHivesResponse], error)
-	// BuyDedicatedHiveBlocks adds block_count blocks of one block (see StorageBlock)
-	// to a dedicated storage: their usable bytes are reserved from then on, billed
+	// BuyDedicatedHiveBlocks adds block_count blocks of the kind named by block
+	// (StorageBlock.key, from GetStorageAvailability) to a dedicated storage:
+	// their usable bytes are reserved from then on, billed
 	// at the storage rate whether they are filled or not. It is all or nothing:
 	// either every block is added, or none is and the error says why. The answer
 	// comes once the added space is ready and billed (the storage is ACTIVE
@@ -162,11 +170,13 @@ type StorageServiceClient interface {
 	// blocks remain than asked; ALREADY_EXISTS for a request_id sent before with
 	// other fields. Retrying with the same request_id is safe: after a purchase
 	// it answers the same result, after a refusal it is a new attempt.
+	// Roles: Admin, Developer.
 	BuyDedicatedHiveBlocks(context.Context, *connect.Request[v1.BuyDedicatedHiveBlocksRequest]) (*connect.Response[v1.BuyDedicatedHiveBlocksResponse], error)
 	// ListStorageBuckets lists the buckets of the storage the request names, with
 	// size and object count. The storage itself is the source of truth for
 	// buckets, so buckets made with an S3 tool appear here too. Empty before the
 	// storage exists.
+	// Roles: Admin, Developer, Viewer.
 	ListStorageBuckets(context.Context, *connect.Request[v1.ListStorageBucketsRequest]) (*connect.Response[v1.ListStorageBucketsResponse], error)
 	// CreateStorageBucket creates a bucket in the storage the request names: a
 	// dedicated storage (dedicated_hive_id), or the Workspace's shared storage in a
@@ -181,14 +191,23 @@ type StorageServiceClient interface {
 	// (FAILED_PRECONDITION). With dedicated_hive_id the bucket is made in that
 	// dedicated storage, which is never created here (CreateDedicatedHive); one that
 	// is still being prepared answers FAILED_PRECONDITION.
+	// Roles: Admin, Developer.
 	CreateStorageBucket(context.Context, *connect.Request[v1.CreateStorageBucketRequest]) (*connect.Response[v1.CreateStorageBucketResponse], error)
 	// DeleteStorageBucket deletes an EMPTY bucket (FAILED_PRECONDITION
 	// otherwise), as S3 does. FAILED_PRECONDITION too while Phron has content in
 	// the bucket taken down.
+	// Roles: Admin.
 	DeleteStorageBucket(context.Context, *connect.Request[v1.DeleteStorageBucketRequest]) (*connect.Response[v1.DeleteStorageBucketResponse], error)
 	// CreateStorageKey creates a Storage Access Key. Its response is the only
 	// place the secret ever appears.
+	// Roles: Admin, Developer. A shared storage holds at most 20 keys and a dedicated
+	// storage at most 50 (FAILED_PRECONDITION beyond that).
 	CreateStorageKey(context.Context, *connect.Request[v1.CreateStorageKeyRequest]) (*connect.Response[v1.CreateStorageKeyResponse], error)
+	// ListStorageKeys lists the Workspace's Storage Access Keys in the storage the
+	// request names: each key's name, access key id, permission preset, bucket or
+	// folder scope, status and expiry. It never returns a secret; that appears
+	// only in the response of CreateStorageKey. `created_by` narrows the list to
+	// the keys one member or API client created. Roles: Admin, Developer, Viewer.
 	ListStorageKeys(context.Context, *connect.Request[v1.ListStorageKeysRequest]) (*connect.Response[v1.ListStorageKeysResponse], error)
 	// SuspendStorageKey cuts a key off without deleting it. Idempotent. An Admin
 	// may suspend any key of the Workspace; a Developer only a key they created
@@ -202,32 +221,40 @@ type StorageServiceClient interface {
 	// owner's own resume is PERMISSION_DENIED. A Personal Key whose owner may no
 	// longer create keys on the Workspace, or is deactivated, is suspended again
 	// within minutes.
+	// Roles: Admin (any key of the Workspace), Developer (only a key they created).
 	ResumeStorageKey(context.Context, *connect.Request[v1.ResumeStorageKeyRequest]) (*connect.Response[v1.ResumeStorageKeyResponse], error)
 	// DeleteStorageKey removes a key for good. Idempotent. Who may delete which
 	// key is the rule of SuspendStorageKey.
+	// Roles: Admin (any key of the Workspace), Developer (only a key they created;
+	// PERMISSION_DENIED for another member's key).
 	DeleteStorageKey(context.Context, *connect.Request[v1.DeleteStorageKeyRequest]) (*connect.Response[v1.DeleteStorageKeyResponse], error)
 	// SuspendStorageKeysByMember suspends every Personal Key of the Workspace's
 	// storage that the named member owns, in every Location: the offboarding step
 	// when a person leaves. Workspace Keys are never matched. Admin only.
 	// Idempotent; a member who owns no key suspends none.
+	// Roles: Admin.
 	SuspendStorageKeysByMember(context.Context, *connect.Request[v1.SuspendStorageKeysByMemberRequest]) (*connect.Response[v1.SuspendStorageKeysByMemberResponse], error)
 	// DismissStorageKeyCreatorNotice marks as handled the notice that a
 	// Workspace Key was created by a member who has since left (creator_left_at).
 	// Admin only. Idempotent, and nothing about the key itself changes.
 	// FAILED_PRECONDITION for a Personal Key.
+	// Roles: Admin.
 	DismissStorageKeyCreatorNotice(context.Context, *connect.Request[v1.DismissStorageKeyCreatorNoticeRequest]) (*connect.Response[v1.DismissStorageKeyCreatorNoticeResponse], error)
 	// SetStorageBucketLimit sets a bucket's optional size limit, a spend guard,
-	// on an existing bucket (NOT_FOUND otherwise). Takes effect without a
-	// restart, but not at once everywhere: the response carries a limit_state that
+	// on an existing bucket (NOT_FOUND otherwise). Takes effect while the
+	// bucket is in use, but not at once everywhere: the response carries a limit_state that
 	// tells how far it has got.
+	// Roles: Admin, Developer.
 	SetStorageBucketLimit(context.Context, *connect.Request[v1.SetStorageBucketLimitRequest]) (*connect.Response[v1.SetStorageBucketLimitResponse], error)
 	// ClearStorageBucketLimit removes a bucket's limit. Idempotent.
+	// Roles: Admin, Developer.
 	ClearStorageBucketLimit(context.Context, *connect.Request[v1.ClearStorageBucketLimitRequest]) (*connect.Response[v1.ClearStorageBucketLimitResponse], error)
 	// DeleteStorage deletes one storage of the Workspace, shared or dedicated
 	// (DeleteStorageRequest.dedicated_hive_id), and every object in it, for good.
 	// Needs the typed confirmation. A dedicated storage's fee is billed through
 	// the end of the hour the deletion started in. FAILED_PRECONDITION while
 	// Phron has any content of that storage taken down.
+	// Roles: Admin.
 	DeleteStorage(context.Context, *connect.Request[v1.DeleteStorageRequest]) (*connect.Response[v1.DeleteStorageResponse], error)
 }
 
@@ -495,22 +522,26 @@ type StorageServiceHandler interface {
 	// GetStorageOverview returns the Organization's storage state, endpoint,
 	// usage, cost this month and price. Safe to call before any storage exists
 	// (state NOT_CREATED).
+	// Roles: Admin, Developer, Viewer.
 	GetStorageOverview(context.Context, *connect.Request[v1.GetStorageOverviewRequest]) (*connect.Response[v1.GetStorageOverviewResponse], error)
 	// GetStorageUsageSeries returns the Organization's Object Storage usage of one
 	// UTC month, day by day: the average billed storage and the bytes sent out,
 	// split into data sent to the internet (billed) and data sent to Phron Servers
 	// (not charged). It covers all of the Organization's storage (every
-	// Workspace, Location, Cell and dedicated storage) and needs no storage to exist
+	// Workspace, Location, and shared and dedicated storage) and needs no storage to exist
 	// now: a month the Organization held nothing in answers zeros, and a past
 	// month is answerable for as long as billing holds its quantities. The
 	// figures are read from the billing record, so a part that could not be read
 	// sets `unavailable` and no zeros stand in its place. INVALID_ARGUMENT for a
 	// malformed month or one after the current month.
+	// Roles: Admin, Developer, Viewer, held at the Organization (a Workspace Role
+	// does not reach it).
 	GetStorageUsageSeries(context.Context, *connect.Request[v1.GetStorageUsageSeriesRequest]) (*connect.Response[v1.GetStorageUsageSeriesResponse], error)
 	// GetStorageAvailability tells what the platform can create in a Location
 	// now, so clients ask the platform and never assume a fixed ceiling.
 	// Safe to call before any storage exists. For DEDICATED it also lists the
 	// blocks of dedicated storage that can be bought now (StorageBlock).
+	// Roles: Admin, Developer, Viewer.
 	GetStorageAvailability(context.Context, *connect.Request[v1.GetStorageAvailabilityRequest]) (*connect.Response[v1.GetStorageAvailabilityResponse], error)
 	// QuoteDedicatedHive answers, before the customer confirms, what dedicated
 	// storage (the Organization's own, shared with no other Organization) in a
@@ -518,11 +549,12 @@ type StorageServiceHandler interface {
 	// the Workspace; whether it can be created there now; and how many of the
 	// Organization's allowed dedicated storages are in use. Safe to call before
 	// any storage exists. INVALID_ARGUMENT for an id that is not a Location.
+	// Roles: Admin, Developer, Viewer.
 	QuoteDedicatedHive(context.Context, *connect.Request[v1.QuoteDedicatedHiveRequest]) (*connect.Response[v1.QuoteDedicatedHiveResponse], error)
 	// CreateDedicatedHive creates dedicated storage in a Workspace and returns at
 	// once: it is built in the background and its state moves from PROVISIONING
 	// to ACTIVE (or FAILED). Its first blocks are bought with it: the storage
-	// reserves the usable bytes of block_count blocks of the block named (see
+	// reserves the usable bytes of block_count blocks of the kind named (see
 	// StorageBlock). A Workspace may hold several dedicated storages
 	// besides its shared storage, up to the Organization's limit (RESOURCE_EXHAUSTED
 	// once every allowed dedicated storage exists). FAILED_PRECONDITION when the
@@ -536,12 +568,15 @@ type StorageServiceHandler interface {
 	// until the hour it is deleted. The reserved bytes are billed at the storage
 	// rate from that hour whether they are filled or not. The storage never grows
 	// by itself: more space is bought with BuyDedicatedHiveBlocks.
+	// Roles: Admin, Developer.
 	CreateDedicatedHive(context.Context, *connect.Request[v1.CreateDedicatedHiveRequest]) (*connect.Response[v1.CreateDedicatedHiveResponse], error)
 	// ListDedicatedHives lists the Workspace's dedicated storages that are not
 	// deleted, oldest first, with the Organization's limit.
+	// Roles: Admin, Developer, Viewer.
 	ListDedicatedHives(context.Context, *connect.Request[v1.ListDedicatedHivesRequest]) (*connect.Response[v1.ListDedicatedHivesResponse], error)
-	// BuyDedicatedHiveBlocks adds block_count blocks of one block (see StorageBlock)
-	// to a dedicated storage: their usable bytes are reserved from then on, billed
+	// BuyDedicatedHiveBlocks adds block_count blocks of the kind named by block
+	// (StorageBlock.key, from GetStorageAvailability) to a dedicated storage:
+	// their usable bytes are reserved from then on, billed
 	// at the storage rate whether they are filled or not. It is all or nothing:
 	// either every block is added, or none is and the error says why. The answer
 	// comes once the added space is ready and billed (the storage is ACTIVE
@@ -557,11 +592,13 @@ type StorageServiceHandler interface {
 	// blocks remain than asked; ALREADY_EXISTS for a request_id sent before with
 	// other fields. Retrying with the same request_id is safe: after a purchase
 	// it answers the same result, after a refusal it is a new attempt.
+	// Roles: Admin, Developer.
 	BuyDedicatedHiveBlocks(context.Context, *connect.Request[v1.BuyDedicatedHiveBlocksRequest]) (*connect.Response[v1.BuyDedicatedHiveBlocksResponse], error)
 	// ListStorageBuckets lists the buckets of the storage the request names, with
 	// size and object count. The storage itself is the source of truth for
 	// buckets, so buckets made with an S3 tool appear here too. Empty before the
 	// storage exists.
+	// Roles: Admin, Developer, Viewer.
 	ListStorageBuckets(context.Context, *connect.Request[v1.ListStorageBucketsRequest]) (*connect.Response[v1.ListStorageBucketsResponse], error)
 	// CreateStorageBucket creates a bucket in the storage the request names: a
 	// dedicated storage (dedicated_hive_id), or the Workspace's shared storage in a
@@ -576,14 +613,23 @@ type StorageServiceHandler interface {
 	// (FAILED_PRECONDITION). With dedicated_hive_id the bucket is made in that
 	// dedicated storage, which is never created here (CreateDedicatedHive); one that
 	// is still being prepared answers FAILED_PRECONDITION.
+	// Roles: Admin, Developer.
 	CreateStorageBucket(context.Context, *connect.Request[v1.CreateStorageBucketRequest]) (*connect.Response[v1.CreateStorageBucketResponse], error)
 	// DeleteStorageBucket deletes an EMPTY bucket (FAILED_PRECONDITION
 	// otherwise), as S3 does. FAILED_PRECONDITION too while Phron has content in
 	// the bucket taken down.
+	// Roles: Admin.
 	DeleteStorageBucket(context.Context, *connect.Request[v1.DeleteStorageBucketRequest]) (*connect.Response[v1.DeleteStorageBucketResponse], error)
 	// CreateStorageKey creates a Storage Access Key. Its response is the only
 	// place the secret ever appears.
+	// Roles: Admin, Developer. A shared storage holds at most 20 keys and a dedicated
+	// storage at most 50 (FAILED_PRECONDITION beyond that).
 	CreateStorageKey(context.Context, *connect.Request[v1.CreateStorageKeyRequest]) (*connect.Response[v1.CreateStorageKeyResponse], error)
+	// ListStorageKeys lists the Workspace's Storage Access Keys in the storage the
+	// request names: each key's name, access key id, permission preset, bucket or
+	// folder scope, status and expiry. It never returns a secret; that appears
+	// only in the response of CreateStorageKey. `created_by` narrows the list to
+	// the keys one member or API client created. Roles: Admin, Developer, Viewer.
 	ListStorageKeys(context.Context, *connect.Request[v1.ListStorageKeysRequest]) (*connect.Response[v1.ListStorageKeysResponse], error)
 	// SuspendStorageKey cuts a key off without deleting it. Idempotent. An Admin
 	// may suspend any key of the Workspace; a Developer only a key they created
@@ -597,32 +643,40 @@ type StorageServiceHandler interface {
 	// owner's own resume is PERMISSION_DENIED. A Personal Key whose owner may no
 	// longer create keys on the Workspace, or is deactivated, is suspended again
 	// within minutes.
+	// Roles: Admin (any key of the Workspace), Developer (only a key they created).
 	ResumeStorageKey(context.Context, *connect.Request[v1.ResumeStorageKeyRequest]) (*connect.Response[v1.ResumeStorageKeyResponse], error)
 	// DeleteStorageKey removes a key for good. Idempotent. Who may delete which
 	// key is the rule of SuspendStorageKey.
+	// Roles: Admin (any key of the Workspace), Developer (only a key they created;
+	// PERMISSION_DENIED for another member's key).
 	DeleteStorageKey(context.Context, *connect.Request[v1.DeleteStorageKeyRequest]) (*connect.Response[v1.DeleteStorageKeyResponse], error)
 	// SuspendStorageKeysByMember suspends every Personal Key of the Workspace's
 	// storage that the named member owns, in every Location: the offboarding step
 	// when a person leaves. Workspace Keys are never matched. Admin only.
 	// Idempotent; a member who owns no key suspends none.
+	// Roles: Admin.
 	SuspendStorageKeysByMember(context.Context, *connect.Request[v1.SuspendStorageKeysByMemberRequest]) (*connect.Response[v1.SuspendStorageKeysByMemberResponse], error)
 	// DismissStorageKeyCreatorNotice marks as handled the notice that a
 	// Workspace Key was created by a member who has since left (creator_left_at).
 	// Admin only. Idempotent, and nothing about the key itself changes.
 	// FAILED_PRECONDITION for a Personal Key.
+	// Roles: Admin.
 	DismissStorageKeyCreatorNotice(context.Context, *connect.Request[v1.DismissStorageKeyCreatorNoticeRequest]) (*connect.Response[v1.DismissStorageKeyCreatorNoticeResponse], error)
 	// SetStorageBucketLimit sets a bucket's optional size limit, a spend guard,
-	// on an existing bucket (NOT_FOUND otherwise). Takes effect without a
-	// restart, but not at once everywhere: the response carries a limit_state that
+	// on an existing bucket (NOT_FOUND otherwise). Takes effect while the
+	// bucket is in use, but not at once everywhere: the response carries a limit_state that
 	// tells how far it has got.
+	// Roles: Admin, Developer.
 	SetStorageBucketLimit(context.Context, *connect.Request[v1.SetStorageBucketLimitRequest]) (*connect.Response[v1.SetStorageBucketLimitResponse], error)
 	// ClearStorageBucketLimit removes a bucket's limit. Idempotent.
+	// Roles: Admin, Developer.
 	ClearStorageBucketLimit(context.Context, *connect.Request[v1.ClearStorageBucketLimitRequest]) (*connect.Response[v1.ClearStorageBucketLimitResponse], error)
 	// DeleteStorage deletes one storage of the Workspace, shared or dedicated
 	// (DeleteStorageRequest.dedicated_hive_id), and every object in it, for good.
 	// Needs the typed confirmation. A dedicated storage's fee is billed through
 	// the end of the hour the deletion started in. FAILED_PRECONDITION while
 	// Phron has any content of that storage taken down.
+	// Roles: Admin.
 	DeleteStorage(context.Context, *connect.Request[v1.DeleteStorageRequest]) (*connect.Response[v1.DeleteStorageResponse], error)
 }
 
