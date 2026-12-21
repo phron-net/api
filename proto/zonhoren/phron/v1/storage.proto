@@ -18,28 +18,42 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 //
 // Money is a decimal string in the currency the message names (a `_usd` field
 // name is historical); sizes are bytes (decimal GB = 10^9).
+//
+// A call is made over HTTPS with the access token of an API client
+// (`Authorization: Bearer <token>`). What it may call depends on the Role the
+// client holds: Admin, Developer or Viewer at the Organization, or the
+// Workspace form of each (Workspace Admin, Workspace Developer, Workspace
+// Viewer) at one Workspace. A method below that names Roles
+// takes either form, held at the Workspace the call names. A call the Role does
+// not allow answers PERMISSION_DENIED; one that names a Workspace, storage or
+// key the caller cannot see answers NOT_FOUND. Errors are Connect error codes;
+// each method lists the ones it adds.
 service StorageService {
   // GetStorageOverview returns the Organization's storage state, endpoint,
   // usage, cost this month and price. Safe to call before any storage exists
   // (state NOT_CREATED).
+  // Roles: Admin, Developer, Viewer.
   rpc GetStorageOverview(GetStorageOverviewRequest) returns (GetStorageOverviewResponse);
 
   // GetStorageUsageSeries returns the Organization's Object Storage usage of one
   // UTC month, day by day: the average billed storage and the bytes sent out,
   // split into data sent to the internet (billed) and data sent to Phron Servers
   // (not charged). It covers all of the Organization's storage (every
-  // Workspace, Location, Cell and dedicated storage) and needs no storage to exist
+  // Workspace, Location, and shared and dedicated storage) and needs no storage to exist
   // now: a month the Organization held nothing in answers zeros, and a past
   // month is answerable for as long as billing holds its quantities. The
   // figures are read from the billing record, so a part that could not be read
   // sets `unavailable` and no zeros stand in its place. INVALID_ARGUMENT for a
   // malformed month or one after the current month.
+  // Roles: Admin, Developer, Viewer, held at the Organization (a Workspace Role
+  // does not reach it).
   rpc GetStorageUsageSeries(GetStorageUsageSeriesRequest) returns (GetStorageUsageSeriesResponse);
 
   // GetStorageAvailability tells what the platform can create in a Location
   // now, so clients ask the platform and never assume a fixed ceiling.
   // Safe to call before any storage exists. For DEDICATED it also lists the
   // blocks of dedicated storage that can be bought now (StorageBlock).
+  // Roles: Admin, Developer, Viewer.
   rpc GetStorageAvailability(GetStorageAvailabilityRequest) returns (GetStorageAvailabilityResponse);
 
   // QuoteDedicatedHive answers, before the customer confirms, what dedicated
@@ -48,11 +62,12 @@ service StorageService {
   // the Workspace; whether it can be created there now; and how many of the
   // Organization's allowed dedicated storages are in use. Safe to call before
   // any storage exists. INVALID_ARGUMENT for an id that is not a Location.
+  // Roles: Admin, Developer, Viewer.
   rpc QuoteDedicatedHive(QuoteDedicatedHiveRequest) returns (QuoteDedicatedHiveResponse);
   // CreateDedicatedHive creates dedicated storage in a Workspace and returns at
   // once: it is built in the background and its state moves from PROVISIONING
   // to ACTIVE (or FAILED). Its first blocks are bought with it: the storage
-  // reserves the usable bytes of block_count blocks of the block named (see
+  // reserves the usable bytes of block_count blocks of the kind named (see
   // StorageBlock). A Workspace may hold several dedicated storages
   // besides its shared storage, up to the Organization's limit (RESOURCE_EXHAUSTED
   // once every allowed dedicated storage exists). FAILED_PRECONDITION when the
@@ -66,12 +81,15 @@ service StorageService {
   // until the hour it is deleted. The reserved bytes are billed at the storage
   // rate from that hour whether they are filled or not. The storage never grows
   // by itself: more space is bought with BuyDedicatedHiveBlocks.
+  // Roles: Admin, Developer.
   rpc CreateDedicatedHive(CreateDedicatedHiveRequest) returns (CreateDedicatedHiveResponse);
   // ListDedicatedHives lists the Workspace's dedicated storages that are not
   // deleted, oldest first, with the Organization's limit.
+  // Roles: Admin, Developer, Viewer.
   rpc ListDedicatedHives(ListDedicatedHivesRequest) returns (ListDedicatedHivesResponse);
-  // BuyDedicatedHiveBlocks adds block_count blocks of one block (see StorageBlock)
-  // to a dedicated storage: their usable bytes are reserved from then on, billed
+  // BuyDedicatedHiveBlocks adds block_count blocks of the kind named by block
+  // (StorageBlock.key, from GetStorageAvailability) to a dedicated storage:
+  // their usable bytes are reserved from then on, billed
   // at the storage rate whether they are filled or not. It is all or nothing:
   // either every block is added, or none is and the error says why. The answer
   // comes once the added space is ready and billed (the storage is ACTIVE
@@ -87,12 +105,14 @@ service StorageService {
   // blocks remain than asked; ALREADY_EXISTS for a request_id sent before with
   // other fields. Retrying with the same request_id is safe: after a purchase
   // it answers the same result, after a refusal it is a new attempt.
+  // Roles: Admin, Developer.
   rpc BuyDedicatedHiveBlocks(BuyDedicatedHiveBlocksRequest) returns (BuyDedicatedHiveBlocksResponse);
 
   // ListStorageBuckets lists the buckets of the storage the request names, with
   // size and object count. The storage itself is the source of truth for
   // buckets, so buckets made with an S3 tool appear here too. Empty before the
   // storage exists.
+  // Roles: Admin, Developer, Viewer.
   rpc ListStorageBuckets(ListStorageBucketsRequest) returns (ListStorageBucketsResponse);
   // CreateStorageBucket creates a bucket in the storage the request names: a
   // dedicated storage (dedicated_hive_id), or the Workspace's shared storage in a
@@ -107,15 +127,24 @@ service StorageService {
   // (FAILED_PRECONDITION). With dedicated_hive_id the bucket is made in that
   // dedicated storage, which is never created here (CreateDedicatedHive); one that
   // is still being prepared answers FAILED_PRECONDITION.
+  // Roles: Admin, Developer.
   rpc CreateStorageBucket(CreateStorageBucketRequest) returns (CreateStorageBucketResponse);
   // DeleteStorageBucket deletes an EMPTY bucket (FAILED_PRECONDITION
   // otherwise), as S3 does. FAILED_PRECONDITION too while Phron has content in
   // the bucket taken down.
+  // Roles: Admin.
   rpc DeleteStorageBucket(DeleteStorageBucketRequest) returns (DeleteStorageBucketResponse);
 
   // CreateStorageKey creates a Storage Access Key. Its response is the only
   // place the secret ever appears.
+  // Roles: Admin, Developer. A shared storage holds at most 20 keys and a dedicated
+  // storage at most 50 (FAILED_PRECONDITION beyond that).
   rpc CreateStorageKey(CreateStorageKeyRequest) returns (CreateStorageKeyResponse);
+  // ListStorageKeys lists the Workspace's Storage Access Keys in the storage the
+  // request names: each key's name, access key id, permission preset, bucket or
+  // folder scope, status and expiry. It never returns a secret; that appears
+  // only in the response of CreateStorageKey. `created_by` narrows the list to
+  // the keys one member or API client created. Roles: Admin, Developer, Viewer.
   rpc ListStorageKeys(ListStorageKeysRequest) returns (ListStorageKeysResponse);
   // SuspendStorageKey cuts a key off without deleting it. Idempotent. An Admin
   // may suspend any key of the Workspace; a Developer only a key they created
@@ -129,28 +158,35 @@ service StorageService {
   // owner's own resume is PERMISSION_DENIED. A Personal Key whose owner may no
   // longer create keys on the Workspace, or is deactivated, is suspended again
   // within minutes.
+  // Roles: Admin (any key of the Workspace), Developer (only a key they created).
   rpc ResumeStorageKey(ResumeStorageKeyRequest) returns (ResumeStorageKeyResponse);
   // DeleteStorageKey removes a key for good. Idempotent. Who may delete which
   // key is the rule of SuspendStorageKey.
+  // Roles: Admin (any key of the Workspace), Developer (only a key they created;
+  // PERMISSION_DENIED for another member's key).
   rpc DeleteStorageKey(DeleteStorageKeyRequest) returns (DeleteStorageKeyResponse);
   // SuspendStorageKeysByMember suspends every Personal Key of the Workspace's
   // storage that the named member owns, in every Location: the offboarding step
   // when a person leaves. Workspace Keys are never matched. Admin only.
   // Idempotent; a member who owns no key suspends none.
+  // Roles: Admin.
   rpc SuspendStorageKeysByMember(SuspendStorageKeysByMemberRequest) returns (SuspendStorageKeysByMemberResponse);
 
   // DismissStorageKeyCreatorNotice marks as handled the notice that a
   // Workspace Key was created by a member who has since left (creator_left_at).
   // Admin only. Idempotent, and nothing about the key itself changes.
   // FAILED_PRECONDITION for a Personal Key.
+  // Roles: Admin.
   rpc DismissStorageKeyCreatorNotice(DismissStorageKeyCreatorNoticeRequest) returns (DismissStorageKeyCreatorNoticeResponse);
 
   // SetStorageBucketLimit sets a bucket's optional size limit, a spend guard,
-  // on an existing bucket (NOT_FOUND otherwise). Takes effect without a
-  // restart, but not at once everywhere: the response carries a limit_state that
+  // on an existing bucket (NOT_FOUND otherwise). Takes effect while the
+  // bucket is in use, but not at once everywhere: the response carries a limit_state that
   // tells how far it has got.
+  // Roles: Admin, Developer.
   rpc SetStorageBucketLimit(SetStorageBucketLimitRequest) returns (SetStorageBucketLimitResponse);
   // ClearStorageBucketLimit removes a bucket's limit. Idempotent.
+  // Roles: Admin, Developer.
   rpc ClearStorageBucketLimit(ClearStorageBucketLimitRequest) returns (ClearStorageBucketLimitResponse);
 
   // DeleteStorage deletes one storage of the Workspace, shared or dedicated
@@ -158,6 +194,7 @@ service StorageService {
   // Needs the typed confirmation. A dedicated storage's fee is billed through
   // the end of the hour the deletion started in. FAILED_PRECONDITION while
   // Phron has any content of that storage taken down.
+  // Roles: Admin.
   rpc DeleteStorage(DeleteStorageRequest) returns (DeleteStorageResponse);
 }
 
@@ -215,7 +252,7 @@ message GetStorageOverviewRequest {
   // storage. Empty means the Organization's default Workspace. A Workspace of
   // another Organization answers NOT_FOUND.
   string workspace_id = 1;
-  // The Location (Location.id) of the Cell this call is about, when the
+  // The Location (Location.id) of the storage this call is about, when the
   // Workspace has storage in more than one. Empty means the Workspace's only
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
@@ -337,16 +374,16 @@ message GetStorageOverviewResponse {
   repeated Location locations = 11;
   // The Workspace (its id) the storage the overview describes belongs to.
   string workspace_id = 12;
-  // The text every bucket name of the described Cell starts with (a shared
-  // Cell's `<label>-`), empty for dedicated storage or when no Cell is described. The
+  // The text every bucket name of the described shared storage starts with,
+  // empty for dedicated storage or when no shared storage is described. The
   // customer chooses only the part after it (CreateStorageBucketRequest.name
   // is that part); every other call, and every name a response returns, is the
   // full name.
   string bucket_name_prefix = 13;
-  // Every shared Cell of the Workspace, one per Location. Empty when the
-  // answer describes dedicated storage or the Workspace has none yet. With two Cells
-  // and no location in the request, the fields above that belong to one Cell
-  // (state, endpoint_url, region, usage, location, provisioning,
+  // Every shared storage of the Workspace, one per Location. Empty when the
+  // answer describes dedicated storage or the Workspace has none yet. With two
+  // shared storages and no location in the request, the fields above that belong
+  // to one storage (state, endpoint_url, region, usage, location, provisioning,
   // bucket_name_prefix) are left empty and this list carries both.
   repeated StorageCellSummary cells = 14;
   // The Spend state of the Workspace the overview is about. A page offers
@@ -360,34 +397,34 @@ message GetStorageOverviewResponse {
   string dedicated_hive_id = 16;
 }
 
-// One shared Cell as the customer sees it.
+// One shared storage of the Workspace as the customer sees it.
 message StorageCellSummary {
-  // The Cell's id.
+  // Its id.
   string id = 1;
-  // The Location (Location.id) the Cell lives in; it never changes.
+  // The Location (Location.id) it lives in; it never changes.
   string location = 2;
   // The S3 signing region of the Location, e.g. "eu-fsn-1".
   string region = 3;
   // The endpoint S3 tools use (path-style), empty while no endpoint serves it.
   string endpoint_url = 4;
   StorageState state = 5;
-  // The text every bucket name of the Cell starts with.
+  // The text every bucket name of this storage starts with.
   string bucket_name_prefix = 6;
   optional StorageProvisioningProgress provisioning = 7;
   StorageUsage usage = 8;
   reserved 9;
   reserved "delinquency";
   google.protobuf.Timestamp created_at = 10;
-  // Set when the platform found the storage behind the Cell gone and rebuilt it
-  // empty: what the Cell held before this moment is lost, and what is stored
-  // after it is not. Absent for a Cell that lost nothing.
+  // Set when the platform found the storage gone and rebuilt it empty: what it
+  // held before this moment is lost, and what is stored after it is not. Absent
+  // when nothing was lost.
   optional google.protobuf.Timestamp data_lost_at = 11;
 }
 
 // Which kind of storage a question is about.
 enum StoragePlacement {
   STORAGE_PLACEMENT_UNSPECIFIED = 0;
-  // A Cell in shared storage.
+  // Shared storage.
   STORAGE_PLACEMENT_SHARED = 1;
   // Dedicated storage of the Organization's own.
   STORAGE_PLACEMENT_DEDICATED = 2;
@@ -396,6 +433,8 @@ enum StoragePlacement {
 message GetStorageAvailabilityRequest {
   // The Location (Location.id) asked about.
   string location = 1;
+  // SHARED or DEDICATED. For DEDICATED the answer also lists the blocks that can
+  // be bought.
   StoragePlacement placement = 2;
   // The Workspace (its id) the storage would belong to. Empty means the
   // Organization's default Workspace; another Organization's answers NOT_FOUND.
@@ -415,8 +454,7 @@ message GetStorageAvailabilityResponse {
   // usable bytes of every block in `blocks` together. Absent when not known.
   optional int64 max_bytes = 5;
   // True when the Workspace already has shared storage in that Location (only
-  // one Cell per Location and bandwidth tier is allowed), so SHARED is not
-  // offered again there.
+  // one is allowed per Location), so SHARED is not offered again there.
   bool already_exists = 6;
   // The blocks of dedicated storage that can be bought in the Location now, one
   // entry per block, largest first. Only for DEDICATED; empty when none can be
@@ -429,7 +467,7 @@ message ListStorageBucketsRequest {
   // storage. Empty means the Organization's default Workspace. A Workspace of
   // another Organization answers NOT_FOUND.
   string workspace_id = 1;
-  // The Location (Location.id) of the Cell this call is about, when the
+  // The Location (Location.id) of the storage this call is about, when the
   // Workspace has storage in more than one. Empty means the Workspace's only
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
@@ -483,11 +521,13 @@ message ListStorageBucketsResponse {
 }
 
 message CreateStorageBucketRequest {
-  // An S3 bucket name; unique within the storage it is created in only. For a
-  // shared Cell this is the customer's part only, at most 52 characters: the
+  // An S3 bucket name; unique within the storage it is created in only. In
+  // shared storage this is the customer's part only, at most 52 characters: the
   // bucket is created as bucket_name_prefix + name, and the response (and
   // every other call) carries the full name.
   string name = 1;
+  // The new bucket's size limit in bytes, a spend guard (see
+  // SetStorageBucketLimit). Absent: no limit.
   optional int64 limit_bytes = 2;
   // Makes the bucket lock-enabled (Governance mode), with an optional default
   // retention. Asking again for a lock-enabled bucket that exists sets its
@@ -523,12 +563,13 @@ message CreateStorageBucketResponse {
 }
 
 message DeleteStorageBucketRequest {
+  // The bucket's full name, as ListStorageBuckets returns it.
   string name = 1;
   // The Workspace (its id) this call is about: the Workspace's own
   // storage. Empty means the Organization's default Workspace. A Workspace of
   // another Organization answers NOT_FOUND.
   string workspace_id = 2;
-  // The Location (Location.id) of the Cell this call is about, when the
+  // The Location (Location.id) of the storage this call is about, when the
   // Workspace has storage in more than one. Empty means the Workspace's only
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
@@ -591,22 +632,33 @@ message StorageKeyItem {
 }
 
 message CreateStorageKeyRequest {
+  // A name for the key, shown in lists: 1 to 64 characters after leading and
+  // trailing spaces are removed, with no control characters (INVALID_ARGUMENT
+  // otherwise).
   string name = 1;
+  // What the key may do: FULL (objects and buckets), READ_WRITE_OBJECTS (read,
+  // write and delete objects) or READ_ONLY_OBJECTS (read and list objects).
+  // Required; INVALID_ARGUMENT when unspecified.
   StoragePermissionPreset preset = 2;
-  // Restrict the key to these buckets; empty, with `folders` empty, means every
-  // bucket.
+  // Restrict the key to these buckets, by full name; empty, with `folders`
+  // empty, means every bucket. At most 20 (INVALID_ARGUMENT otherwise).
   repeated string bucket_names = 3;
+  // When the key stops working, at least one minute from now (INVALID_ARGUMENT
+  // otherwise). After it the key is EXPIRED and cannot be resumed. Absent: the
+  // key does not expire.
   optional google.protobuf.Timestamp expires_at = 4;
   // The Workspace (its id) this call is about: the Workspace's own
   // storage. Empty means the Organization's default Workspace. A Workspace of
   // another Organization answers NOT_FOUND.
   string workspace_id = 5;
-  // The Location (Location.id) of the Cell this call is about, when the
+  // The Location (Location.id) of the storage this call is about, when the
   // Workspace has storage in more than one. Empty means the Workspace's only
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
   string location = 6;
-  // Who owns the key. Required (INVALID_ARGUMENT when unspecified). A Personal
+  // Who owns the key: WORKSPACE (for software no one person answers for) or
+  // PERSONAL (for one member's own tools). Required (INVALID_ARGUMENT when
+  // unspecified). A Personal
   // Key is owned by the caller. A program calling this API with an API client
   // can create Workspace Keys only (FAILED_PRECONDITION otherwise).
   StorageKeyOwnerKind owner_kind = 7;
@@ -635,7 +687,7 @@ message ListStorageKeysRequest {
   // storage. Empty means the Organization's default Workspace. A Workspace of
   // another Organization answers NOT_FOUND.
   string workspace_id = 1;
-  // The Location (Location.id) of the Cell this call is about, when the
+  // The Location (Location.id) of the storage this call is about, when the
   // Workspace has storage in more than one. Empty means the Workspace's only
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
@@ -656,6 +708,7 @@ message ListStorageKeysResponse {
 }
 
 message SuspendStorageKeyRequest {
+  // The key's id (StorageKeyItem.id, from ListStorageKeys).
   string key_id = 1;
   // The Workspace (its id) this call is about: the Workspace's own
   // storage. Empty means the Organization's default Workspace. A Workspace of
@@ -668,6 +721,7 @@ message SuspendStorageKeyResponse {
 }
 
 message ResumeStorageKeyRequest {
+  // The key's id (StorageKeyItem.id, from ListStorageKeys).
   string key_id = 1;
   // The Workspace (its id) this call is about: the Workspace's own
   // storage. Empty means the Organization's default Workspace. A Workspace of
@@ -680,6 +734,7 @@ message ResumeStorageKeyResponse {
 }
 
 message DeleteStorageKeyRequest {
+  // The key's id (StorageKeyItem.id, from ListStorageKeys).
   string key_id = 1;
   // The Workspace (its id) this call is about: the Workspace's own
   // storage. Empty means the Organization's default Workspace. A Workspace of
@@ -707,6 +762,7 @@ message SuspendStorageKeysByMemberResponse {
 }
 
 message DismissStorageKeyCreatorNoticeRequest {
+  // The key's id (StorageKeyItem.id, from ListStorageKeys).
   string key_id = 1;
   // The Workspace (its id) this call is about: the Workspace's own
   // storage. Empty means the Organization's default Workspace. A Workspace of
@@ -719,6 +775,7 @@ message DismissStorageKeyCreatorNoticeResponse {
 }
 
 message SetStorageBucketLimitRequest {
+  // The bucket's full name, as ListStorageBuckets returns it.
   string bucket_name = 1;
   // Must be positive; use ClearStorageBucketLimit to remove a limit.
   int64 limit_bytes = 2;
@@ -726,7 +783,7 @@ message SetStorageBucketLimitRequest {
   // storage. Empty means the Organization's default Workspace. A Workspace of
   // another Organization answers NOT_FOUND.
   string workspace_id = 3;
-  // The Location (Location.id) of the Cell this call is about, when the
+  // The Location (Location.id) of the storage this call is about, when the
   // Workspace has storage in more than one. Empty means the Workspace's only
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
@@ -744,12 +801,13 @@ message SetStorageBucketLimitResponse {
 }
 
 message ClearStorageBucketLimitRequest {
+  // The bucket's full name, as ListStorageBuckets returns it.
   string bucket_name = 1;
   // The Workspace (its id) this call is about: the Workspace's own
   // storage. Empty means the Organization's default Workspace. A Workspace of
   // another Organization answers NOT_FOUND.
   string workspace_id = 2;
-  // The Location (Location.id) of the Cell this call is about, when the
+  // The Location (Location.id) of the storage this call is about, when the
   // Workspace has storage in more than one. Empty means the Workspace's only
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
@@ -774,7 +832,7 @@ message DeleteStorageRequest {
   // storage. Empty means the Organization's default Workspace. A Workspace of
   // another Organization answers NOT_FOUND.
   string workspace_id = 2;
-  // The Location (Location.id) of the Cell this call is about, when the
+  // The Location (Location.id) of the storage this call is about, when the
   // Workspace has storage in more than one. Empty means the Workspace's only
   // storage; INVALID_ARGUMENT when it has storage in two Locations and this is
   // empty. NOT_FOUND for a Location the Workspace has no storage in.
@@ -841,7 +899,7 @@ message BuyDedicatedHiveBlocksRequest {
   string dedicated_hive_id = 1;
   // The block to buy (StorageBlock.key). Required; INVALID_ARGUMENT when empty.
   string block = 2;
-  // How many blocks of that block to buy at once. 0 and 1 both mean one.
+  // How many blocks of that kind to buy at once. 0 and 1 both mean one.
   int32 block_count = 3;
   // A UUID the caller makes up for this attempt and sends again unchanged on a
   // retry, so a retry cannot buy twice. Required. Scoped to the Organization.
@@ -909,15 +967,16 @@ message CreateDedicatedHiveRequest {
   // retry, so a retry cannot create a second dedicated storage. Required. Scoped
   // to the Organization.
   string request_id = 4;
-  // The monthly_fee and currency of the QuoteDedicatedHive answer the
-  // customer confirmed; FAILED_PRECONDITION when the Price in force now
-  // differs.
+  // The monthly_fee of the QuoteDedicatedHive answer the customer confirmed;
+  // FAILED_PRECONDITION when the Price in force now differs.
   string accepted_monthly_fee = 5;
+  // The currency of that answer (QuoteDedicatedHiveResponse.currency);
+  // FAILED_PRECONDITION when the Price in force now is in another currency.
   string accepted_currency = 6;
   // The block to buy first (StorageBlock.key, from GetStorageAvailability for
   // DEDICATED in this Location). Required; INVALID_ARGUMENT when empty.
   string block = 7;
-  // How many blocks of that block to buy at once. 0 and 1 both mean one.
+  // How many blocks of that kind to buy at once. 0 and 1 both mean one.
   int32 block_count = 8;
 }
 
