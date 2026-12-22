@@ -309,7 +309,7 @@ enum SandboxState {
 // Sandbox that is creating or running.
 enum SandboxStateReason {
   SANDBOX_STATE_REASON_UNSPECIFIED = 0;
-  // The Sandbox is creating or running: there is no reason to give.
+  // The Sandbox is creating or running, or it is paused and a resume of it is under way: there is no reason to give.
   SANDBOX_STATE_REASON_NONE = 1;
   // You paused it, or you deleted it.
   SANDBOX_STATE_REASON_REQUESTED = 2;
@@ -350,6 +350,8 @@ enum SandboxStateReason {
   // Sandboxes are not available for your account at present. It is paused, nothing is deleted and its paused time is not billed;
   // its paused retention and lifetime stand still. It starts again by itself once they are available, unless you paused it again.
   SANDBOX_STATE_REASON_UNAVAILABLE = 15;
+  // PAUSED: a resume could not run. It stays paused and its files are kept; try again, and contact Phron if it keeps happening.
+  SANDBOX_STATE_REASON_RESUME_FAILED = 16;
 }
 
 // What holds a Sandbox's payer from running it now, and at which level. Read it next to `state_reason`, which says who paused the
