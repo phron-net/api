@@ -1,0 +1,1116 @@
+syntax = "proto3";
+
+package zonhoren.phron.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
+
+// SandboxService creates and runs Sandboxes: isolated Linux environments that
+// start from a Sandbox Template, serve their ports at preview URLs, pause with
+// their memory and processes kept, and are billed by the second while they run.
+//
+// Every call acts on the caller's own Organization (resolved from the verified
+// sign-in, never from a request field). A Sandbox, template, secret or Workspace
+// of another Organization is NOT_FOUND, never PERMISSION_DENIED, so ids cannot
+// be probed. A Workspace member whose Role does not allow an action gets
+// PERMISSION_DENIED for it; an API Client acts as its Role allows.
+//
+// Calls that change a Sandbox return as soon as the request is accepted, with
+// the Sandbox in the state it has at that moment. The Sandbox reaches its next
+// state later, so callers read it again with GetSandbox or ListSandboxes until
+// it is RUNNING, PAUSED, QUARANTINED or DELETED. Each call says in its own
+// comment what a repeat of it answers.
+//
+// Work inside a Sandbox is not in this service. A Sandbox serves its own
+// commands, files and terminals at
+//
+//   https://49983-<sandbox id>.phronsandbox.com
+//
+// over the Connect process and filesystem services, and over WebSocket for
+// terminals and SSH. Its listening ports are at
+// https://<port>-<sandbox id>.phronsandbox.com, and an agent server with a
+// stable name is at https://<stable name>.phronsandbox.com.
+//
+// Every request to those services and ports needs the Sandbox's access token in
+// the X-Access-Token header, except a port that is PUBLIC. ListSandboxPorts
+// returns the token to a caller who may act on the Sandbox, and
+// RotateSandboxAccessToken replaces it: the old token stops working at once. A
+// stable name with BEARER_TOKEN auth takes the token as
+// `Authorization: Bearer <token>`. With API_KEY auth it takes a Phron API Key of
+// the Organization in the same header, and that key's Role must allow it to act
+// on the Sandbox's Workspace.
+//
+// A request to one of those URLs wakes a PAUSED Sandbox, when its quota and its
+// Workspace's balance allow it to run. A request to a QUARANTINED one is refused
+// with its sentence, and so is a request to one that is DELETING or DELETED,
+// which reads as absent.
+//
+// A QUARANTINED Sandbox is under review. Every call in this service that would
+// change it is FAILED_PRECONDITION until Phron releases it; reading it is not
+// affected.
+//
+// Memory is in GiB. Money is a decimal string, in the currency the message names.
+service SandboxService {
+  // CreateSandboxTemplate creates a Sandbox Template from an OCI image and
+  // publishes its first version. The version boots once into a snapshot, and
+  // Sandboxes start from it; the version is PUBLISHED when they can start. An
+  // image that cannot be pulled leaves the version FAILED, with the reason.
+  // Pull credentials are stored encrypted and never returned.
+  //
+  // A repeat with the same request_id and fields returns the template the first
+  // attempt made. The same request_id with other fields is ALREADY_EXISTS, and so
+  // is a name the Workspace already uses for a template that is not deleted.
+  // INVALID_ARGUMENT when the size is outside the rules.
+  rpc CreateSandboxTemplate(CreateSandboxTemplateRequest) returns (CreateSandboxTemplateResponse);
+  // BuildSandboxTemplate creates a Sandbox Template from a Dockerfile: the image
+  // is built into the Workspace's own image registry, and the build becomes the
+  // template's first version. A failed build leaves the version FAILED, and its
+  // log is at GetSandboxTemplateBuildLog. A build has no build context: COPY and
+  // ADD of files from the caller fail the build, and the log says why.
+  // Requests repeat and conflict as in CreateSandboxTemplate.
+  rpc BuildSandboxTemplate(BuildSandboxTemplateRequest) returns (BuildSandboxTemplateResponse);
+  // PublishSandboxTemplateVersion adds a version to one of the Workspace's own
+  // templates, from an image or from a Dockerfile. Sandboxes that run an older
+  // version are not changed. New Sandboxes start from the newest PUBLISHED
+  // version unless they name another. FAILED_PRECONDITION while the template is
+  // deleted; PERMISSION_DENIED for a ready template, which only Phron changes.
+  rpc PublishSandboxTemplateVersion(PublishSandboxTemplateVersionRequest) returns (PublishSandboxTemplateVersionResponse);
+  // GetSandboxTemplate reads one template: a ready template of Phron, or one of
+  // the Workspace's own.
+  rpc GetSandboxTemplate(GetSandboxTemplateRequest) returns (GetSandboxTemplateResponse);
+  // ListSandboxTemplates lists the ready templates and the Workspace's own, newest
+  // first, one page at a time: page_size templates at most (50 when unset, 200 at
+  // most), and next_page_token continues the list until it is empty. Deleted
+  // templates are listed only with include_deleted.
+  rpc ListSandboxTemplates(ListSandboxTemplatesRequest) returns (ListSandboxTemplatesResponse);
+  // ListSandboxTemplateVersions lists a template's versions, newest first, one
+  // page at a time, as ListSandboxTemplates does.
+  rpc ListSandboxTemplateVersions(ListSandboxTemplateVersionsRequest) returns (ListSandboxTemplateVersionsResponse);
+  // DeleteSandboxTemplate deletes one of the Workspace's own templates. No Sandbox
+  // can start from it afterwards. The Sandboxes that run from it are not changed,
+  // and the template's record is kept, with deleted_at set. Idempotent.
+  // PERMISSION_DENIED for a ready template.
+  rpc DeleteSandboxTemplate(DeleteSandboxTemplateRequest) returns (DeleteSandboxTemplateResponse);
+  // GetSandboxTemplateBuildLog reads the state and the log of a version's build.
+  // The log is kept with the build and cut at 1 MiB; truncated says so. A version
+  // made from an image has no build, so its log is empty. A ready template's log
+  // is PERMISSION_DENIED.
+  rpc GetSandboxTemplateBuildLog(GetSandboxTemplateBuildLogRequest) returns (GetSandboxTemplateBuildLogResponse);
+
+  // CreateSandbox starts a Sandbox from a Sandbox Template in a Location. It
+  // returns the Sandbox in state CREATING; it is RUNNING once it accepts commands.
+  // It starts from the template's newest PUBLISHED version unless template_version
+  // names another. Its idle timeout, lifetime and paused retention are the
+  // defaults named on their fields unless the request sets them, and each value the
+  // request sets is checked as SetSandboxTimeouts checks it. A Sandbox starts with
+  // the template's egress policy unless the request names one.
+  //
+  // A create that would take the Workspace over one of its quotas is refused with
+  // RESOURCE_EXHAUSTED, and the message names the quota. FAILED_PRECONDITION when
+  // the balance is not positive, when the Organization's account setup is not
+  // complete, or when the Workspace is suspended (the message says which), and
+  // when the template has no PUBLISHED version yet.
+  //
+  // A retry with the same request_id, Workspace and fields returns the Sandbox the
+  // first attempt made, and creates nothing new. The same request_id with other
+  // fields, or in another Workspace of the Organization, is ALREADY_EXISTS.
+  rpc CreateSandbox(CreateSandboxRequest) returns (CreateSandboxResponse);
+  // GetSandbox reads one Sandbox.
+  rpc GetSandbox(GetSandboxRequest) returns (GetSandboxResponse);
+  // ListSandboxes lists the Organization's Sandboxes, newest first, one page at a
+  // time: page_size Sandboxes at most (50 when unset, 200 at most), and
+  // next_page_token continues the list until it is empty.
+  rpc ListSandboxes(ListSandboxesRequest) returns (ListSandboxesResponse);
+  // DeleteSandbox deletes a Sandbox and its state, for good. Billing for it stops
+  // when it is gone. The response carries the Sandbox in state DELETING; deleting
+  // a Sandbox that is already DELETING or DELETED answers the Sandbox as it is, so
+  // the call is idempotent. A quarantined Sandbox is read-only to its customer, so
+  // its delete is FAILED_PRECONDITION until Phron releases it.
+  rpc DeleteSandbox(DeleteSandboxRequest) returns (DeleteSandboxResponse);
+  // PauseSandbox pauses a running Sandbox with its memory, processes and files
+  // kept. Connections to it end: a command, a terminal, an SSH session, a
+  // WebSocket or an event stream on a preview URL. It is billed for its kept state
+  // only, from the moment it is PAUSED. Idempotent for a Sandbox that is already
+  // PAUSED. FAILED_PRECONDITION while it is creating, deleting, quarantined or
+  // deleted.
+  rpc PauseSandbox(PauseSandboxRequest) returns (PauseSandboxResponse);
+  // ResumeSandbox resumes a paused Sandbox with its memory, processes and files as
+  // they were. A request to one of its URLs resumes it too, when its state allows
+  // (see the URLs above). The size is fixed at creation, because the kept memory
+  // belongs to it.
+  //
+  // RESOURCE_EXHAUSTED when the Location has no room for the Sandbox, or when the
+  // Workspace's quota would be passed, and the message names which. The Sandbox stays
+  // paused. FAILED_PRECONDITION while the balance is not positive (the message says to
+  // add credit), and while the Sandbox is quarantined or deleted. INVALID_ARGUMENT
+  // when its idle timeout is outside the range SetSandboxTimeouts allows. When the room
+  // is taken between this answer and the start, the Sandbox stays PAUSED with the
+  // reason LOCATION_FULL. Idempotent for a Sandbox that is RUNNING.
+  rpc ResumeSandbox(ResumeSandboxRequest) returns (ResumeSandboxResponse);
+  // ForkSandbox copies a Sandbox into count new Sandboxes, from 1 to 20, that each
+  // continue from the source's memory, processes and files. The source is paused
+  // for the copy and resumed afterwards if it was running. Every copy is a Sandbox
+  // of its own, with its own id, URLs and bill. A copy starts with the source's
+  // version, size, timeouts, egress policy and port settings. It has no
+  // stable name, because names are unique: SetSandboxStableName gives a copy one.
+  //
+  // The copies are admitted against the Workspace's quota together: if they do not
+  // all fit, none is created, and the call is RESOURCE_EXHAUSTED with the quota
+  // named. FAILED_PRECONDITION while the source is creating, deleting, quarantined
+  // or deleted. A repeat with the same request_id, source and count returns the
+  // same Sandboxes; the same request_id with another source or count is
+  // ALREADY_EXISTS.
+  rpc ForkSandbox(ForkSandboxRequest) returns (ForkSandboxResponse);
+  // SetSandboxTimeouts sets a Sandbox's idle timeout, maximum lifetime and paused
+  // retention, and applies them at once. A Sandbox is paused after it has been idle
+  // for its idle timeout, 1 to 1440 minutes. The maximum lifetime is 1 minute to 365
+  // days, counted from creation; 0 removes it. Paused retention is 1 hour to 365 days,
+  // counted from the pause; 0 keeps a paused Sandbox until you delete it. A value
+  // outside its range is INVALID_ARGUMENT and the message gives the range. A lifetime
+  // that has already passed deletes the Sandbox.
+  rpc SetSandboxTimeouts(SetSandboxTimeoutsRequest) returns (SetSandboxTimeoutsResponse);
+  // SetSandboxEgressPolicy replaces a Sandbox's egress policy as a whole, and
+  // applies it to the running Sandbox at once. It is INVALID_ARGUMENT for a rule
+  // that does not parse, for more than 100 rules, and the message names the rule.
+  rpc SetSandboxEgressPolicy(SetSandboxEgressPolicyRequest) returns (SetSandboxEgressPolicyResponse);
+  // ListSandboxPorts lists the ports the caller has set on a Sandbox, with their
+  // access and URLs. A port not in the list is PRIVATE. The access_token is set for
+  // a caller whose Role may act on the Sandbox, and empty for a read-only caller.
+  rpc ListSandboxPorts(ListSandboxPortsRequest) returns (ListSandboxPortsResponse);
+  // SetSandboxPortAccess makes a port PUBLIC (no token needed to reach it) or
+  // PRIVATE (the access token is needed). Ports 80 and 49983 belong to the Sandbox
+  // itself and are INVALID_ARGUMENT, as is a port outside 1 to 65535.
+  rpc SetSandboxPortAccess(SetSandboxPortAccessRequest) returns (SetSandboxPortAccessResponse);
+  // RotateSandboxAccessToken makes a new access token for a Sandbox and returns it.
+  // The old token stops working at once, for every private port, the Sandbox's own
+  // services and a BEARER_TOKEN stable name.
+  rpc RotateSandboxAccessToken(RotateSandboxAccessTokenRequest) returns (RotateSandboxAccessTokenResponse);
+  // SetSandboxStableName gives a Sandbox its stable name, and sets how a request to
+  // that name is checked: BEARER_TOKEN (the name's own token) or API_KEY (a Phron API
+  // Key of the Organization, with a Role that may act on the Workspace). The name is
+  // set once: a different name later is FAILED_PRECONDITION, and a name that another
+  // Sandbox holds, or that a deleted Sandbox held, is ALREADY_EXISTS. The auth can
+  // change at any time. The name is 3 to 40 characters, lowercase letters, digits
+  // and single hyphens, starting with a letter and ending with a letter or a digit.
+  // The agent server answers on port 8080 at the name's address; the other ports
+  // are set with SetSandboxPortAccess.
+  rpc SetSandboxStableName(SetSandboxStableNameRequest) returns (SetSandboxStableNameResponse);
+  // GetSandboxLogs reads a Sandbox's output, oldest line first, one page at a time.
+  // The stream filters the lines: STDOUT and STDERR come from the Sandbox's main
+  // process, and PLATFORM holds what Phron wrote about the Sandbox, such as a
+  // blocked connection. A line is kept for 14 days after it was written. A deleted
+  // Sandbox's lines are kept for the same 14 days.
+  rpc GetSandboxLogs(GetSandboxLogsRequest) returns (GetSandboxLogsResponse);
+  // GetSandboxMetrics reads a Sandbox's CPU and memory use, one point per
+  // minute, from start up to end. Without a start it covers the last hour. The
+  // window is at most 7 days; a window that is empty or longer is INVALID_ARGUMENT.
+  // Points are kept for 14 days after they were taken, and a deleted Sandbox's
+  // points for the same 14 days, as its logs are. The network fields are not
+  // measured yet: network_measured is false on every point.
+  rpc GetSandboxMetrics(GetSandboxMetricsRequest) returns (GetSandboxMetricsResponse);
+  // CreateWorkspaceSecret stores a value that Phron adds as a header to requests
+  // from the Workspace's Sandboxes to the domains the secret names. The value
+  // travels only over HTTPS, and no Sandbox ever sees it: it is not in the
+  // Sandbox's environment, files or memory. The value is write-only: no call
+  // returns it again. A repeat with the same request_id returns the secret the
+  // first attempt made. ALREADY_EXISTS when the Workspace already has a live
+  // secret of that name.
+  rpc CreateWorkspaceSecret(CreateWorkspaceSecretRequest) returns (CreateWorkspaceSecretResponse);
+  // ListWorkspaceSecrets lists a Workspace's secrets, one page at a time: the live
+  // ones, and the deleted ones with include_deleted. Values are never listed.
+  rpc ListWorkspaceSecrets(ListWorkspaceSecretsRequest) returns (ListWorkspaceSecretsResponse);
+  // DeleteWorkspaceSecret deletes a secret. Its value is destroyed at once, and no
+  // request a Sandbox sends after the delete receives it. Idempotent.
+  rpc DeleteWorkspaceSecret(DeleteWorkspaceSecretRequest) returns (DeleteWorkspaceSecretResponse);
+  // GetSandboxQuota reads a Workspace's Sandbox limits and what it uses against
+  // them. The limits depend on the Organization's standing: New or Standard. A New
+  // Organization has lower limits until Phron moves it to Standard.
+  rpc GetSandboxQuota(GetSandboxQuotaRequest) returns (GetSandboxQuotaResponse);
+}
+
+// The state of a Sandbox. The record of a deleted Sandbox is kept, so a DELETED
+// Sandbox stays visible to ListSandboxes with include_deleted.
+enum SandboxState {
+  SANDBOX_STATE_UNSPECIFIED = 0;
+  // Accepted and recorded; the Sandbox is being started from its template.
+  SANDBOX_STATE_CREATING = 1;
+  // Accepts commands. Its usage is billed while it is in this state.
+  SANDBOX_STATE_RUNNING = 2;
+  // Paused with its memory and processes kept. It is billed for its kept state
+  // only.
+  SANDBOX_STATE_PAUSED = 3;
+  // Under review: its network traffic is stopped and it is read-only to its
+  // customer until Phron releases it. Its state, files and processes are kept.
+  // Reading it is not affected.
+  SANDBOX_STATE_QUARANTINED = 4;
+  // Being removed. Billing stops when the Sandbox is DELETED.
+  SANDBOX_STATE_DELETING = 5;
+  // Removed. Its record is kept.
+  SANDBOX_STATE_DELETED = 6;
+}
+
+// Why a Sandbox is in its state, in words a customer can act on. NONE for a
+// Sandbox that is creating or running.
+enum SandboxStateReason {
+  SANDBOX_STATE_REASON_UNSPECIFIED = 0;
+  // The Sandbox is creating or running: there is no reason to give.
+  SANDBOX_STATE_REASON_NONE = 1;
+  // You paused it, or you deleted it.
+  SANDBOX_STATE_REASON_REQUESTED = 2;
+  // It was idle for its idle timeout.
+  SANDBOX_STATE_REASON_IDLE_TIMEOUT = 3;
+  // The Organization's balance ran out. A paused or running Sandbox is deleted once
+  // the balance has stayed used up for five minutes; a Sandbox still paused or
+  // running is stopped at once. A deleting Sandbox with this reason is being deleted
+  // and cannot be resumed.
+  SANDBOX_STATE_REASON_BALANCE_USED_UP = 4;
+  // PAUSED: its Location needed room for other Sandboxes, or had none when it was
+  // resumed; resume it again later. DELETED: the Location had no room to start it,
+  // and nothing was billed; create it again later, or in another Location.
+  SANDBOX_STATE_REASON_LOCATION_FULL = 5;
+  // Phron paused it. Resume it to continue.
+  SANDBOX_STATE_REASON_PHRON = 6;
+  // Its maximum lifetime passed.
+  SANDBOX_STATE_REASON_LIFETIME_ENDED = 7;
+  // It stayed paused longer than its paused retention.
+  SANDBOX_STATE_REASON_RETENTION_ENDED = 8;
+  // It could not start, and it was removed.
+  SANDBOX_STATE_REASON_START_FAILED = 9;
+  // The account was closed.
+  SANDBOX_STATE_REASON_ACCOUNT_CLOSED = 10;
+  // Under review. See SANDBOX_STATE_QUARANTINED; only Phron can release it.
+  SANDBOX_STATE_REASON_UNDER_REVIEW = 11;
+  // A failure on Phron's side stopped it. PAUSED: it is back at its last pause, and
+  // what it did since then is lost; resume it to continue. DELETED: it had never been
+  // paused, so there was nothing to go back to. Running time is billed until the
+  // failure, and not after it.
+  SANDBOX_STATE_REASON_INTERRUPTED = 12;
+  // A budget stops the Sandbox, or the Organization has no payer declared yet. It is
+  // paused, and nothing is deleted: it resumes once billing allows.
+  SANDBOX_STATE_REASON_BALANCE_STOPPED = 13;
+  // The Organization is suspended. It is paused, and nothing is deleted: it starts again by itself once the Organization is
+  // active, unless you paused it again. It cannot be resumed while the Organization is suspended.
+  SANDBOX_STATE_REASON_SUSPENDED = 14;
+  // Sandboxes are not available for your account at present. It is paused, nothing is deleted and its paused time is not billed;
+  // its paused retention and lifetime stand still. It starts again by itself once they are available, unless you paused it again.
+  SANDBOX_STATE_REASON_UNAVAILABLE = 15;
+}
+
+// What holds a Sandbox's payer from running it now, and at which level. Read it next to `state_reason`, which says who paused the
+// Sandbox and why: your own pause reads as yours, and `stop` says whether something holds it now. NONE while the payer may run.
+enum SandboxStop {
+  SANDBOX_STOP_UNSPECIFIED = 0;
+  // Nothing holds the Sandbox: its payer may run it.
+  SANDBOX_STOP_NONE = 1;
+  // The account is closed: the Sandbox cannot be resumed, and its content is deleted 90 days after the closure.
+  SANDBOX_STOP_ACCOUNT_CLOSED = 2;
+  // The Organization is suspended: the Sandbox cannot be resumed until the Organization is active. Nothing is deleted.
+  SANDBOX_STOP_ORGANIZATION_SUSPENDED = 3;
+  // The Workspace is suspended: the Sandbox cannot be resumed until the Workspace is active. Nothing is deleted.
+  SANDBOX_STOP_WORKSPACE_SUSPENDED = 4;
+  // The balance ran out: the Sandbox cannot be resumed until credit is added, and it is deleted once the balance has stayed used up for five minutes.
+  SANDBOX_STOP_BALANCE_USED_UP = 5;
+  // A spending limit or a missing paying account holds the Sandbox. Nothing is deleted.
+  SANDBOX_STOP_BALANCE_STOPPED = 6;
+  // Sandboxes are not available for your account at present: the Sandbox cannot be resumed. You can still read and delete it.
+  SANDBOX_STOP_UNAVAILABLE = 7;
+}
+
+// The isolation class of a Sandbox. It is a property of its Sandbox Template.
+enum SandboxClass {
+  SANDBOX_CLASS_UNSPECIFIED = 0;
+  // A user-space kernel isolates the Sandbox. Light and dense; the default for
+  // code, agent servers and tools.
+  SANDBOX_CLASS_CODE = 1;
+  // A virtual machine with its own kernel isolates the Sandbox. Not available yet: a
+  // template with this class is refused.
+  SANDBOX_CLASS_COMPUTER = 2;
+}
+
+// The standing of an Organization for Sandboxes. It sets the default quotas of its
+// Workspaces. A new Organization is NEW; Phron moves it to STANDARD.
+enum SandboxStanding {
+  SANDBOX_STANDING_UNSPECIFIED = 0;
+  SANDBOX_STANDING_NEW = 1;
+  SANDBOX_STANDING_STANDARD = 2;
+}
+
+// Whether a visible template is a ready template of Phron or one of the
+// Workspace's own.
+enum SandboxTemplateVisibility {
+  SANDBOX_TEMPLATE_VISIBILITY_UNSPECIFIED = 0;
+  // A template Phron publishes. Every Workspace can start Sandboxes from it.
+  SANDBOX_TEMPLATE_VISIBILITY_READY = 1;
+  // A template that belongs to one Workspace.
+  SANDBOX_TEMPLATE_VISIBILITY_WORKSPACE = 2;
+}
+
+// The state of one version of a template.
+enum SandboxTemplateVersionState {
+  SANDBOX_TEMPLATE_VERSION_STATE_UNSPECIFIED = 0;
+  // Being built from its Dockerfile.
+  SANDBOX_TEMPLATE_VERSION_STATE_BUILDING = 1;
+  // Booting once into its snapshot. Sandboxes cannot start from it yet.
+  SANDBOX_TEMPLATE_VERSION_STATE_BOOTING = 2;
+  // Ready: Sandboxes start from it.
+  SANDBOX_TEMPLATE_VERSION_STATE_PUBLISHED = 3;
+  // It could not be built, pulled or booted. failure_message says why.
+  SANDBOX_TEMPLATE_VERSION_STATE_FAILED = 4;
+}
+
+// What an egress rule or the default does with a connection.
+enum EgressAction {
+  EGRESS_ACTION_UNSPECIFIED = 0;
+  // Let the connection through.
+  EGRESS_ACTION_ALLOW = 1;
+  // Refuse the connection.
+  EGRESS_ACTION_DENY = 2;
+}
+
+// Whether a port is reachable with the access token or without it.
+enum PortAccess {
+  PORT_ACCESS_UNSPECIFIED = 0;
+  // Reached with the access token.
+  PORT_ACCESS_PRIVATE = 1;
+  // Reached without a token.
+  PORT_ACCESS_PUBLIC = 2;
+}
+
+// How a request to a stable name is checked.
+enum StableNameAuth {
+  STABLE_NAME_AUTH_UNSPECIFIED = 0;
+  // The stable name's own token, as a bearer token. It opens the stable name and
+  // nothing else: not the Sandbox's ports, files or commands. SetSandboxStableName
+  // returns it.
+  STABLE_NAME_AUTH_BEARER_TOKEN = 1;
+  // A Phron API Key of the Organization whose Role may act on the Workspace.
+  STABLE_NAME_AUTH_API_KEY = 2;
+}
+
+// Which stream a log line came from.
+enum LogStream {
+  LOG_STREAM_UNSPECIFIED = 0;
+  // The main process's standard output.
+  LOG_STREAM_STDOUT = 1;
+  // The main process's standard error.
+  LOG_STREAM_STDERR = 2;
+  // What Phron wrote about the Sandbox.
+  LOG_STREAM_PLATFORM = 3;
+}
+
+// The size of a Sandbox. It must stay within the size rules in effect for its class;
+// a size outside them is INVALID_ARGUMENT.
+message SandboxSize {
+  // Virtual CPUs, whole cores.
+  int32 vcpus = 1;
+  // Memory in GiB.
+  int32 memory_gib = 2;
+}
+
+message Sandbox {
+  string id = 1;
+  // The customer's name for the Sandbox, 1 to 63 characters.
+  string name = 2;
+  // The Workspace the Sandbox belongs to. Fixed at creation.
+  string workspace_id = 3;
+  // The Location (Location.id) the Sandbox runs in. Fixed at creation.
+  string location = 4;
+  // The Sandbox Template the Sandbox was created from.
+  string template_id = 5;
+  SandboxClass class = 6;
+  // The tier, removed: a Sandbox has no tier. Reserved, never reused.
+  reserved 7;
+  reserved "tier";
+  SandboxSize size = 8;
+  SandboxState state = 9;
+  google.protobuf.Timestamp created_at = 10;
+  // Set once the Sandbox is DELETED.
+  optional google.protobuf.Timestamp deleted_at = 11;
+  // The name of the Sandbox Template the Sandbox was created from, as its
+  // Workspace or Phron named it.
+  string template_name = 12;
+  // The version the Sandbox runs from. A later version of its template changes
+  // none of this.
+  string template_version_id = 13;
+  // The version's number within its template: 1 for the first.
+  int32 template_version = 14;
+  // Why the Sandbox is in its state. NONE while it is creating or running.
+  SandboxStateReason state_reason = 15;
+  // Seconds without activity after which a running Sandbox is paused.
+  int32 idle_timeout_seconds = 16;
+  // The maximum lifetime in seconds, counted from creation. Absent when there is
+  // none.
+  optional int32 max_lifetime_seconds = 17;
+  // When the lifetime deletes the Sandbox. Absent when there is no lifetime.
+  optional google.protobuf.Timestamp lifetime_ends_at = 18;
+  // Seconds a paused Sandbox is kept, counted from the pause. 0 keeps it until it is
+  // deleted.
+  int32 paused_retention_seconds = 19;
+  // The last activity: a request through one of its URLs, or an open command,
+  // terminal or SSH session.
+  google.protobuf.Timestamp last_activity_at = 20;
+  // When the current pause began. Absent unless the Sandbox is PAUSED or
+  // QUARANTINED.
+  optional google.protobuf.Timestamp paused_at = 21;
+  // When a paused Sandbox is deleted if nothing resumes it. Absent unless the
+  // Sandbox is PAUSED, and when it is kept until it is deleted.
+  optional google.protobuf.Timestamp retention_ends_at = 22;
+  SandboxEgressPolicy egress_policy = 23;
+  // The stable name, once the Sandbox has one.
+  optional SandboxStableName stable_name = 24;
+  // The old USD-only cost fields. Nothing read them: reserved, never reused.
+  reserved 25, 26;
+  reserved "cost_so_far_usd", "paused_cost_per_day_usd";
+  // What the Sandbox has cost so far, in `currency`, from the hours written so far.
+  // The hour in progress is not in it, and neither is a paused stretch's kept state
+  // that is not read yet. Empty when the price book has no rate in `currency`.
+  string cost_so_far = 27;
+  // What keeping the Sandbox paused costs per day, in `currency`, at its kept state.
+  // Empty unless the Sandbox is PAUSED, and until its last paused hour's kept state
+  // is written.
+  string paused_cost_per_day = 28;
+  // The ISO 4217 code both cost fields are in: the currency of the Wallet that pays
+  // for the Workspace (USD while no Wallet pays). Empty when neither cost field has
+  // a figure.
+  string currency = 29;
+  // What holds the Sandbox's payer from running it now (NONE while it may run). `state_reason` says who paused the Sandbox and why.
+  SandboxStop stop = 30;
+}
+
+// A Sandbox's stable name: its agent server's address on the Sandbox domain.
+message SandboxStableName {
+  // The name. See SetSandboxStableName for its form.
+  string name = 1;
+  StableNameAuth auth = 2;
+  // https://<name>.phronsandbox.com
+  string url = 3;
+}
+
+// A port of a Sandbox that has been set with SetSandboxPortAccess.
+message SandboxPort {
+  int32 port = 1;
+  PortAccess access = 2;
+  // https://<port>-<sandbox id>.phronsandbox.com
+  string url = 3;
+}
+
+// The egress policy of a Sandbox: what its outgoing connections may reach. A new
+// Sandbox's policy is the template's, which is open (ALLOW, no rules) unless the
+// template says otherwise. The most specific rule that matches a connection
+// decides it: a domain before a wildcard before every domain, a port number
+// before a range before every port, and a longer address prefix before a shorter
+// one. At equal specificity a deny beats an allow, so the order of the rules means
+// nothing. When no rule matches, default_action decides.
+//
+// A rule matches a destination and, optionally, a range of ports. It matches any
+// destination when it names none, and any port when it names no range. A rule
+// that names one port, or the same port twice as from and to, is more specific
+// than one that names a wider range, and a range is more specific than no ports.
+// A domain rule is more specific for an exact name than for a wildcard, and a
+// wildcard than for any destination; a CIDR rule is more specific the longer its
+// prefix. When two rules are equally specific, the one that denies decides.
+//
+// A domain rule covers web traffic only: HTTP by its Host and TLS by its server
+// name, on the ports the rule names (80 and 443 when it names none). It does not
+// cover another port or protocol to the same machine: to block everything else,
+// set default_action to DENY. A domain deny that covers port 443 turns HTTP/3 off
+// for the whole Sandbox: it also closes UDP port 443 to every address, and
+// clients fall back to TCP. A CIDR allow rule narrower than every address, on port 443 or on
+// every port, opens UDP 443 to its addresses again; an allow rule with no
+// destination or for every address does not.
+//
+// A rule that names no destination decides the web traffic on its ports as a
+// domain rule for every name does, and every TCP and UDP connection on them by
+// address and port. A CIDR rule decides every TCP and UDP connection to its
+// addresses on its ports, and a CIDR deny also refuses the web traffic to those
+// addresses. A deny rule applies at once to the running Sandbox's new
+// connections.
+//
+// Where web traffic is decided on port 80 or 443, under an open policy or a domain
+// rule for that port, the port carries HTTP and TLS only: anything else sent to it
+// is refused, whatever a CIDR rule allows.
+//
+// With default_action DENY, a Sandbox can look up only the names its rules allow:
+// any other lookup fails as a name that does not exist.
+//
+// Phron's LLM API, api.phron.net, needs no key: the connection carries a token for
+// the Sandbox. A policy whose default is ALLOW reaches it unless a rule denies that
+// name. A policy whose default is DENY reaches it only when a rule allows
+// api.phron.net (or a wildcard over it) on port 443, so a block-all policy has no
+// LLM access until it allows the name.
+//
+// Phron's floor applies above every policy and cannot be changed. Private and
+// reserved address ranges, Phron's own networks, and outgoing mail on ports 25 and
+// 465 are closed in every Sandbox.
+//
+// A refused connection fails: connecting can succeed and the connection then be
+// reset, and an HTTP request refused by a domain rule gets status 403. The
+// PLATFORM log stream gets a line that names the destination and the reason:
+// "Outgoing mail on ports 25 and 465 is closed in every Sandbox.", "Private network
+// addresses cannot be reached from a Sandbox.", or "This Sandbox's egress policy
+// does not allow this connection." Lines are limited in number, so a repeated
+// refusal does not add one each time. A lookup that fails under DENY adds none, and
+// neither do bytes that are not HTTP or TLS refused on port 80 or 443.
+message SandboxEgressPolicy {
+  EgressAction default_action = 1;
+  repeated EgressRule rules = 2;
+}
+
+message EgressRule {
+  EgressAction action = 1;
+  // The destination. Neither set means any destination.
+  oneof destination {
+    // A domain such as api.example.com, or a wildcard such as *.example.com.
+    string domain = 2;
+    // An IPv4 or IPv6 block in CIDR form, such as 192.0.2.0/24.
+    string cidr = 3;
+  }
+  // The first and the last port of a range, each 1 to 65535. Both absent means
+  // every port, and for a domain destination ports 80 and 443.
+  optional int32 port_from = 4;
+  optional int32 port_to = 5;
+}
+
+// A Sandbox Template: what Sandboxes start from. Its class, its default size, and
+// its defaults for the Sandboxes made from it do not change between its versions;
+// the image does, and each image is a version.
+message SandboxTemplate {
+  string id = 1;
+  // 1 to 63 characters, unique among the Workspace's own templates and among the
+  // ready ones.
+  string name = 2;
+  SandboxTemplateVisibility visibility = 3;
+  // The Workspace that owns the template. Empty for a ready template.
+  string workspace_id = 4;
+  SandboxClass class = 5;
+  // The default tier, removed: a template has no tier. Reserved, never reused.
+  reserved 6;
+  reserved "default_tier";
+  SandboxSize default_size = 7;
+  // Seconds without activity after which a Sandbox made from this template is
+  // paused, unless the create names another.
+  int32 default_idle_timeout_seconds = 8;
+  SandboxEgressPolicy default_egress_policy = 9;
+  // The number of the newest PUBLISHED version, which new Sandboxes start from. 0
+  // while no version is published.
+  int32 published_version = 10;
+  google.protobuf.Timestamp created_at = 11;
+  // Set once the template is deleted.
+  optional google.protobuf.Timestamp deleted_at = 12;
+}
+
+// The settings every new template carries.
+message SandboxTemplateSettings {
+  // 1 to 63 characters.
+  string name = 1;
+  SandboxClass class = 2;
+  // The default tier, removed: a template has no tier. Reserved, never reused.
+  reserved 3;
+  reserved "default_tier";
+  // Required. Within the size rules in effect for the class.
+  SandboxSize default_size = 4;
+  // Absent uses 600 seconds (10 minutes).
+  optional int32 default_idle_timeout_seconds = 5;
+  // The egress policy a Sandbox made from the template starts with. Absent means
+  // an open policy: ALLOW, no rules.
+  SandboxEgressPolicy default_egress_policy = 6;
+}
+
+// An OCI image a template version boots from.
+message SandboxTemplateImage {
+  // The image reference, such as ghcr.io/example/agent:1.4. Pinned by digest once
+  // the version boots; the reference itself never carries credentials.
+  string image = 1;
+  // The credentials to pull a private image. Write-only: never returned.
+  optional RegistryCredentials credentials = 2;
+}
+
+// Registry credentials to pull a private image. Write-only: no call returns them.
+message RegistryCredentials {
+  string username = 1;
+  string password = 2;
+}
+
+// A Dockerfile a template version is built from.
+message SandboxTemplateDockerfile {
+  // The Dockerfile, at most 64 KiB. Built without a build context.
+  string dockerfile = 1;
+}
+
+// One version of a Sandbox Template.
+message SandboxTemplateVersion {
+  string id = 1;
+  // The version's number within its template: 1, 2, and so on.
+  int32 number = 2;
+  SandboxTemplateVersionState state = 3;
+  // The image the version boots from, by reference. Empty while a Dockerfile is
+  // still being built.
+  string image = 4;
+  // The digest of the booted image. Empty until it is pinned.
+  string image_digest = 5;
+  // The build of a version made from a Dockerfile; empty for an image.
+  string build_id = 6;
+  google.protobuf.Timestamp created_at = 7;
+  // Set once the version is PUBLISHED.
+  optional google.protobuf.Timestamp published_at = 8;
+  // Set when the version is FAILED: what went wrong, in words for the customer.
+  string failure_message = 9;
+}
+
+message CreateSandboxTemplateRequest {
+  SandboxTemplateSettings settings = 1;
+  // Required.
+  SandboxTemplateImage image = 2;
+  // The Workspace that will own the template. Empty means the Organization's
+  // default Workspace.
+  string workspace_id = 3;
+  // A UUID the caller makes up for this attempt and sends again unchanged on a
+  // retry. Required.
+  string request_id = 4;
+}
+
+message CreateSandboxTemplateResponse {
+  SandboxTemplate template = 1;
+  SandboxTemplateVersion version = 2;
+}
+
+message BuildSandboxTemplateRequest {
+  SandboxTemplateSettings settings = 1;
+  // Required.
+  SandboxTemplateDockerfile dockerfile = 2;
+  // The Workspace that will own the template. Empty means the Organization's
+  // default Workspace.
+  string workspace_id = 3;
+  // A UUID the caller makes up for this attempt and sends again unchanged on a
+  // retry. Required.
+  string request_id = 4;
+}
+
+message BuildSandboxTemplateResponse {
+  SandboxTemplate template = 1;
+  SandboxTemplateVersion version = 2;
+}
+
+message PublishSandboxTemplateVersionRequest {
+  // The template (its id). A ready template is PERMISSION_DENIED.
+  string template_id = 1;
+  oneof source {
+    SandboxTemplateImage image = 2;
+    SandboxTemplateDockerfile dockerfile = 3;
+  }
+  // A UUID the caller makes up for this attempt and sends again unchanged on a
+  // retry. Required.
+  string request_id = 4;
+}
+
+message PublishSandboxTemplateVersionResponse {
+  SandboxTemplateVersion version = 1;
+}
+
+message GetSandboxTemplateRequest {
+  string template_id = 1;
+}
+
+message GetSandboxTemplateResponse {
+  SandboxTemplate template = 1;
+}
+
+message ListSandboxTemplatesRequest {
+  // Include the deleted templates of the Workspace. Off by default.
+  bool include_deleted = 1;
+  // The Workspace whose own templates to list, with the ready ones. Empty means
+  // the Organization's default Workspace.
+  string workspace_id = 2;
+  // The templates one page carries: 50 when unset, 200 at most.
+  int32 page_size = 3;
+  // The next_page_token of the previous page; empty for the first page.
+  string page_token = 4;
+}
+
+message ListSandboxTemplatesResponse {
+  repeated SandboxTemplate templates = 1;
+  // The token of the next page; empty on the last page.
+  string next_page_token = 2;
+}
+
+message ListSandboxTemplateVersionsRequest {
+  string template_id = 1;
+  // The versions one page carries: 50 when unset, 200 at most.
+  int32 page_size = 2;
+  // The next_page_token of the previous page; empty for the first page.
+  string page_token = 3;
+}
+
+message ListSandboxTemplateVersionsResponse {
+  repeated SandboxTemplateVersion versions = 1;
+  // The token of the next page; empty on the last page.
+  string next_page_token = 2;
+}
+
+message DeleteSandboxTemplateRequest {
+  string template_id = 1;
+}
+
+message DeleteSandboxTemplateResponse {
+  SandboxTemplate template = 1;
+}
+
+message GetSandboxTemplateBuildLogRequest {
+  // The version whose build to read.
+  string version_id = 1;
+}
+
+message GetSandboxTemplateBuildLogResponse {
+  SandboxTemplateVersionState state = 1;
+  // The log, at most 1 MiB.
+  string log = 2;
+  // Set when the log was cut.
+  bool truncated = 3;
+}
+
+message GetSandboxRequest {
+  string sandbox_id = 1;
+}
+
+message GetSandboxResponse {
+  Sandbox sandbox = 1;
+}
+
+message ListSandboxesRequest {
+  // Include Sandboxes in state DELETED. Off by default.
+  bool include_deleted = 1;
+  // Only this Workspace's Sandboxes; empty means every Workspace of the
+  // Organization. A Workspace of another Organization answers NOT_FOUND.
+  string workspace_id = 2;
+  // The Sandboxes one page carries: 50 when unset, 200 at most. A larger number is
+  // INVALID_ARGUMENT.
+  int32 page_size = 3;
+  // The next_page_token of the previous page; empty for the first page. A
+  // page_token that is not from this call is INVALID_ARGUMENT.
+  string page_token = 4;
+}
+
+message ListSandboxesResponse {
+  repeated Sandbox sandboxes = 1;
+  // The token of the next page; empty on the last page.
+  string next_page_token = 2;
+  // True while Sandboxes are not available to this Organization: nothing new can
+  // be made or started. What exists can still be read and deleted.
+  bool creation_unavailable = 3;
+}
+
+message DeleteSandboxRequest {
+  string sandbox_id = 1;
+}
+
+message DeleteSandboxResponse {
+  Sandbox sandbox = 1;
+}
+
+message CreateSandboxRequest {
+  // The customer's name for the Sandbox, 1 to 63 characters.
+  string name = 1;
+  // The Sandbox Template to start from (its id). Required. A ready template of
+  // Phron, or one of the Workspace's own. INVALID_ARGUMENT when it is not readable
+  // by the Workspace.
+  string template_id = 2;
+  // The Location (Location.id) to run in. Required, for good.
+  string location = 3;
+  // The Workspace (its id) the new Sandbox belongs to, for good. Empty means the
+  // Organization's default Workspace. A Workspace of another Organization answers
+  // NOT_FOUND.
+  string workspace_id = 4;
+  // The tier, removed: a Sandbox has no tier. Reserved, never reused.
+  reserved 5;
+  reserved "tier";
+  // The size, for good. Empty uses the default size of the Sandbox Template. A size outside
+  // the size rules in effect is INVALID_ARGUMENT, naming the rule.
+  optional SandboxSize size = 6;
+  // A UUID the caller makes up for this attempt and sends again unchanged on a
+  // retry, so a retry cannot create a second Sandbox. Required. Unique per
+  // Organization, across its Workspaces: a request_id that any earlier create of
+  // the Organization used is ALREADY_EXISTS unless the call is the same retry (same
+  // Workspace, same fields).
+  string request_id = 7;
+  // Seconds without activity after which the Sandbox is paused. Within the range
+  // SetSandboxTimeouts allows. Absent uses the template's default. A value
+  // outside the range is INVALID_ARGUMENT and the message gives the range.
+  optional int32 idle_timeout_seconds = 8;
+  // The maximum lifetime in seconds, from 60 to 31536000, counted from creation.
+  // Absent or 0 means none. A value outside the range is INVALID_ARGUMENT.
+  optional int32 max_lifetime_seconds = 9;
+  // Seconds a paused Sandbox is kept, from 3600 to 31536000, or 0 to keep it until
+  // it is deleted. Absent uses 2592000 (30 days). A value outside the range is
+  // INVALID_ARGUMENT.
+  optional int32 paused_retention_seconds = 10;
+  // The version to start from, by its number. Absent uses the newest PUBLISHED
+  // version. A version that is not PUBLISHED is FAILED_PRECONDITION, and a number
+  // the template has no version for is INVALID_ARGUMENT. A retry with another
+  // version than the first attempt is ALREADY_EXISTS, as for any other field.
+  optional int32 template_version = 11;
+  // The Sandbox's starting egress policy, checked as SetSandboxEgressPolicy
+  // checks it. Leave it out to start from the template's. See SandboxEgressPolicy.
+  optional SandboxEgressPolicy egress_policy = 12;
+}
+
+message CreateSandboxResponse {
+  Sandbox sandbox = 1;
+}
+
+message PauseSandboxRequest {
+  string sandbox_id = 1;
+}
+
+message PauseSandboxResponse {
+  Sandbox sandbox = 1;
+}
+
+message ResumeSandboxRequest {
+  string sandbox_id = 1;
+  // The tier to resume in, removed: a Sandbox has no tier. Reserved, never reused.
+  reserved 2;
+  reserved "tier";
+}
+
+message ResumeSandboxResponse {
+  Sandbox sandbox = 1;
+}
+
+message ForkSandboxRequest {
+  string sandbox_id = 1;
+  // The number of copies, from 1 to 20.
+  int32 count = 2;
+  // A UUID the caller makes up for this attempt and sends again unchanged on a
+  // retry. Required.
+  string request_id = 3;
+}
+
+message ForkSandboxResponse {
+  // The copies, each in state CREATING.
+  repeated Sandbox sandboxes = 1;
+  // The source, in the state it has at this moment.
+  Sandbox source = 2;
+}
+
+message SetSandboxTimeoutsRequest {
+  string sandbox_id = 1;
+  // Absent keeps the current idle timeout.
+  optional int32 idle_timeout_seconds = 2;
+  // Absent keeps the current lifetime. 0 removes it.
+  optional int32 max_lifetime_seconds = 3;
+  // Absent keeps the current paused retention. 0 keeps a paused Sandbox until it is
+  // deleted.
+  optional int32 paused_retention_seconds = 4;
+}
+
+message SetSandboxTimeoutsResponse {
+  Sandbox sandbox = 1;
+}
+
+message SetSandboxEgressPolicyRequest {
+  string sandbox_id = 1;
+  SandboxEgressPolicy policy = 2;
+}
+
+message SetSandboxEgressPolicyResponse {
+  Sandbox sandbox = 1;
+}
+
+message ListSandboxPortsRequest {
+  string sandbox_id = 1;
+}
+
+message ListSandboxPortsResponse {
+  // The ports the caller has set, in port order.
+  repeated SandboxPort ports = 1;
+  // The access token for the Sandbox's private ports and its own services. Empty
+  // for a read-only caller.
+  string access_token = 2;
+}
+
+message SetSandboxPortAccessRequest {
+  string sandbox_id = 1;
+  int32 port = 2;
+  PortAccess access = 3;
+}
+
+message SetSandboxPortAccessResponse {
+  SandboxPort port = 1;
+}
+
+message RotateSandboxAccessTokenRequest {
+  string sandbox_id = 1;
+}
+
+message RotateSandboxAccessTokenResponse {
+  // The new access token. It is returned to the caller who rotated it, and to any
+  // later ListSandboxPorts from a caller who may act on the Sandbox.
+  string access_token = 1;
+}
+
+message SetSandboxStableNameRequest {
+  string sandbox_id = 1;
+  // The name. Set once; see SetSandboxStableName.
+  string name = 2;
+  StableNameAuth auth = 3;
+  // With BEARER_TOKEN: replace the name's token with a new one. The old token is
+  // refused from the next request on. A token is made the first time BEARER_TOKEN
+  // is set, so this is only needed to change it.
+  bool rotate_token = 4;
+}
+
+message SetSandboxStableNameResponse {
+  Sandbox sandbox = 1;
+  // The stable name's token, with BEARER_TOKEN. Also returned to any later call
+  // from a caller who may act on the Sandbox. Empty with API_KEY.
+  string stable_name_token = 2;
+}
+
+message GetSandboxLogsRequest {
+  string sandbox_id = 1;
+  // The stream to read. Empty reads every stream.
+  LogStream stream = 2;
+  // The lines one page carries: 100 when unset, 1000 at most.
+  int32 page_size = 3;
+  // The next_page_token of the previous page; empty for the first page, which holds
+  // the oldest lines.
+  string page_token = 4;
+}
+
+message GetSandboxLogsResponse {
+  repeated SandboxLogLine lines = 1;
+  // The token of the next page; empty when there are no more lines.
+  string next_page_token = 2;
+}
+
+message SandboxLogLine {
+  google.protobuf.Timestamp time = 1;
+  LogStream stream = 2;
+  // The line, cut at 16 KiB.
+  string text = 3;
+}
+
+message GetSandboxMetricsRequest {
+  string sandbox_id = 1;
+  // The start of the window. Absent means one hour before end.
+  optional google.protobuf.Timestamp start = 2;
+  // The end of the window. Absent means now.
+  optional google.protobuf.Timestamp end = 3;
+}
+
+message GetSandboxMetricsResponse {
+  repeated SandboxMetricPoint points = 1;
+}
+
+message SandboxMetricPoint {
+  // The start of the minute the point covers.
+  google.protobuf.Timestamp time = 1;
+  // The CPU in use, as a percentage of the Sandbox's vCPUs, from 0 to 100.
+  double cpu_percent = 2;
+  // The memory in use, in bytes.
+  int64 memory_bytes = 3;
+  // The bytes received during the minute. Read only when network_measured.
+  int64 network_in_bytes = 4;
+  // The bytes sent during the minute. Read only when network_measured.
+  int64 network_out_bytes = 5;
+  // Whether the two network figures were measured for this minute. When false they
+  // are 0 and mean nothing.
+  bool network_measured = 6;
+}
+
+// A Workspace secret. Its value is never part of this message.
+message WorkspaceSecret {
+  string id = 1;
+  string workspace_id = 2;
+  // 1 to 64 letters, digits and underscores, not starting with a digit.
+  string name = 3;
+  // The header the value is sent in, such as Authorization.
+  string header_name = 4;
+  // The domains the value is sent to: exact domains, or wildcards such as
+  // *.example.com. Only requests over HTTPS to them get the header.
+  repeated string domains = 5;
+  google.protobuf.Timestamp created_at = 6;
+  // Set once the secret is deleted. Its value is gone from then on.
+  optional google.protobuf.Timestamp deleted_at = 7;
+}
+
+message CreateWorkspaceSecretRequest {
+  string workspace_id = 1;
+  // 1 to 64 letters, digits and underscores, not starting with a digit.
+  string name = 2;
+  // The header the value is sent in, such as Authorization. 1 to 64 letters,
+  // digits and hyphens.
+  string header_name = 3;
+  // The complete header value, such as "Bearer <token>". At most 8 KiB. Write-only:
+  // never returned.
+  string value = 4;
+  // 1 to 20 domains, as WorkspaceSecret.domains. Not api.phron.net, nor a
+  // wildcard over it: Phron's LLM API is reached by the platform's own rule (see
+  // SandboxEgressPolicy). Not a host that an allow rule of a Sandbox in the
+  // Workspace names: the Sandbox's egress policy would then name it twice, and
+  // the create is refused with the Sandbox's name.
+  repeated string domains = 5;
+  // A UUID the caller makes up for this attempt and sends again unchanged on a
+  // retry. Required.
+  string request_id = 6;
+}
+
+message CreateWorkspaceSecretResponse {
+  WorkspaceSecret secret = 1;
+}
+
+message ListWorkspaceSecretsRequest {
+  string workspace_id = 1;
+  // Include the deleted secrets. Off by default.
+  bool include_deleted = 2;
+  // The secrets one page carries: 50 when unset, 200 at most.
+  int32 page_size = 3;
+  // The next_page_token of the previous page; empty for the first page.
+  string page_token = 4;
+}
+
+message ListWorkspaceSecretsResponse {
+  repeated WorkspaceSecret secrets = 1;
+  // The token of the next page; empty on the last page.
+  string next_page_token = 2;
+}
+
+message DeleteWorkspaceSecretRequest {
+  string secret_id = 1;
+}
+
+message DeleteWorkspaceSecretResponse {
+  WorkspaceSecret secret = 1;
+}
+
+message GetSandboxQuotaRequest {
+  string workspace_id = 1;
+}
+
+message GetSandboxQuotaResponse {
+  SandboxQuota quota = 1;
+}
+
+// A Workspace's Sandbox limits, and what it uses against them. A limit is the
+// standing's default unless Phron has set another for the Workspace. The "in the
+// last hour" counts are the creates, resumes and forks of the last 60 minutes.
+message SandboxQuota {
+  string workspace_id = 1;
+  SandboxStanding standing = 2;
+  int32 running_vcpus_limit = 3;
+  int32 running_memory_gib_limit = 4;
+  int32 sandbox_count_limit = 5;
+  int32 creates_per_hour_limit = 6;
+  int32 resumes_per_hour_limit = 7;
+  int32 forks_per_hour_limit = 8;
+  // The vCPUs of running Sandboxes now.
+  int32 running_vcpus_used = 9;
+  // The memory of running Sandboxes now, in GiB.
+  int32 running_memory_gib_used = 10;
+  // The Sandboxes that exist now, not counting deleted ones.
+  int32 sandbox_count_used = 11;
+  int32 creates_last_hour = 12;
+  int32 resumes_last_hour = 13;
+  int32 forks_last_hour = 14;
+}
