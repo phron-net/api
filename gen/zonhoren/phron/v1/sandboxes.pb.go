@@ -100,7 +100,7 @@ type SandboxStateReason int32
 
 const (
 	SandboxStateReason_SANDBOX_STATE_REASON_UNSPECIFIED SandboxStateReason = 0
-	// The Sandbox is creating or running: there is no reason to give.
+	// The Sandbox is creating or running, or it is paused and a resume of it is under way: there is no reason to give.
 	SandboxStateReason_SANDBOX_STATE_REASON_NONE SandboxStateReason = 1
 	// You paused it, or you deleted it.
 	SandboxStateReason_SANDBOX_STATE_REASON_REQUESTED SandboxStateReason = 2
@@ -141,6 +141,8 @@ const (
 	// Sandboxes are not available for your account at present. It is paused, nothing is deleted and its paused time is not billed;
 	// its paused retention and lifetime stand still. It starts again by itself once they are available, unless you paused it again.
 	SandboxStateReason_SANDBOX_STATE_REASON_UNAVAILABLE SandboxStateReason = 15
+	// PAUSED: a resume could not run. It stays paused and its files are kept; try again, and contact Phron if it keeps happening.
+	SandboxStateReason_SANDBOX_STATE_REASON_RESUME_FAILED SandboxStateReason = 16
 )
 
 // Enum value maps for SandboxStateReason.
@@ -162,6 +164,7 @@ var (
 		13: "SANDBOX_STATE_REASON_BALANCE_STOPPED",
 		14: "SANDBOX_STATE_REASON_SUSPENDED",
 		15: "SANDBOX_STATE_REASON_UNAVAILABLE",
+		16: "SANDBOX_STATE_REASON_RESUME_FAILED",
 	}
 	SandboxStateReason_value = map[string]int32{
 		"SANDBOX_STATE_REASON_UNSPECIFIED":     0,
@@ -180,6 +183,7 @@ var (
 		"SANDBOX_STATE_REASON_BALANCE_STOPPED": 13,
 		"SANDBOX_STATE_REASON_SUSPENDED":       14,
 		"SANDBOX_STATE_REASON_UNAVAILABLE":     15,
+		"SANDBOX_STATE_REASON_RESUME_FAILED":   16,
 	}
 )
 
@@ -5708,7 +5712,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\x14SANDBOX_STATE_PAUSED\x10\x03\x12\x1d\n" +
 	"\x19SANDBOX_STATE_QUARANTINED\x10\x04\x12\x1a\n" +
 	"\x16SANDBOX_STATE_DELETING\x10\x05\x12\x19\n" +
-	"\x15SANDBOX_STATE_DELETED\x10\x06*\xfa\x04\n" +
+	"\x15SANDBOX_STATE_DELETED\x10\x06*\xa2\x05\n" +
 	"\x12SandboxStateReason\x12$\n" +
 	" SANDBOX_STATE_REASON_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19SANDBOX_STATE_REASON_NONE\x10\x01\x12\"\n" +
@@ -5726,7 +5730,8 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	" SANDBOX_STATE_REASON_INTERRUPTED\x10\f\x12(\n" +
 	"$SANDBOX_STATE_REASON_BALANCE_STOPPED\x10\r\x12\"\n" +
 	"\x1eSANDBOX_STATE_REASON_SUSPENDED\x10\x0e\x12$\n" +
-	" SANDBOX_STATE_REASON_UNAVAILABLE\x10\x0f*\x94\x02\n" +
+	" SANDBOX_STATE_REASON_UNAVAILABLE\x10\x0f\x12&\n" +
+	"\"SANDBOX_STATE_REASON_RESUME_FAILED\x10\x10*\x94\x02\n" +
 	"\vSandboxStop\x12\x1c\n" +
 	"\x18SANDBOX_STOP_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11SANDBOX_STOP_NONE\x10\x01\x12\x1f\n" +
