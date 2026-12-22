@@ -1198,8 +1198,8 @@ func (x *SandboxPort) GetUrl() string {
 // wildcard than for any destination; a CIDR rule is more specific the longer its
 // prefix. When two rules are equally specific, the one that denies decides.
 //
-// A domain rule covers web traffic only: HTTP by its Host and TLS by its server
-// name, on the ports the rule names (80 and 443 when it names none). It does not
+// A domain rule covers web traffic only: HTTP by the domain it asks for and TLS by
+// its server name, on the ports the rule names (80 and 443 when it names none). It does not
 // cover another port or protocol to the same machine: to block everything else,
 // set default_action to DENY. A domain deny that covers port 443 turns HTTP/3 off
 // for the whole Sandbox: it also closes UDP port 443 to every address, and
@@ -4740,7 +4740,7 @@ type CreateWorkspaceSecretRequest struct {
 	Value string `protobuf:"bytes,4,opt,name=value,proto3" json:"value,omitempty"`
 	// 1 to 20 domains, as WorkspaceSecret.domains. Not api.phron.net, nor a
 	// wildcard over it: Phron's LLM API is reached by the platform's own rule (see
-	// SandboxEgressPolicy). Not a host that an allow rule of a Sandbox in the
+	// SandboxEgressPolicy). Not a domain that an allow rule of a Sandbox in the
 	// Workspace names: the Sandbox's egress policy would then name it twice, and
 	// the create is refused with the Sandbox's name.
 	Domains []string `protobuf:"bytes,5,rep,name=domains,proto3" json:"domains,omitempty"`
