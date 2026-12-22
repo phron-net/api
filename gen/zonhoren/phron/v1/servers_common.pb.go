@@ -3292,7 +3292,7 @@ type Ipv4Address struct {
 	Main bool `protobuf:"varint,6,opt,name=main,proto3" json:"main,omitempty"`
 	// The reverse DNS name (PTR) set for the address with
 	// SetIpv4AddressReverseDns. Empty while none is set; other servers then find
-	// the default name the provider gives the address.
+	// the address's default name.
 	ReverseDns string                 `protobuf:"bytes,7,opt,name=reverse_dns,json=reverseDns,proto3" json:"reverse_dns,omitempty"`
 	State      Ipv4AddressState       `protobuf:"varint,8,opt,name=state,proto3,enum=zonhoren.phron.v1.Ipv4AddressState" json:"state,omitempty"`
 	CreatedAt  *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`

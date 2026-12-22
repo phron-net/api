@@ -458,7 +458,7 @@ type ServerServiceClient interface {
 	GetIpv4Address(context.Context, *connect.Request[v1.GetIpv4AddressRequest]) (*connect.Response[v1.GetIpv4AddressResponse], error)
 	// SetIpv4AddressReverseDns sets the reverse DNS name (PTR) of an address: the
 	// name a remote server finds when it looks the address up. An empty name
-	// restores the default name the provider gives the address while none is set.
+	// restores the address's default name while none is set.
 	// INVALID_ARGUMENT for a name that is not a host name. NOT_FOUND for an address
 	// of another Organization.
 	// An Organization can change reverse DNS names five times an hour, IPv6 and
@@ -701,7 +701,7 @@ type ServerServiceClient interface {
 	// Server.bmc (the address is https://<server id>.bmc.phron.net/redfish/v1/); the
 	// password is in this response only, so store it now. Redfish accepts HTTP Basic
 	// and session logins with that password. The BMC runs only while it is on and
-	// has no charge of its own in this stage. Idempotent for a Server whose BMC is
+	// has no charge of its own. Idempotent for a Server whose BMC is
 	// on: the response carries the Server and no password (RotateServerBmcCredential
 	// gives a new one). FAILED_PRECONDITION while the Server is quarantined, being
 	// built or removed, or lost. NOT_FOUND for a Server that is not the caller's.
@@ -1700,7 +1700,7 @@ type ServerServiceHandler interface {
 	GetIpv4Address(context.Context, *connect.Request[v1.GetIpv4AddressRequest]) (*connect.Response[v1.GetIpv4AddressResponse], error)
 	// SetIpv4AddressReverseDns sets the reverse DNS name (PTR) of an address: the
 	// name a remote server finds when it looks the address up. An empty name
-	// restores the default name the provider gives the address while none is set.
+	// restores the address's default name while none is set.
 	// INVALID_ARGUMENT for a name that is not a host name. NOT_FOUND for an address
 	// of another Organization.
 	// An Organization can change reverse DNS names five times an hour, IPv6 and
@@ -1943,7 +1943,7 @@ type ServerServiceHandler interface {
 	// Server.bmc (the address is https://<server id>.bmc.phron.net/redfish/v1/); the
 	// password is in this response only, so store it now. Redfish accepts HTTP Basic
 	// and session logins with that password. The BMC runs only while it is on and
-	// has no charge of its own in this stage. Idempotent for a Server whose BMC is
+	// has no charge of its own. Idempotent for a Server whose BMC is
 	// on: the response carries the Server and no password (RotateServerBmcCredential
 	// gives a new one). FAILED_PRECONDITION while the Server is quarantined, being
 	// built or removed, or lost. NOT_FOUND for a Server that is not the caller's.

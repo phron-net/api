@@ -3798,8 +3798,7 @@ type SetIpv4AddressReverseDnsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Ipv4AddressId string                 `protobuf:"bytes,1,opt,name=ipv4_address_id,json=ipv4AddressId,proto3" json:"ipv4_address_id,omitempty"`
 	// The reverse DNS name: a host name such as "mail.example.com", without the
-	// trailing dot. Empty restores the default name the provider gives the
-	// address while none is set.
+	// trailing dot. Empty restores the address's default name while none is set.
 	ReverseDns    string `protobuf:"bytes,2,opt,name=reverse_dns,json=reverseDns,proto3" json:"reverse_dns,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
