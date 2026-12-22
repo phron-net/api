@@ -1147,6 +1147,21 @@ message GetSandboxQuotaRequest {
 
 message GetSandboxQuotaResponse {
   SandboxQuota quota = 1;
+  // What a running Sandbox of this Workspace is billed now. Absent while no rate is
+  // set in the currency of the Wallet that pays for the Workspace.
+  SandboxRates rates = 2;
+}
+
+// The rates of a running Sandbox, before tax, per hour: a Sandbox is billed by the
+// second for each of its vCPUs and each GiB of its memory.
+message SandboxRates {
+  // The ISO 4217 code of both rates: the currency of the Wallet that pays for the
+  // Workspace (USD while no Wallet pays).
+  string currency = 1;
+  // Per vCPU an hour, a decimal string.
+  string vcpu_hour = 2;
+  // Per GiB of memory an hour, a decimal string.
+  string memory_gib_hour = 3;
 }
 
 // A Workspace's Sandbox limits, and what it uses against them. A limit is the
