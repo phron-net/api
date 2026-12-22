@@ -5,6 +5,7 @@ package zonhoren.phron.v1;
 import "google/protobuf/timestamp.proto";
 import "zonhoren/phron/v1/locations.proto";
 import "zonhoren/phron/v1/storage_common.proto";
+import "zonhoren/phron/v1/operation.proto";
 
 option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 
@@ -33,7 +34,9 @@ service StorageService {
   // usage, cost this month and price. Safe to call before any storage exists
   // (state NOT_CREATED).
   // Roles: Admin, Developer, Viewer.
-  rpc GetStorageOverview(GetStorageOverviewRequest) returns (GetStorageOverviewResponse);
+  rpc GetStorageOverview(GetStorageOverviewRequest) returns (GetStorageOverviewResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
 
   // GetStorageUsageSeries returns the Organization's Object Storage usage of one
   // UTC month, day by day: the average billed storage and the bytes sent out,
@@ -47,14 +50,18 @@ service StorageService {
   // malformed month or one after the current month.
   // Roles: Admin, Developer, Viewer, held at the Organization (a Workspace Role
   // does not reach it).
-  rpc GetStorageUsageSeries(GetStorageUsageSeriesRequest) returns (GetStorageUsageSeriesResponse);
+  rpc GetStorageUsageSeries(GetStorageUsageSeriesRequest) returns (GetStorageUsageSeriesResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
 
   // GetStorageAvailability tells what the platform can create in a Location
   // now, so clients ask the platform and never assume a fixed ceiling.
   // Safe to call before any storage exists. For DEDICATED it also lists the
   // blocks of dedicated storage that can be bought now (StorageBlock).
   // Roles: Admin, Developer, Viewer.
-  rpc GetStorageAvailability(GetStorageAvailabilityRequest) returns (GetStorageAvailabilityResponse);
+  rpc GetStorageAvailability(GetStorageAvailabilityRequest) returns (GetStorageAvailabilityResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
 
   // QuoteDedicatedHive answers, before the customer confirms, what dedicated
   // storage (the Organization's own, shared with no other Organization) in a
@@ -63,7 +70,9 @@ service StorageService {
   // Organization's allowed dedicated storages are in use. Safe to call before
   // any storage exists. INVALID_ARGUMENT for an id that is not a Location.
   // Roles: Admin, Developer, Viewer.
-  rpc QuoteDedicatedHive(QuoteDedicatedHiveRequest) returns (QuoteDedicatedHiveResponse);
+  rpc QuoteDedicatedHive(QuoteDedicatedHiveRequest) returns (QuoteDedicatedHiveResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // CreateDedicatedHive creates dedicated storage in a Workspace and returns at
   // once: it is built in the background and its state moves from PROVISIONING
   // to ACTIVE (or FAILED). Its first blocks are bought with it: the storage
@@ -82,11 +91,15 @@ service StorageService {
   // rate from that hour whether they are filled or not. The storage never grows
   // by itself: more space is bought with BuyDedicatedHiveBlocks.
   // Roles: Admin, Developer.
-  rpc CreateDedicatedHive(CreateDedicatedHiveRequest) returns (CreateDedicatedHiveResponse);
+  rpc CreateDedicatedHive(CreateDedicatedHiveRequest) returns (CreateDedicatedHiveResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // ListDedicatedHives lists the Workspace's dedicated storages that are not
   // deleted, oldest first, with the Organization's limit.
   // Roles: Admin, Developer, Viewer.
-  rpc ListDedicatedHives(ListDedicatedHivesRequest) returns (ListDedicatedHivesResponse);
+  rpc ListDedicatedHives(ListDedicatedHivesRequest) returns (ListDedicatedHivesResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // BuyDedicatedHiveBlocks adds block_count blocks of the kind named by block
   // (StorageBlock.key, from GetStorageAvailability) to a dedicated storage:
   // their usable bytes are reserved from then on, billed
@@ -106,14 +119,18 @@ service StorageService {
   // other fields. Retrying with the same request_id is safe: after a purchase
   // it answers the same result, after a refusal it is a new attempt.
   // Roles: Admin, Developer.
-  rpc BuyDedicatedHiveBlocks(BuyDedicatedHiveBlocksRequest) returns (BuyDedicatedHiveBlocksResponse);
+  rpc BuyDedicatedHiveBlocks(BuyDedicatedHiveBlocksRequest) returns (BuyDedicatedHiveBlocksResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
 
   // ListStorageBuckets lists the buckets of the storage the request names, with
   // size and object count. The storage itself is the source of truth for
   // buckets, so buckets made with an S3 tool appear here too. Empty before the
   // storage exists.
   // Roles: Admin, Developer, Viewer.
-  rpc ListStorageBuckets(ListStorageBucketsRequest) returns (ListStorageBucketsResponse);
+  rpc ListStorageBuckets(ListStorageBucketsRequest) returns (ListStorageBucketsResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // CreateStorageBucket creates a bucket in the storage the request names: a
   // dedicated storage (dedicated_hive_id), or the Workspace's shared storage in a
   // Location. When the Workspace has no shared storage in that Location yet, this
@@ -128,29 +145,39 @@ service StorageService {
   // dedicated storage, which is never created here (CreateDedicatedHive); one that
   // is still being prepared answers FAILED_PRECONDITION.
   // Roles: Admin, Developer.
-  rpc CreateStorageBucket(CreateStorageBucketRequest) returns (CreateStorageBucketResponse);
+  rpc CreateStorageBucket(CreateStorageBucketRequest) returns (CreateStorageBucketResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // DeleteStorageBucket deletes an EMPTY bucket (FAILED_PRECONDITION
   // otherwise), as S3 does. FAILED_PRECONDITION too while Phron has content in
   // the bucket taken down.
   // Roles: Admin.
-  rpc DeleteStorageBucket(DeleteStorageBucketRequest) returns (DeleteStorageBucketResponse);
+  rpc DeleteStorageBucket(DeleteStorageBucketRequest) returns (DeleteStorageBucketResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
 
   // CreateStorageKey creates a Storage Access Key. Its response is the only
   // place the secret ever appears.
   // Roles: Admin, Developer. A shared storage holds at most 20 keys and a dedicated
   // storage at most 50 (FAILED_PRECONDITION beyond that).
-  rpc CreateStorageKey(CreateStorageKeyRequest) returns (CreateStorageKeyResponse);
+  rpc CreateStorageKey(CreateStorageKeyRequest) returns (CreateStorageKeyResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // ListStorageKeys lists the Workspace's Storage Access Keys in the storage the
   // request names: each key's name, access key id, permission preset, bucket or
   // folder scope, status and expiry. It never returns a secret; that appears
   // only in the response of CreateStorageKey. `created_by` narrows the list to
   // the keys one member or API client created. Roles: Admin, Developer, Viewer.
-  rpc ListStorageKeys(ListStorageKeysRequest) returns (ListStorageKeysResponse);
+  rpc ListStorageKeys(ListStorageKeysRequest) returns (ListStorageKeysResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // SuspendStorageKey cuts a key off without deleting it. Idempotent. An Admin
   // may suspend any key of the Workspace; a Developer only a key they created
   // (PERMISSION_DENIED for another member's key, and for a key made before
   // creators were recorded).
-  rpc SuspendStorageKey(SuspendStorageKeyRequest) returns (SuspendStorageKeyResponse);
+  rpc SuspendStorageKey(SuspendStorageKeyRequest) returns (SuspendStorageKeyResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // ResumeStorageKey re-enables a suspended key. Idempotent; an expired key
   // cannot be resumed (FAILED_PRECONDITION). Never changes the key's
   // created_by. A Personal Key whose owner has left (creator_left_at) comes
@@ -159,35 +186,47 @@ service StorageService {
   // longer create keys on the Workspace, or is deactivated, is suspended again
   // within minutes.
   // Roles: Admin (any key of the Workspace), Developer (only a key they created).
-  rpc ResumeStorageKey(ResumeStorageKeyRequest) returns (ResumeStorageKeyResponse);
+  rpc ResumeStorageKey(ResumeStorageKeyRequest) returns (ResumeStorageKeyResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // DeleteStorageKey removes a key for good. Idempotent. Who may delete which
   // key is the rule of SuspendStorageKey.
   // Roles: Admin (any key of the Workspace), Developer (only a key they created;
   // PERMISSION_DENIED for another member's key).
-  rpc DeleteStorageKey(DeleteStorageKeyRequest) returns (DeleteStorageKeyResponse);
+  rpc DeleteStorageKey(DeleteStorageKeyRequest) returns (DeleteStorageKeyResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
   // SuspendStorageKeysByMember suspends every Personal Key of the Workspace's
   // storage that the named member owns, in every Location: the offboarding step
   // when a person leaves. Workspace Keys are never matched. Admin only.
   // Idempotent; a member who owns no key suspends none.
   // Roles: Admin.
-  rpc SuspendStorageKeysByMember(SuspendStorageKeysByMemberRequest) returns (SuspendStorageKeysByMemberResponse);
+  rpc SuspendStorageKeysByMember(SuspendStorageKeysByMemberRequest) returns (SuspendStorageKeysByMemberResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
 
   // DismissStorageKeyCreatorNotice marks as handled the notice that a
   // Workspace Key was created by a member who has since left (creator_left_at).
   // Admin only. Idempotent, and nothing about the key itself changes.
   // FAILED_PRECONDITION for a Personal Key.
   // Roles: Admin.
-  rpc DismissStorageKeyCreatorNotice(DismissStorageKeyCreatorNoticeRequest) returns (DismissStorageKeyCreatorNoticeResponse);
+  rpc DismissStorageKeyCreatorNotice(DismissStorageKeyCreatorNoticeRequest) returns (DismissStorageKeyCreatorNoticeResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
 
   // SetStorageBucketLimit sets a bucket's optional size limit, a spend guard,
   // on an existing bucket (NOT_FOUND otherwise). Takes effect while the
   // bucket is in use, but not at once everywhere: the response carries a limit_state that
   // tells how far it has got.
   // Roles: Admin, Developer.
-  rpc SetStorageBucketLimit(SetStorageBucketLimitRequest) returns (SetStorageBucketLimitResponse);
+  rpc SetStorageBucketLimit(SetStorageBucketLimitRequest) returns (SetStorageBucketLimitResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // ClearStorageBucketLimit removes a bucket's limit. Idempotent.
   // Roles: Admin, Developer.
-  rpc ClearStorageBucketLimit(ClearStorageBucketLimitRequest) returns (ClearStorageBucketLimitResponse);
+  rpc ClearStorageBucketLimit(ClearStorageBucketLimitRequest) returns (ClearStorageBucketLimitResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
 
   // DeleteStorage deletes one storage of the Workspace, shared or dedicated
   // (DeleteStorageRequest.dedicated_hive_id), and every object in it, for good.
@@ -195,7 +234,9 @@ service StorageService {
   // the end of the hour the deletion started in. FAILED_PRECONDITION while
   // Phron has any content of that storage taken down.
   // Roles: Admin.
-  rpc DeleteStorage(DeleteStorageRequest) returns (DeleteStorageResponse);
+  rpc DeleteStorage(DeleteStorageRequest) returns (DeleteStorageResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
 }
 
 message GetStorageUsageSeriesRequest {

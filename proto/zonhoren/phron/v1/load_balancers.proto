@@ -3,6 +3,7 @@ syntax = "proto3";
 package zonhoren.phron.v1;
 
 import "google/protobuf/timestamp.proto";
+import "zonhoren/phron/v1/operation.proto";
 
 option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 
@@ -23,25 +24,37 @@ service LoadBalancerService {
   // NOT_FOUND for a target that is not a Server of the Organization,
   // FAILED_PRECONDITION in a Location that offers no load balancers,
   // ALREADY_EXISTS for a request_id used before with different fields.
-  rpc CreateLoadBalancer(CreateLoadBalancerRequest) returns (CreateLoadBalancerResponse);
-  rpc GetLoadBalancer(GetLoadBalancerRequest) returns (GetLoadBalancerResponse);
+  rpc CreateLoadBalancer(CreateLoadBalancerRequest) returns (CreateLoadBalancerResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
+  rpc GetLoadBalancer(GetLoadBalancerRequest) returns (GetLoadBalancerResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // ListLoadBalancers lists the Organization's load balancers (or one
   // Workspace's), newest first.
-  rpc ListLoadBalancers(ListLoadBalancersRequest) returns (ListLoadBalancersResponse);
+  rpc ListLoadBalancers(ListLoadBalancersRequest) returns (ListLoadBalancersResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // UpdateLoadBalancer changes the name, type, algorithm, listeners or targets.
   // A field left out stays as it is; listeners and targets that are given
   // replace the whole list. The result must satisfy the same rules as a create,
   // or nothing changes. The Workspace, Location and address never change.
-  rpc UpdateLoadBalancer(UpdateLoadBalancerRequest) returns (UpdateLoadBalancerResponse);
+  rpc UpdateLoadBalancer(UpdateLoadBalancerRequest) returns (UpdateLoadBalancerResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // DeleteLoadBalancer removes a load balancer and gives up its address.
   // Deleting a load balancer that is already deleted succeeds. The target
   // Servers are not touched.
-  rpc DeleteLoadBalancer(DeleteLoadBalancerRequest) returns (DeleteLoadBalancerResponse);
+  rpc DeleteLoadBalancer(DeleteLoadBalancerRequest) returns (DeleteLoadBalancerResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
   // GetLoadBalancerPricing returns the load balancer prices in effect, in the
   // currency of the Workspace's paying Wallet: an hourly price per type and
   // the outbound traffic each load balancer includes per UTC month. The
   // prices are absent while the Prices of that currency are not available.
-  rpc GetLoadBalancerPricing(GetLoadBalancerPricingRequest) returns (GetLoadBalancerPricingResponse);
+  rpc GetLoadBalancerPricing(GetLoadBalancerPricingRequest) returns (GetLoadBalancerPricingResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
 }
 
 // The size of a load balancer. Each type bounds the number of listeners,

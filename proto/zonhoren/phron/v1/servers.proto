@@ -6,6 +6,7 @@ import "google/protobuf/timestamp.proto";
 import "zonhoren/phron/v1/commitment_order.proto";
 import "zonhoren/phron/v1/locations.proto";
 import "zonhoren/phron/v1/servers_common.proto";
+import "zonhoren/phron/v1/operation.proto";
 
 option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 
@@ -46,27 +47,37 @@ service ServerService {
   // GetServerPricing returns the Server Price in effect and the size rules
   // that go with it. When no Server Price has been set yet, price and
   // rules are absent and no Server can be created.
-  rpc GetServerPricing(GetServerPricingRequest) returns (GetServerPricingResponse);
+  rpc GetServerPricing(GetServerPricingRequest) returns (GetServerPricingResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // QuoteServer checks a size against the size rules in effect and prices it.
   // A size that breaks a rule comes back with its problems and no price; this
   // is an answer, not an error. The create form calls it as the customer
   // edits the size.
-  rpc QuoteServer(QuoteServerRequest) returns (QuoteServerResponse);
+  rpc QuoteServer(QuoteServerRequest) returns (QuoteServerResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // QuoteServerCommitment shows what the Organization's commitments cover of a
   // Server's size, what stays uncovered at the list price, and, for a caller
   // that may buy a commitment, the offers for sale and a preview of committing
   // the uncovered part. Send the offer, the total and the lines of the preview
   // to CreateServer or ResizeServer as `commitment`, unchanged. Writes nothing.
   // A quote must set `ordered_sale`, or it is refused.
-  rpc QuoteServerCommitment(QuoteServerCommitmentRequest) returns (QuoteServerCommitmentResponse);
+  rpc QuoteServerCommitment(QuoteServerCommitmentRequest) returns (QuoteServerCommitmentResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // ListOperatingSystems lists the Operating Systems a new Server can be
   // created from.
-  rpc ListOperatingSystems(ListOperatingSystemsRequest) returns (ListOperatingSystemsResponse);
+  rpc ListOperatingSystems(ListOperatingSystemsRequest) returns (ListOperatingSystemsResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // ListServerLocations lists every Location a Server can live in, each with
   // whether new Servers can be created there now. A Location is offered while
   // it has capacity that takes new Servers, read live; one that is not says
   // why in available/unavailable_reason.
-  rpc ListServerLocations(ListServerLocationsRequest) returns (ListServerLocationsResponse);
+  rpc ListServerLocations(ListServerLocationsRequest) returns (ListServerLocationsResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
 
   // CreateServer creates a Server and starts its build. Billing starts when it
   // is accepted. FAILED_PRECONDITION when the balance is not positive or the
@@ -86,14 +97,22 @@ service ServerService {
   // Idempotent on request_id: repeating a call with the same request_id and
   // the same fields returns the same Server and creates no second one. The
   // same request_id with different fields is ALREADY_EXISTS.
-  rpc CreateServer(CreateServerRequest) returns (CreateServerResponse);
+  rpc CreateServer(CreateServerRequest) returns (CreateServerResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // ListServers lists the Organization's Servers, newest first.
-  rpc ListServers(ListServersRequest) returns (ListServersResponse);
-  rpc GetServer(GetServerRequest) returns (GetServerResponse);
+  rpc ListServers(ListServersRequest) returns (ListServersResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
+  rpc GetServer(GetServerRequest) returns (GetServerResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // GetCommitmentOrder reads one commitment order, by its id or the newest order
   // of a Server. A create or resize that names a `commitment` is final when its
   // order is COMPLETED or REFUSED: read the order until then.
-  rpc GetCommitmentOrder(GetCommitmentOrderRequest) returns (GetCommitmentOrderResponse);
+  rpc GetCommitmentOrder(GetCommitmentOrderRequest) returns (GetCommitmentOrderResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // DeleteServer deletes a Server and its disk, and releases its IPv6 addresses,
   // for good. Its disk backups stay for up to seven days and can start a new Server
   // until then (CreateServerRequest.restore_from_disk_backup_id). Its IPv4
@@ -102,7 +121,9 @@ service ServerService {
   // Server stops when it is gone. Works at any balance
   // and in any state but DELETED, unless the Server is quarantined;
   // idempotent. The response carries the Server in state DELETING.
-  rpc DeleteServer(DeleteServerRequest) returns (DeleteServerResponse);
+  rpc DeleteServer(DeleteServerRequest) returns (DeleteServerResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
 
   // StartServer powers a stopped Server on: a cold boot, as if it were switched
   // on. Idempotent for a Server that is running; FAILED_PRECONDITION while it is
@@ -113,7 +134,9 @@ service ServerService {
   // again: RESOURCE_EXHAUSTED when there is none right now, with the Server
   // untouched and still stopped. Try again shortly, or resize it to a smaller
   // size first.
-  rpc StartServer(StartServerRequest) returns (StartServerResponse);
+  rpc StartServer(StartServerRequest) returns (StartServerResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // StopServer powers a Server off: gracefully by default, asking the guest to
   // shut down, or at once when force is set (the same as pulling the power). A
   // stopped Standard or Lite Server is not charged for its vCPUs and memory in
@@ -121,10 +144,14 @@ service ServerService {
   // are, and an hour it ran in for any part is billed in full. A stopped
   // Dedicated Server is billed in full. Idempotent for a Server that is already
   // stopped; FAILED_PRECONDITION while it is being created or deleted.
-  rpc StopServer(StopServerRequest) returns (StopServerResponse);
+  rpc StopServer(StopServerRequest) returns (StopServerResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // RebootServer asks the guest to restart. FAILED_PRECONDITION unless the
   // Server is running.
-  rpc RebootServer(RebootServerRequest) returns (RebootServerResponse);
+  rpc RebootServer(RebootServerRequest) returns (RebootServerResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // ResizeServer changes a Server's vCPUs, memory and disk. The new size keeps
   // the size rules in effect (INVALID_ARGUMENT naming the problems, as
   // QuoteServer does), keeps the Server's tier (a change of tier is
@@ -168,7 +195,9 @@ service ServerService {
   // naming it, and FAILED_PRECONDITION for a growing resize while the Workspace
   // is suspended (SuspendWorkspace). Returns once accepted; the Server's `size` reads the new size
   // from then on.
-  rpc ResizeServer(ResizeServerRequest) returns (ResizeServerResponse);
+  rpc ResizeServer(ResizeServerRequest) returns (ResizeServerResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // QuoteServerResize is the dry run of ResizeServer: for the same Server,
   // `size` and `prefer_restart` it answers whether ResizeServer would be refused
   // and, if not, what it would do (outcome, restarts). It writes and holds
@@ -181,7 +210,9 @@ service ServerService {
   // or STOPPED, as ResizeServer; UNAVAILABLE when the answer cannot be
   // determined right now (retry later). NOT_FOUND for a Server of another
   // Organization.
-  rpc QuoteServerResize(QuoteServerResizeRequest) returns (QuoteServerResizeResponse);
+  rpc QuoteServerResize(QuoteServerResizeRequest) returns (QuoteServerResizeResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // QuoteServerResizeLimit takes two of vCPUs, memory and disk and answers the
   // smallest and the largest value of the third that ResizeServer would accept
   // now for this Server, in its series and Location, under the size rules, with
@@ -192,7 +223,9 @@ service ServerService {
   // moving. FAILED_PRECONDITION for a Server that is not RUNNING or STOPPED;
   // UNAVAILABLE when an answer cannot be given right now. NOT_FOUND for a
   // Server of another Organization.
-  rpc QuoteServerResizeLimit(QuoteServerResizeLimitRequest) returns (QuoteServerResizeLimitResponse);
+  rpc QuoteServerResizeLimit(QuoteServerResizeLimitRequest) returns (QuoteServerResizeLimitResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // QuoteServerSeriesChange answers, for each other series in the Server's
   // Location, the size the Server would have there (target_size: another series
   // sells other memory and disks, so the exact current size seldom fits), its
@@ -202,7 +235,9 @@ service ServerService {
   // not an error. Read-only; it holds nothing,
   // so a later ChangeServerSeries can still be RESOURCE_EXHAUSTED.
   // NOT_FOUND for a Server of another Organization.
-  rpc QuoteServerSeriesChange(QuoteServerSeriesChangeRequest) returns (QuoteServerSeriesChangeResponse);
+  rpc QuoteServerSeriesChange(QuoteServerSeriesChangeRequest) returns (QuoteServerSeriesChangeResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // ChangeServerSeries moves a Server to a host of another series in the same
   // Location. A cold move, only on the customer's request: the platform never
   // does it by itself. The Server is stopped if it is running, moved, and
@@ -225,24 +260,34 @@ service ServerService {
   // reads its new series_code once the move is done. Idempotent on request_id:
   // the same request_id with the same fields returns the same answer, with
   // other fields it is ALREADY_EXISTS.
-  rpc ChangeServerSeries(ChangeServerSeriesRequest) returns (ChangeServerSeriesResponse);
+  rpc ChangeServerSeries(ChangeServerSeriesRequest) returns (ChangeServerSeriesResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
 
   // ListSshKeys lists a Workspace's saved SSH keys, or every Workspace's when
   // workspace_id is empty.
-  rpc ListSshKeys(ListSshKeysRequest) returns (ListSshKeysResponse);
+  rpc ListSshKeys(ListSshKeysRequest) returns (ListSshKeysResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // CreateSshKey saves a public key in a Workspace. INVALID_ARGUMENT for a key
   // that is not a valid OpenSSH public key; ALREADY_EXISTS when the Workspace
   // already has a key with that fingerprint (another Workspace may save the
   // same key); NOT_FOUND for a Workspace of another Organization.
-  rpc CreateSshKey(CreateSshKeyRequest) returns (CreateSshKeyResponse);
+  rpc CreateSshKey(CreateSshKeyRequest) returns (CreateSshKeyResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // DeleteSshKey removes a saved key. Servers already created with it keep it.
   // Idempotent. NOT_FOUND for a key of another Workspace or Organization.
-  rpc DeleteSshKey(DeleteSshKeyRequest) returns (DeleteSshKeyResponse);
+  rpc DeleteSshKey(DeleteSshKeyRequest) returns (DeleteSshKeyResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
 
   // ListIpv4Addresses lists a Workspace's IPv4 Addresses, or every Workspace's
   // when workspace_id is empty. A deleted address is not listed. NOT_FOUND for a
   // Workspace of another Organization.
-  rpc ListIpv4Addresses(ListIpv4AddressesRequest) returns (ListIpv4AddressesResponse);
+  rpc ListIpv4Addresses(ListIpv4AddressesRequest) returns (ListIpv4AddressesResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // CreateIpv4Address buys an IPv4 Address in a Location for a Workspace. The
   // address is held from that moment and billed for every hour it is held,
   // attached or not, so it is not attached until AttachIpv4Address. Buying is all
@@ -256,7 +301,9 @@ service ServerService {
   // request_id: the same request_id with the same fields returns the same
   // address, and with other fields it is ALREADY_EXISTS. NOT_FOUND for a
   // Workspace of another Organization.
-  rpc CreateIpv4Address(CreateIpv4AddressRequest) returns (CreateIpv4AddressResponse);
+  rpc CreateIpv4Address(CreateIpv4AddressRequest) returns (CreateIpv4AddressResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // DeleteIpv4Address deletes an address for good: it cannot be got back, and
   // Phron may give it to another customer. FAILED_PRECONDITION while the address
   // is attached; detach it first. Idempotent. NOT_FOUND for an address of another
@@ -264,7 +311,9 @@ service ServerService {
   // An Organization attaches, detaches and deletes IPv4 Addresses at most 20
   // times an hour in all; a further call is RESOURCE_EXHAUSTED, and its message
   // says how many minutes to wait.
-  rpc DeleteIpv4Address(DeleteIpv4AddressRequest) returns (DeleteIpv4AddressResponse);
+  rpc DeleteIpv4Address(DeleteIpv4AddressRequest) returns (DeleteIpv4AddressResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
   // AttachIpv4Address attaches a held address to a Server of the same Workspace
   // and Location, and takes effect at once. The first address attached to a
   // Server is its main IPv4; a Server holds at most eight. A running Server
@@ -276,7 +325,9 @@ service ServerService {
   // An Organization attaches, detaches and deletes IPv4 Addresses at most 20
   // times an hour in all; a further call is RESOURCE_EXHAUSTED, and its message
   // says how many minutes to wait.
-  rpc AttachIpv4Address(AttachIpv4AddressRequest) returns (AttachIpv4AddressResponse);
+  rpc AttachIpv4Address(AttachIpv4AddressRequest) returns (AttachIpv4AddressResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // DetachIpv4Address takes an address off its Server and keeps it, billed as
   // before. If it was the main IPv4, the Server's next attached address becomes
   // main. The Server keeps the address configured until its next restart, and
@@ -286,10 +337,14 @@ service ServerService {
   // An Organization attaches, detaches and deletes IPv4 Addresses at most 20
   // times an hour in all; a further call is RESOURCE_EXHAUSTED, and its message
   // says how many minutes to wait.
-  rpc DetachIpv4Address(DetachIpv4AddressRequest) returns (DetachIpv4AddressResponse);
+  rpc DetachIpv4Address(DetachIpv4AddressRequest) returns (DetachIpv4AddressResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // GetIpv4Address returns one IPv4 Address. NOT_FOUND for one of another
   // Organization, or one that is deleted.
-  rpc GetIpv4Address(GetIpv4AddressRequest) returns (GetIpv4AddressResponse);
+  rpc GetIpv4Address(GetIpv4AddressRequest) returns (GetIpv4AddressResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // SetIpv4AddressReverseDns sets the reverse DNS name (PTR) of an address: the
   // name a remote server finds when it looks the address up. An empty name
   // restores the default name the provider gives the address while none is set.
@@ -299,7 +354,9 @@ service ServerService {
   // IPv4 names together; a further change is RESOURCE_EXHAUSTED, and its message
   // says when to try again. Setting the name an address already has is not a
   // change.
-  rpc SetIpv4AddressReverseDns(SetIpv4AddressReverseDnsRequest) returns (SetIpv4AddressReverseDnsResponse);
+  rpc SetIpv4AddressReverseDns(SetIpv4AddressReverseDnsRequest) returns (SetIpv4AddressReverseDnsResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // SetServerIpv6ReverseDns sets the reverse DNS name (PTR) of the Server's IPv6
   // address, the address its guest is given: the name a remote server finds when
   // it looks the address up. An empty name removes the name; the address then has
@@ -311,17 +368,23 @@ service ServerService {
   // IPv4 names together; a further change is RESOURCE_EXHAUSTED, and its message
   // says when to try again. Setting the name an address already has is not a
   // change.
-  rpc SetServerIpv6ReverseDns(SetServerIpv6ReverseDnsRequest) returns (SetServerIpv6ReverseDnsResponse);
+  rpc SetServerIpv6ReverseDns(SetServerIpv6ReverseDnsRequest) returns (SetServerIpv6ReverseDnsResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
 
   // GetServerFirewall returns a Server's customer firewall with its revision.
-  rpc GetServerFirewall(GetServerFirewallRequest) returns (GetServerFirewallResponse);
+  rpc GetServerFirewall(GetServerFirewallRequest) returns (GetServerFirewallResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // ReplaceServerFirewall replaces the whole customer firewall: every rule in
   // order, and both defaults. FAILED_PRECONDITION when revision is not the
   // current one (someone changed the firewall since it was read): read it
   // again and retry. INVALID_ARGUMENT for a rule that breaks the rules in
   // ServerFirewallRule, or a list longer than the platform allows. Takes
   // effect on the running Server without a restart.
-  rpc ReplaceServerFirewall(ReplaceServerFirewallRequest) returns (ReplaceServerFirewallResponse);
+  rpc ReplaceServerFirewall(ReplaceServerFirewallRequest) returns (ReplaceServerFirewallResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
 
   // RequestServerMailPorts asks for ports 25 and 465 to be opened for a
   // Server's incoming mail. Sending mail on ports 25 and 465 is not available
@@ -331,7 +394,9 @@ service ServerService {
   // pending; FAILED_PRECONDITION when the ports are already open or the Server
   // is FAILED, DELETING or DELETED. A Server with a shared IPv6 /120 and no
   // IPv4 Address has no address the ports could open on, and is refused.
-  rpc RequestServerMailPorts(RequestServerMailPortsRequest) returns (RequestServerMailPortsResponse);
+  rpc RequestServerMailPorts(RequestServerMailPortsRequest) returns (RequestServerMailPortsResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
 
   // EnrollServerDiskBackups turns scheduled disk backups on for a Server (they
   // are optional; a new Server is not enrolled). From the next scheduled slot a
@@ -340,7 +405,9 @@ service ServerService {
   // response carries the Server with scheduled_disk_backups_enrolled true.
   // Idempotent on an enrolled Server. FAILED_PRECONDITION while the Server is
   // not RUNNING or STOPPED, or is quarantined.
-  rpc EnrollServerDiskBackups(EnrollServerDiskBackupsRequest) returns (EnrollServerDiskBackupsResponse);
+  rpc EnrollServerDiskBackups(EnrollServerDiskBackupsRequest) returns (EnrollServerDiskBackupsResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // UnenrollServerDiskBackups turns scheduled disk backups off: no new
   // scheduled copy is taken and the scheduled disk backup rate stops from the
   // next hour. Copies already taken stay restorable until they expire (seven
@@ -348,7 +415,9 @@ service ServerService {
   // carries the Server with scheduled_disk_backups_enrolled false. Idempotent on
   // an unenrolled Server. FAILED_PRECONDITION while the Server is quarantined or
   // DELETED.
-  rpc UnenrollServerDiskBackups(UnenrollServerDiskBackupsRequest) returns (UnenrollServerDiskBackupsResponse);
+  rpc UnenrollServerDiskBackups(UnenrollServerDiskBackupsRequest) returns (UnenrollServerDiskBackupsResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
 
   // ListServerDiskBackups lists a Server's disk backups: the scheduled ones, the
   // on-demand ones and the "Before restore" copies, told apart by
@@ -357,17 +426,23 @@ service ServerService {
   // include_deleted finds it): its disk backups stay listed for seven days
   // after its deletion and can start a new Server
   // (CreateServerRequest.restore_from_disk_backup_id).
-  rpc ListServerDiskBackups(ListServerDiskBackupsRequest) returns (ListServerDiskBackupsResponse);
+  rpc ListServerDiskBackups(ListServerDiskBackupsRequest) returns (ListServerDiskBackupsResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // CreateServerDiskBackup takes an on-demand disk backup of a running or
   // stopped Server. The response carries it in state CREATING.
   // FAILED_PRECONDITION when the Server already holds
   // ServerDiskBackupLimits.max_on_demand_disk_backups (delete one first), is not
   // running or stopped, or its Workspace has no credit left.
-  rpc CreateServerDiskBackup(CreateServerDiskBackupRequest) returns (CreateServerDiskBackupResponse);
+  rpc CreateServerDiskBackup(CreateServerDiskBackupRequest) returns (CreateServerDiskBackupResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // DeleteServerDiskBackup deletes an on-demand disk backup or a "Before
   // restore" copy. FAILED_PRECONDITION for a scheduled disk backup: those expire
   // by themselves. Idempotent.
-  rpc DeleteServerDiskBackup(DeleteServerDiskBackupRequest) returns (DeleteServerDiskBackupResponse);
+  rpc DeleteServerDiskBackup(DeleteServerDiskBackupRequest) returns (DeleteServerDiskBackupResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
   // RestoreServerDisk replaces a live Server's disk with the contents of one of
   // its own disk backups. Only the disk is restored: the Server keeps its
   // addresses, its size, its firewall and its settings, and the disk backup
@@ -384,7 +459,9 @@ service ServerService {
   // new Server (CreateServerRequest.restore_from_disk_backup_id).
   // FAILED_PRECONDITION unless the disk backup is READY and the Server is
   // running or stopped.
-  rpc RestoreServerDisk(RestoreServerDiskRequest) returns (RestoreServerDiskResponse);
+  rpc RestoreServerDisk(RestoreServerDiskRequest) returns (RestoreServerDiskResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
 
   // CreateCustomOperatingSystem starts saving a disk as a Custom Operating
   // System of a Workspace and returns it in state IMPORTING; read it again with
@@ -402,17 +479,27 @@ service ServerService {
   // disk backup is not READY, or when its Server is quarantined. Idempotent on
   // request_id: the same request_id and fields return the same record; other
   // fields are ALREADY_EXISTS.
-  rpc CreateCustomOperatingSystem(CreateCustomOperatingSystemRequest) returns (CreateCustomOperatingSystemResponse);
-  rpc GetCustomOperatingSystem(GetCustomOperatingSystemRequest) returns (GetCustomOperatingSystemResponse);
+  rpc CreateCustomOperatingSystem(CreateCustomOperatingSystemRequest) returns (CreateCustomOperatingSystemResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
+  rpc GetCustomOperatingSystem(GetCustomOperatingSystemRequest) returns (GetCustomOperatingSystemResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // ListCustomOperatingSystems lists the Custom Operating Systems of the
   // Organization (or of one Workspace), newest first.
-  rpc ListCustomOperatingSystems(ListCustomOperatingSystemsRequest) returns (ListCustomOperatingSystemsResponse);
+  rpc ListCustomOperatingSystems(ListCustomOperatingSystemsRequest) returns (ListCustomOperatingSystemsResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // UpdateCustomOperatingSystem changes the name, the description and the
   // cloud-init settings. Servers already created are not affected.
-  rpc UpdateCustomOperatingSystem(UpdateCustomOperatingSystemRequest) returns (UpdateCustomOperatingSystemResponse);
+  rpc UpdateCustomOperatingSystem(UpdateCustomOperatingSystemRequest) returns (UpdateCustomOperatingSystemResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // DeleteCustomOperatingSystem deletes the disk for good and stops its
   // billing. Servers created from it keep their own disks. Idempotent.
-  rpc DeleteCustomOperatingSystem(DeleteCustomOperatingSystemRequest) returns (DeleteCustomOperatingSystemResponse);
+  rpc DeleteCustomOperatingSystem(DeleteCustomOperatingSystemRequest) returns (DeleteCustomOperatingSystemResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
 
   // CreatePrivateNetwork makes a Private Network in a Workspace and Location
   // and returns it in state CREATING (the platform builds it in seconds; read
@@ -425,18 +512,28 @@ service ServerService {
   // RESOURCE_EXHAUSTED past 20 networks per Workspace. Idempotent on
   // request_id: the same request_id and fields return the same network; other
   // fields are ALREADY_EXISTS.
-  rpc CreatePrivateNetwork(CreatePrivateNetworkRequest) returns (CreatePrivateNetworkResponse);
-  rpc GetPrivateNetwork(GetPrivateNetworkRequest) returns (GetPrivateNetworkResponse);
+  rpc CreatePrivateNetwork(CreatePrivateNetworkRequest) returns (CreatePrivateNetworkResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
+  rpc GetPrivateNetwork(GetPrivateNetworkRequest) returns (GetPrivateNetworkResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // ListPrivateNetworks lists the Organization's Private Networks (or one
   // Workspace's), newest first.
-  rpc ListPrivateNetworks(ListPrivateNetworksRequest) returns (ListPrivateNetworksResponse);
+  rpc ListPrivateNetworks(ListPrivateNetworksRequest) returns (ListPrivateNetworksResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // UpdatePrivateNetwork renames a Private Network. Nothing else about it
   // changes.
-  rpc UpdatePrivateNetwork(UpdatePrivateNetworkRequest) returns (UpdatePrivateNetworkResponse);
+  rpc UpdatePrivateNetwork(UpdatePrivateNetworkRequest) returns (UpdatePrivateNetworkResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // DeletePrivateNetwork removes a Private Network. FAILED_PRECONDITION while
   // any Server is attached (detach them first). Idempotent for a network that
   // is already being deleted or gone.
-  rpc DeletePrivateNetwork(DeletePrivateNetworkRequest) returns (DeletePrivateNetworkResponse);
+  rpc DeletePrivateNetwork(DeletePrivateNetworkRequest) returns (DeletePrivateNetworkResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
   // AttachServerToPrivateNetwork gives a Server an interface on a Private
   // Network. The Server and the network must be in the same Workspace and
   // Location (INVALID_ARGUMENT otherwise); the network must be READY and have
@@ -453,7 +550,9 @@ service ServerService {
   // in a separate file. A Server of a Custom Operating System that does not run
   // cloud-init gets the interface in its NoCloud network settings and applies
   // it itself (or is configured from the address and MAC the response gives).
-  rpc AttachServerToPrivateNetwork(AttachServerToPrivateNetworkRequest) returns (AttachServerToPrivateNetworkResponse);
+  rpc AttachServerToPrivateNetwork(AttachServerToPrivateNetworkRequest) returns (AttachServerToPrivateNetworkResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // UpdatePrivateNetworkAttachment replaces the allowed addresses of a Server's
   // attachment to a Private Network: the extra addresses the Server's interface
   // on that network may send from and receive at, besides its own. Software
@@ -488,13 +587,17 @@ service ServerService {
   // it. A new boot URL is offered from the Server's next start. Note that
   // allowed_addresses is the whole list even when only boot_url is wanted:
   // send the current list with it.
-  rpc UpdatePrivateNetworkAttachment(UpdatePrivateNetworkAttachmentRequest) returns (UpdatePrivateNetworkAttachmentResponse);
+  rpc UpdatePrivateNetworkAttachment(UpdatePrivateNetworkAttachmentRequest) returns (UpdatePrivateNetworkAttachmentResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // DetachServerFromPrivateNetwork removes the Server's interface on a
   // Private Network and frees its address. FAILED_PRECONDITION unless the
   // Server is STOPPED, and while it is quarantined. Idempotent for a Server
   // that is not attached. The Server's next start removes the interface's
   // settings from the guest, where cloud-init configured it.
-  rpc DetachServerFromPrivateNetwork(DetachServerFromPrivateNetworkRequest) returns (DetachServerFromPrivateNetworkResponse);
+  rpc DetachServerFromPrivateNetwork(DetachServerFromPrivateNetworkRequest) returns (DetachServerFromPrivateNetworkResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
 
   // AttachInstallMedia attaches an installer image (a Custom Operating System
   // of kind INSTALL_MEDIA) to a Server as a CD-ROM, so the Server can install a
@@ -509,13 +612,17 @@ service ServerService {
   // Server must be built (running or stopped) and not quarantined, else
   // FAILED_PRECONDITION. RESOURCE_EXHAUSTED past 2. NOT_FOUND for a Server or
   // image that is not the caller's. Idempotent for an image already attached.
-  rpc AttachInstallMedia(AttachInstallMediaRequest) returns (AttachInstallMediaResponse);
+  rpc AttachInstallMedia(AttachInstallMediaRequest) returns (AttachInstallMediaResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // DetachInstallMedia removes an installer image from a Server and deletes the
   // Server's copy of it; the Custom Operating System itself stays. Works in any
   // power state: a running guest's CD-ROM is ejected at once. FAILED_PRECONDITION
   // unless the Server is built (running or stopped) and not quarantined.
   // Idempotent for an image that is not attached.
-  rpc DetachInstallMedia(DetachInstallMediaRequest) returns (DetachInstallMediaResponse);
+  rpc DetachInstallMedia(DetachInstallMediaRequest) returns (DetachInstallMediaResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
 
   // EnableRescue boots the platform's rescue system once, at the Server's next
   // start or restart (any power state; a running Server keeps its own system until
@@ -530,13 +637,17 @@ service ServerService {
   // system is not offered (ServerRescue.available is false), while the Server is
   // quarantined or still being built or removed. NOT_FOUND for a Server that is
   // not the caller's.
-  rpc EnableRescue(EnableRescueRequest) returns (EnableRescueResponse);
+  rpc EnableRescue(EnableRescueRequest) returns (EnableRescueResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // DisableRescue cancels a rescue boot that is armed and has not happened yet,
   // and otherwise does nothing: a Server boots its own disk at every start that is
   // not a rescue boot. Works in any power state and whether or not the rescue system
   // is offered. Idempotent for a Server with no armed rescue boot. FAILED_PRECONDITION
   // while the Server is quarantined or still being built or removed.
-  rpc DisableRescue(DisableRescueRequest) returns (DisableRescueResponse);
+  rpc DisableRescue(DisableRescueRequest) returns (DisableRescueResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
 
   // EnableServerBmc turns on a Server's virtual BMC: an endpoint that speaks
   // Redfish, the interface bare-metal tools use to power a machine and to boot
@@ -548,25 +659,33 @@ service ServerService {
   // on: the response carries the Server and no password (RotateServerBmcCredential
   // gives a new one). FAILED_PRECONDITION while the Server is quarantined, being
   // built or removed, or lost. NOT_FOUND for a Server that is not the caller's.
-  rpc EnableServerBmc(EnableServerBmcRequest) returns (EnableServerBmcResponse);
+  rpc EnableServerBmc(EnableServerBmcRequest) returns (EnableServerBmcResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // RotateServerBmcCredential gives a Server's virtual BMC a new password and
   // returns it once. The old password stops working at once: the BMC restarts
   // with the new one, which ends its sessions. FAILED_PRECONDITION unless the BMC
   // is on, or while the Server is quarantined, being built or removed, or lost.
   // NOT_FOUND for a Server that is not the caller's.
-  rpc RotateServerBmcCredential(RotateServerBmcCredentialRequest) returns (RotateServerBmcCredentialResponse);
+  rpc RotateServerBmcCredential(RotateServerBmcCredentialRequest) returns (RotateServerBmcCredentialResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // DisableServerBmc turns a Server's virtual BMC off: its address stops
   // answering, its password stops working, and any media it inserted is removed.
   // Works in any power state and while the Server is quarantined, since it only
   // takes access away. Idempotent for a Server whose BMC is off.
   // FAILED_PRECONDITION while the Server is being built or removed. NOT_FOUND for
   // a Server that is not the caller's.
-  rpc DisableServerBmc(DisableServerBmcRequest) returns (DisableServerBmcResponse);
+  rpc DisableServerBmc(DisableServerBmcRequest) returns (DisableServerBmcResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
 
   // GetServerTraffic returns a Server's network traffic in hourly buckets
   // over a time range. An hour with no measurement has no bucket, which is not
   // the same as zero traffic.
-  rpc GetServerTraffic(GetServerTrafficRequest) returns (GetServerTrafficResponse);
+  rpc GetServerTraffic(GetServerTrafficRequest) returns (GetServerTrafficResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
 }
 
 message GetServerPricingRequest {

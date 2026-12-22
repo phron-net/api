@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package zonhoren.phron.v1;
+
+import "google/protobuf/descriptor.proto";
+
+option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
+
+// OperationTier says what an operation does to what you already have, so a client can ask before it takes something away.
+enum OperationTier {
+  // Not said: treat the operation as destructive.
+  OPERATION_TIER_UNSPECIFIED = 0;
+  // Changes nothing.
+  OPERATION_TIER_READ = 1;
+  // Creates or changes something.
+  OPERATION_TIER_CHANGE = 2;
+  // Deletes or overwrites data, or takes a running thing away: ask before calling it.
+  OPERATION_TIER_DESTRUCTIVE = 3;
+}
+
+extend google.protobuf.MethodOptions {
+  // What the operation does to what you already have.
+  OperationTier operation_tier = 50001;
+}

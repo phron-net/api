@@ -3,6 +3,7 @@ syntax = "proto3";
 package zonhoren.phron.v1;
 
 import "zonhoren/phron/v1/filesystem_common.proto";
+import "zonhoren/phron/v1/operation.proto";
 
 option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 
@@ -25,7 +26,9 @@ service FileSystemService {
   // file_system_id it answers a resize of that File System. Safe to call
   // before any File System exists. INVALID_ARGUMENT for a size that is not
   // allowed or an unknown Location.
-  rpc QuoteFileSystem(QuoteFileSystemRequest) returns (QuoteFileSystemResponse);
+  rpc QuoteFileSystem(QuoteFileSystemRequest) returns (QuoteFileSystemResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
 
   // CreateFileSystem creates a File System in a Workspace and Location over a
   // bucket of the Organization's Object Storage in that Workspace and Location,
@@ -45,11 +48,17 @@ service FileSystemService {
   // accepted_hourly_price or accepted_currency differs from what
   // QuoteFileSystem answers now (the price changed: quote again). Billing of
   // the cache starts at the first whole hour the File System is ACTIVE.
-  rpc CreateFileSystem(CreateFileSystemRequest) returns (CreateFileSystemResponse);
-  rpc GetFileSystem(GetFileSystemRequest) returns (GetFileSystemResponse);
+  rpc CreateFileSystem(CreateFileSystemRequest) returns (CreateFileSystemResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
+  rpc GetFileSystem(GetFileSystemRequest) returns (GetFileSystemResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // ListFileSystems lists the Organization's File Systems that are not deleted
   // (or one Workspace's), newest first, with the Workspace's limit.
-  rpc ListFileSystems(ListFileSystemsRequest) returns (ListFileSystemsResponse);
+  rpc ListFileSystems(ListFileSystemsRequest) returns (ListFileSystemsResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
 
   // ResizeFileSystem grows or shrinks the reserved cache and returns the File
   // System in state RESIZING; Mounted Servers keep working. The new size is
@@ -61,7 +70,9 @@ service FileSystemService {
   // or accepted_currency differs from what QuoteFileSystem answers now.
   // INVALID_ARGUMENT for a size that is not allowed. Idempotent on request_id,
   // as CreateFileSystem.
-  rpc ResizeFileSystem(ResizeFileSystemRequest) returns (ResizeFileSystemResponse);
+  rpc ResizeFileSystem(ResizeFileSystemRequest) returns (ResizeFileSystemResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
 
   // DeleteFileSystem removes the File System and its cache and stops its
   // billing. The bucket and every object in it are kept. The Workspace Key
@@ -70,7 +81,9 @@ service FileSystemService {
   // first), and while files not yet copied to the bucket would be lost, unless
   // discard_unexported_files is set; the reason names how many changes wait. Idempotent for
   // a File System that is already being deleted or gone.
-  rpc DeleteFileSystem(DeleteFileSystemRequest) returns (DeleteFileSystemResponse);
+  rpc DeleteFileSystem(DeleteFileSystemRequest) returns (DeleteFileSystemResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
 
   // AttachMount mounts the File System on a Server at a path. The Server must
   // be STOPPED and in the File System's Workspace and Location
@@ -83,22 +96,30 @@ service FileSystemService {
   // not absolute or sits inside a system directory; RESOURCE_EXHAUSTED past 64
   // Mounts of one File System. Idempotent for a Server already holding a Mount
   // of this File System at the same path.
-  rpc AttachMount(AttachMountRequest) returns (AttachMountResponse);
+  rpc AttachMount(AttachMountRequest) returns (AttachMountResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // DetachMount removes a Mount. The Server must be STOPPED
   // (FAILED_PRECONDITION otherwise), so a running process never loses its path.
   // The Server stays on the File System's Private Network until the customer
   // detaches it with DetachServerFromPrivateNetwork. Idempotent for a Mount
   // that is already being removed or gone.
-  rpc DetachMount(DetachMountRequest) returns (DetachMountResponse);
+  rpc DetachMount(DetachMountRequest) returns (DetachMountResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // ListMounts lists Mounts, newest first, of one File System or of one Server.
-  rpc ListMounts(ListMountsRequest) returns (ListMountsResponse);
+  rpc ListMounts(ListMountsRequest) returns (ListMountsResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
 
   // ResyncFileSystem makes the File System read the bucket again, so objects
   // uploaded straight to the bucket with S3 appear in the tree. Objects
   // uploaded over S3 do not appear until a resync. It returns at once; files
   // already in the tree and files not yet copied are untouched. FAILED_PRECONDITION
   // unless the File System is ACTIVE (or DEGRADED).
-  rpc ResyncFileSystem(ResyncFileSystemRequest) returns (ResyncFileSystemResponse);
+  rpc ResyncFileSystem(ResyncFileSystemRequest) returns (ResyncFileSystemResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
 }
 
 message QuoteFileSystemRequest {

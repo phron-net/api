@@ -3,6 +3,7 @@ syntax = "proto3";
 package zonhoren.phron.v1;
 
 import "google/protobuf/timestamp.proto";
+import "zonhoren/phron/v1/operation.proto";
 
 option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 
@@ -66,18 +67,24 @@ service WorkspaceService {
   // Lists the Organization's Workspaces, the default one first, then by
   // creation time. With external_ref set, only the Workspaces with exactly that
   // reference (case-sensitive); an unknown reference is an empty list.
-  rpc ListWorkspaces(ListWorkspacesRequest) returns (ListWorkspacesResponse);
+  rpc ListWorkspaces(ListWorkspacesRequest) returns (ListWorkspacesResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // Creates a Workspace. Idempotent on request_id: a repeat with the same
   // request_id and name returns the Workspace the first attempt made.
   // ALREADY_EXISTS when the Organization has a Workspace of that name, or for a
   // request_id sent before with another name; INVALID_ARGUMENT for a name
   // outside 1 to 63 characters, an external_ref over 128 characters, or a
   // request_id that is not a UUID.
-  rpc CreateWorkspace(CreateWorkspaceRequest) returns (CreateWorkspaceResponse);
+  rpc CreateWorkspace(CreateWorkspaceRequest) returns (CreateWorkspaceResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // Renames a Workspace, changes its external_ref, or both; the id and the slug
   // do not change. ALREADY_EXISTS when the Organization has another Workspace of
   // that name; INVALID_ARGUMENT when neither a name nor an external_ref is sent.
-  rpc RenameWorkspace(RenameWorkspaceRequest) returns (RenameWorkspaceResponse);
+  rpc RenameWorkspace(RenameWorkspaceRequest) returns (RenameWorkspaceResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // Sets the most Servers and the most vCPUs a Workspace may hold; 0 for no
   // limit on either, which is the default. A create, or a resize that grows
   // vCPUs, that would take the Workspace past a limit is FAILED_PRECONDITION
@@ -86,7 +93,9 @@ service WorkspaceService {
   // frees room. Answers the Workspace with both limits. NOT_FOUND for a
   // Workspace of another Organization; INVALID_ARGUMENT for a limit above
   // 2147483647.
-  rpc SetWorkspaceLimits(SetWorkspaceLimitsRequest) returns (SetWorkspaceLimitsResponse);
+  rpc SetWorkspaceLimits(SetWorkspaceLimitsRequest) returns (SetWorkspaceLimitsResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // Suspends a Workspace, for example for an end customer whose account is
   // on hold. Its Servers answer nothing on the network (the disks and the
   // addresses are kept), and the Workspace refuses a new Server, a Server that
@@ -99,7 +108,9 @@ service WorkspaceService {
   // SUSPENDED. NOT_FOUND for a Workspace of another Organization; UNAVAILABLE
   // when its Servers cannot be updated right now (the Workspace is suspended
   // already: call again and they are updated).
-  rpc SuspendWorkspace(SuspendWorkspaceRequest) returns (SuspendWorkspaceResponse);
+  rpc SuspendWorkspace(SuspendWorkspaceRequest) returns (SuspendWorkspaceResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
   // Resumes a suspended Workspace: its Servers answer on the network again and
   // it takes new resources again. A Server that Phron has locked for another
   // reason stays locked, and an Organization that Phron has suspended stays
@@ -107,11 +118,15 @@ service WorkspaceService {
   // Workspace with state ACTIVE. NOT_FOUND for a Workspace of another
   // Organization; UNAVAILABLE when its Servers cannot be updated right now (call
   // again: the Servers are updated).
-  rpc ResumeWorkspace(ResumeWorkspaceRequest) returns (ResumeWorkspaceResponse);
+  rpc ResumeWorkspace(ResumeWorkspaceRequest) returns (ResumeWorkspaceResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // Deletes an empty Workspace. FAILED_PRECONDITION for the default Workspace
   // and for one that still holds a resource (a Server not yet deleted, an Image
   // Source, an active API Key, Object Storage).
-  rpc DeleteWorkspace(DeleteWorkspaceRequest) returns (DeleteWorkspaceResponse);
+  rpc DeleteWorkspace(DeleteWorkspaceRequest) returns (DeleteWorkspaceResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
   // What one Workspace cost, per UTC day and per Service, from from_date to
   // to_date (both included, at most 366 days), so you can invoice your own
   // customer for it. Amounts are before tax, in the currency of the Wallet that
@@ -119,13 +134,17 @@ service WorkspaceService {
   // for a missing or malformed date, a to_date before from_date or a period
   // over 366 days; UNAVAILABLE when the cost cannot be read right now (try
   // again; it is never answered as zero).
-  rpc GetWorkspaceCost(GetWorkspaceCostRequest) returns (GetWorkspaceCostResponse);
+  rpc GetWorkspaceCost(GetWorkspaceCostRequest) returns (GetWorkspaceCostResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // What every Workspace of the Organization cost in one UTC calendar month, one line per Workspace and currency, for an
   // invoice run. Deleted Workspaces are listed too, with the cost they ran up before they were deleted. Paged: call again
   // with next_page_token until it is empty, and call it once per invoice run, not per Workspace. The lines of every page
   // add up to the Organization's totals. INVALID_ARGUMENT for a month not written "YYYY-MM", a page_size over 1000 or a
   // page_token not from this call; UNAVAILABLE when the cost cannot be read right now (never answered as zero).
-  rpc ListWorkspaceCosts(ListWorkspaceCostsRequest) returns (ListWorkspaceCostsResponse);
+  rpc ListWorkspaceCosts(ListWorkspaceCostsRequest) returns (ListWorkspaceCostsResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // Roles on a Workspace are given to people on your account's Members page and to API clients in the console
   // (an API client can hold its Role in one Workspace only), not through this service.
 }

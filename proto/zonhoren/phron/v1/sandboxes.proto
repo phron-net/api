@@ -3,6 +3,7 @@ syntax = "proto3";
 package zonhoren.phron.v1;
 
 import "google/protobuf/timestamp.proto";
+import "zonhoren/phron/v1/operation.proto";
 
 option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 
@@ -62,41 +63,57 @@ service SandboxService {
   // attempt made. The same request_id with other fields is ALREADY_EXISTS, and so
   // is a name the Workspace already uses for a template that is not deleted.
   // INVALID_ARGUMENT when the size is outside the rules.
-  rpc CreateSandboxTemplate(CreateSandboxTemplateRequest) returns (CreateSandboxTemplateResponse);
+  rpc CreateSandboxTemplate(CreateSandboxTemplateRequest) returns (CreateSandboxTemplateResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // BuildSandboxTemplate creates a Sandbox Template from a Dockerfile: the image
   // is built into the Workspace's own image registry, and the build becomes the
   // template's first version. A failed build leaves the version FAILED, and its
   // log is at GetSandboxTemplateBuildLog. A build has no build context: COPY and
   // ADD of files from the caller fail the build, and the log says why.
   // Requests repeat and conflict as in CreateSandboxTemplate.
-  rpc BuildSandboxTemplate(BuildSandboxTemplateRequest) returns (BuildSandboxTemplateResponse);
+  rpc BuildSandboxTemplate(BuildSandboxTemplateRequest) returns (BuildSandboxTemplateResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // PublishSandboxTemplateVersion adds a version to one of the Workspace's own
   // templates, from an image or from a Dockerfile. Sandboxes that run an older
   // version are not changed. New Sandboxes start from the newest PUBLISHED
   // version unless they name another. FAILED_PRECONDITION while the template is
   // deleted; PERMISSION_DENIED for a ready template, which only Phron changes.
-  rpc PublishSandboxTemplateVersion(PublishSandboxTemplateVersionRequest) returns (PublishSandboxTemplateVersionResponse);
+  rpc PublishSandboxTemplateVersion(PublishSandboxTemplateVersionRequest) returns (PublishSandboxTemplateVersionResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // GetSandboxTemplate reads one template: a ready template of Phron, or one of
   // the Workspace's own.
-  rpc GetSandboxTemplate(GetSandboxTemplateRequest) returns (GetSandboxTemplateResponse);
+  rpc GetSandboxTemplate(GetSandboxTemplateRequest) returns (GetSandboxTemplateResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // ListSandboxTemplates lists the ready templates and the Workspace's own, newest
   // first, one page at a time: page_size templates at most (50 when unset, 200 at
   // most), and next_page_token continues the list until it is empty. Deleted
   // templates are listed only with include_deleted.
-  rpc ListSandboxTemplates(ListSandboxTemplatesRequest) returns (ListSandboxTemplatesResponse);
+  rpc ListSandboxTemplates(ListSandboxTemplatesRequest) returns (ListSandboxTemplatesResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // ListSandboxTemplateVersions lists a template's versions, newest first, one
   // page at a time, as ListSandboxTemplates does.
-  rpc ListSandboxTemplateVersions(ListSandboxTemplateVersionsRequest) returns (ListSandboxTemplateVersionsResponse);
+  rpc ListSandboxTemplateVersions(ListSandboxTemplateVersionsRequest) returns (ListSandboxTemplateVersionsResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // DeleteSandboxTemplate deletes one of the Workspace's own templates. No Sandbox
   // can start from it afterwards. The Sandboxes that run from it are not changed,
   // and the template's record is kept, with deleted_at set. Idempotent.
   // PERMISSION_DENIED for a ready template.
-  rpc DeleteSandboxTemplate(DeleteSandboxTemplateRequest) returns (DeleteSandboxTemplateResponse);
+  rpc DeleteSandboxTemplate(DeleteSandboxTemplateRequest) returns (DeleteSandboxTemplateResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
   // GetSandboxTemplateBuildLog reads the state and the log of a version's build.
   // The log is kept with the build and cut at 1 MiB; truncated says so. A version
   // made from an image has no build, so its log is empty. A ready template's log
   // is PERMISSION_DENIED.
-  rpc GetSandboxTemplateBuildLog(GetSandboxTemplateBuildLogRequest) returns (GetSandboxTemplateBuildLogResponse);
+  rpc GetSandboxTemplateBuildLog(GetSandboxTemplateBuildLogRequest) returns (GetSandboxTemplateBuildLogResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
 
   // CreateSandbox starts a Sandbox from a Sandbox Template in a Location. It
   // returns the Sandbox in state CREATING; it is RUNNING once it accepts commands.
@@ -115,26 +132,36 @@ service SandboxService {
   // A retry with the same request_id, Workspace and fields returns the Sandbox the
   // first attempt made, and creates nothing new. The same request_id with other
   // fields, or in another Workspace of the Organization, is ALREADY_EXISTS.
-  rpc CreateSandbox(CreateSandboxRequest) returns (CreateSandboxResponse);
+  rpc CreateSandbox(CreateSandboxRequest) returns (CreateSandboxResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // GetSandbox reads one Sandbox.
-  rpc GetSandbox(GetSandboxRequest) returns (GetSandboxResponse);
+  rpc GetSandbox(GetSandboxRequest) returns (GetSandboxResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // ListSandboxes lists the Organization's Sandboxes, newest first, one page at a
   // time: page_size Sandboxes at most (50 when unset, 200 at most), and
   // next_page_token continues the list until it is empty.
-  rpc ListSandboxes(ListSandboxesRequest) returns (ListSandboxesResponse);
+  rpc ListSandboxes(ListSandboxesRequest) returns (ListSandboxesResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // DeleteSandbox deletes a Sandbox and its state, for good. Billing for it stops
   // when it is gone. The response carries the Sandbox in state DELETING; deleting
   // a Sandbox that is already DELETING or DELETED answers the Sandbox as it is, so
   // the call is idempotent. A quarantined Sandbox is read-only to its customer, so
   // its delete is FAILED_PRECONDITION until Phron releases it.
-  rpc DeleteSandbox(DeleteSandboxRequest) returns (DeleteSandboxResponse);
+  rpc DeleteSandbox(DeleteSandboxRequest) returns (DeleteSandboxResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
   // PauseSandbox pauses a running Sandbox with its memory, processes and files
   // kept. Connections to it end: a command, a terminal, an SSH session, a
   // WebSocket or an event stream on a preview URL. It is billed for its kept state
   // only, from the moment it is PAUSED. Idempotent for a Sandbox that is already
   // PAUSED. FAILED_PRECONDITION while it is creating, deleting, quarantined or
   // deleted.
-  rpc PauseSandbox(PauseSandboxRequest) returns (PauseSandboxResponse);
+  rpc PauseSandbox(PauseSandboxRequest) returns (PauseSandboxResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // ResumeSandbox resumes a paused Sandbox with its memory, processes and files as
   // they were. A request to one of its URLs resumes it too, when its state allows
   // (see the URLs above). The size is fixed at creation, because the kept memory
@@ -147,7 +174,9 @@ service SandboxService {
   // when its idle timeout is outside the range SetSandboxTimeouts allows. When the room
   // is taken between this answer and the start, the Sandbox stays PAUSED with the
   // reason LOCATION_FULL. Idempotent for a Sandbox that is RUNNING.
-  rpc ResumeSandbox(ResumeSandboxRequest) returns (ResumeSandboxResponse);
+  rpc ResumeSandbox(ResumeSandboxRequest) returns (ResumeSandboxResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // ForkSandbox copies a Sandbox into count new Sandboxes, from 1 to 20, that each
   // continue from the source's memory, processes and files. The source is paused
   // for the copy and resumed afterwards if it was running. Every copy is a Sandbox
@@ -161,7 +190,9 @@ service SandboxService {
   // or deleted. A repeat with the same request_id, source and count returns the
   // same Sandboxes; the same request_id with another source or count is
   // ALREADY_EXISTS.
-  rpc ForkSandbox(ForkSandboxRequest) returns (ForkSandboxResponse);
+  rpc ForkSandbox(ForkSandboxRequest) returns (ForkSandboxResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // SetSandboxTimeouts sets a Sandbox's idle timeout, maximum lifetime and paused
   // retention, and applies them at once. A Sandbox is paused after it has been idle
   // for its idle timeout, 1 to 1440 minutes. The maximum lifetime is 1 minute to 365
@@ -169,23 +200,33 @@ service SandboxService {
   // counted from the pause; 0 keeps a paused Sandbox until you delete it. A value
   // outside its range is INVALID_ARGUMENT and the message gives the range. A lifetime
   // that has already passed deletes the Sandbox.
-  rpc SetSandboxTimeouts(SetSandboxTimeoutsRequest) returns (SetSandboxTimeoutsResponse);
+  rpc SetSandboxTimeouts(SetSandboxTimeoutsRequest) returns (SetSandboxTimeoutsResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
   // SetSandboxEgressPolicy replaces a Sandbox's egress policy as a whole, and
   // applies it to the running Sandbox at once. It is INVALID_ARGUMENT for a rule
   // that does not parse, for more than 100 rules, and the message names the rule.
-  rpc SetSandboxEgressPolicy(SetSandboxEgressPolicyRequest) returns (SetSandboxEgressPolicyResponse);
+  rpc SetSandboxEgressPolicy(SetSandboxEgressPolicyRequest) returns (SetSandboxEgressPolicyResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // ListSandboxPorts lists the ports the caller has set on a Sandbox, with their
   // access and URLs. A port not in the list is PRIVATE. The access_token is set for
   // a caller whose Role may act on the Sandbox, and empty for a read-only caller.
-  rpc ListSandboxPorts(ListSandboxPortsRequest) returns (ListSandboxPortsResponse);
+  rpc ListSandboxPorts(ListSandboxPortsRequest) returns (ListSandboxPortsResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // SetSandboxPortAccess makes a port PUBLIC (no token needed to reach it) or
   // PRIVATE (the access token is needed). Ports 80 and 49983 belong to the Sandbox
   // itself and are INVALID_ARGUMENT, as is a port outside 1 to 65535.
-  rpc SetSandboxPortAccess(SetSandboxPortAccessRequest) returns (SetSandboxPortAccessResponse);
+  rpc SetSandboxPortAccess(SetSandboxPortAccessRequest) returns (SetSandboxPortAccessResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // RotateSandboxAccessToken makes a new access token for a Sandbox and returns it.
   // The old token stops working at once, for every private port, the Sandbox's own
   // services and a BEARER_TOKEN stable name.
-  rpc RotateSandboxAccessToken(RotateSandboxAccessTokenRequest) returns (RotateSandboxAccessTokenResponse);
+  rpc RotateSandboxAccessToken(RotateSandboxAccessTokenRequest) returns (RotateSandboxAccessTokenResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // SetSandboxStableName gives a Sandbox its stable name, and sets how a request to
   // that name is checked: BEARER_TOKEN (the name's own token) or API_KEY (a Phron API
   // Key of the Organization, with a Role that may act on the Workspace). The name is
@@ -195,20 +236,26 @@ service SandboxService {
   // and single hyphens, starting with a letter and ending with a letter or a digit.
   // The agent server answers on port 8080 at the name's address; the other ports
   // are set with SetSandboxPortAccess.
-  rpc SetSandboxStableName(SetSandboxStableNameRequest) returns (SetSandboxStableNameResponse);
+  rpc SetSandboxStableName(SetSandboxStableNameRequest) returns (SetSandboxStableNameResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // GetSandboxLogs reads a Sandbox's output, oldest line first, one page at a time.
   // The stream filters the lines: STDOUT and STDERR come from the Sandbox's main
   // process, and PLATFORM holds what Phron wrote about the Sandbox, such as a
   // blocked connection. A line is kept for 14 days after it was written. A deleted
   // Sandbox's lines are kept for the same 14 days.
-  rpc GetSandboxLogs(GetSandboxLogsRequest) returns (GetSandboxLogsResponse);
+  rpc GetSandboxLogs(GetSandboxLogsRequest) returns (GetSandboxLogsResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // GetSandboxMetrics reads a Sandbox's CPU and memory use, one point per
   // minute, from start up to end. Without a start it covers the last hour. The
   // window is at most 7 days; a window that is empty or longer is INVALID_ARGUMENT.
   // Points are kept for 14 days after they were taken, and a deleted Sandbox's
   // points for the same 14 days, as its logs are. The network fields are not
   // measured yet: network_measured is false on every point.
-  rpc GetSandboxMetrics(GetSandboxMetricsRequest) returns (GetSandboxMetricsResponse);
+  rpc GetSandboxMetrics(GetSandboxMetricsRequest) returns (GetSandboxMetricsResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // CreateWorkspaceSecret stores a value that Phron adds as a header to requests
   // from the Workspace's Sandboxes to the domains the secret names. The value
   // travels only over HTTPS, and no Sandbox ever sees it: it is not in the
@@ -216,17 +263,25 @@ service SandboxService {
   // returns it again. A repeat with the same request_id returns the secret the
   // first attempt made. ALREADY_EXISTS when the Workspace already has a live
   // secret of that name.
-  rpc CreateWorkspaceSecret(CreateWorkspaceSecretRequest) returns (CreateWorkspaceSecretResponse);
+  rpc CreateWorkspaceSecret(CreateWorkspaceSecretRequest) returns (CreateWorkspaceSecretResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
   // ListWorkspaceSecrets lists a Workspace's secrets, one page at a time: the live
   // ones, and the deleted ones with include_deleted. Values are never listed.
-  rpc ListWorkspaceSecrets(ListWorkspaceSecretsRequest) returns (ListWorkspaceSecretsResponse);
+  rpc ListWorkspaceSecrets(ListWorkspaceSecretsRequest) returns (ListWorkspaceSecretsResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
   // DeleteWorkspaceSecret deletes a secret. Its value is destroyed at once, and no
   // request a Sandbox sends after the delete receives it. Idempotent.
-  rpc DeleteWorkspaceSecret(DeleteWorkspaceSecretRequest) returns (DeleteWorkspaceSecretResponse);
+  rpc DeleteWorkspaceSecret(DeleteWorkspaceSecretRequest) returns (DeleteWorkspaceSecretResponse) {
+    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
+  }
   // GetSandboxQuota reads a Workspace's Sandbox limits and what it uses against
   // them. The limits depend on the Organization's standing: New or Standard. A New
   // Organization has lower limits until Phron moves it to Standard.
-  rpc GetSandboxQuota(GetSandboxQuotaRequest) returns (GetSandboxQuotaResponse);
+  rpc GetSandboxQuota(GetSandboxQuotaRequest) returns (GetSandboxQuotaResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
 }
 
 // The state of a Sandbox. The record of a deleted Sandbox is kept, so a DELETED
