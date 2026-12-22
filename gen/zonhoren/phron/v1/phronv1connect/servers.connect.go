@@ -264,7 +264,7 @@ type ServerServiceClient interface {
 	// order is COMPLETED or REFUSED: read the order until then.
 	GetCommitmentOrder(context.Context, *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error)
 	// DeleteServer deletes a Server and its disk, and releases its IPv6 addresses,
-	// for good. Its disk backups stay for seven days and can start a new Server
+	// for good. Its disk backups stay for up to seven days and can start a new Server
 	// until then (CreateServerRequest.restore_from_disk_backup_id). Its IPv4
 	// Addresses are detached and kept, unless delete_ipv4_addresses is set: they stay
 	// with the Workspace and are billed until they are deleted. Billing for the
@@ -1506,7 +1506,7 @@ type ServerServiceHandler interface {
 	// order is COMPLETED or REFUSED: read the order until then.
 	GetCommitmentOrder(context.Context, *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error)
 	// DeleteServer deletes a Server and its disk, and releases its IPv6 addresses,
-	// for good. Its disk backups stay for seven days and can start a new Server
+	// for good. Its disk backups stay for up to seven days and can start a new Server
 	// until then (CreateServerRequest.restore_from_disk_backup_id). Its IPv4
 	// Addresses are detached and kept, unless delete_ipv4_addresses is set: they stay
 	// with the Workspace and are billed until they are deleted. Billing for the
