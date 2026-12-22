@@ -7165,7 +7165,7 @@ var File_zonhoren_phron_v1_servers_proto protoreflect.FileDescriptor
 
 const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\n" +
-	"\x1fzonhoren/phron/v1/servers.proto\x12\x11zonhoren.phron.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a(zonhoren/phron/v1/commitment_order.proto\x1a!zonhoren/phron/v1/locations.proto\x1a&zonhoren/phron/v1/servers_common.proto\"<\n" +
+	"\x1fzonhoren/phron/v1/servers.proto\x12\x11zonhoren.phron.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a(zonhoren/phron/v1/commitment_order.proto\x1a!zonhoren/phron/v1/locations.proto\x1a&zonhoren/phron/v1/servers_common.proto\x1a!zonhoren/phron/v1/operation.proto\"<\n" +
 	"\x17GetServerPricingRequest\x12!\n" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"\xc4\x01\n" +
 	"\x18GetServerPricingResponse\x129\n" +
@@ -7642,68 +7642,68 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"#SERVER_RESIZE_DIMENSION_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dSERVER_RESIZE_DIMENSION_VCPUS\x10\x01\x12&\n" +
 	"\"SERVER_RESIZE_DIMENSION_MEMORY_GIB\x10\x02\x12$\n" +
-	" SERVER_RESIZE_DIMENSION_DISK_GIB\x10\x032\xfb5\n" +
-	"\rServerService\x12k\n" +
-	"\x10GetServerPricing\x12*.zonhoren.phron.v1.GetServerPricingRequest\x1a+.zonhoren.phron.v1.GetServerPricingResponse\x12\\\n" +
-	"\vQuoteServer\x12%.zonhoren.phron.v1.QuoteServerRequest\x1a&.zonhoren.phron.v1.QuoteServerResponse\x12z\n" +
-	"\x15QuoteServerCommitment\x12/.zonhoren.phron.v1.QuoteServerCommitmentRequest\x1a0.zonhoren.phron.v1.QuoteServerCommitmentResponse\x12w\n" +
-	"\x14ListOperatingSystems\x12..zonhoren.phron.v1.ListOperatingSystemsRequest\x1a/.zonhoren.phron.v1.ListOperatingSystemsResponse\x12t\n" +
-	"\x13ListServerLocations\x12-.zonhoren.phron.v1.ListServerLocationsRequest\x1a..zonhoren.phron.v1.ListServerLocationsResponse\x12_\n" +
-	"\fCreateServer\x12&.zonhoren.phron.v1.CreateServerRequest\x1a'.zonhoren.phron.v1.CreateServerResponse\x12\\\n" +
-	"\vListServers\x12%.zonhoren.phron.v1.ListServersRequest\x1a&.zonhoren.phron.v1.ListServersResponse\x12V\n" +
-	"\tGetServer\x12#.zonhoren.phron.v1.GetServerRequest\x1a$.zonhoren.phron.v1.GetServerResponse\x12q\n" +
-	"\x12GetCommitmentOrder\x12,.zonhoren.phron.v1.GetCommitmentOrderRequest\x1a-.zonhoren.phron.v1.GetCommitmentOrderResponse\x12_\n" +
-	"\fDeleteServer\x12&.zonhoren.phron.v1.DeleteServerRequest\x1a'.zonhoren.phron.v1.DeleteServerResponse\x12\\\n" +
-	"\vStartServer\x12%.zonhoren.phron.v1.StartServerRequest\x1a&.zonhoren.phron.v1.StartServerResponse\x12Y\n" +
+	" SERVER_RESIZE_DIMENSION_DISK_GIB\x10\x032\xe48\n" +
+	"\rServerService\x12q\n" +
+	"\x10GetServerPricing\x12*.zonhoren.phron.v1.GetServerPricingRequest\x1a+.zonhoren.phron.v1.GetServerPricingResponse\"\x04\x88\xb5\x18\x01\x12b\n" +
+	"\vQuoteServer\x12%.zonhoren.phron.v1.QuoteServerRequest\x1a&.zonhoren.phron.v1.QuoteServerResponse\"\x04\x88\xb5\x18\x01\x12\x80\x01\n" +
+	"\x15QuoteServerCommitment\x12/.zonhoren.phron.v1.QuoteServerCommitmentRequest\x1a0.zonhoren.phron.v1.QuoteServerCommitmentResponse\"\x04\x88\xb5\x18\x01\x12}\n" +
+	"\x14ListOperatingSystems\x12..zonhoren.phron.v1.ListOperatingSystemsRequest\x1a/.zonhoren.phron.v1.ListOperatingSystemsResponse\"\x04\x88\xb5\x18\x01\x12z\n" +
+	"\x13ListServerLocations\x12-.zonhoren.phron.v1.ListServerLocationsRequest\x1a..zonhoren.phron.v1.ListServerLocationsResponse\"\x04\x88\xb5\x18\x01\x12e\n" +
+	"\fCreateServer\x12&.zonhoren.phron.v1.CreateServerRequest\x1a'.zonhoren.phron.v1.CreateServerResponse\"\x04\x88\xb5\x18\x02\x12b\n" +
+	"\vListServers\x12%.zonhoren.phron.v1.ListServersRequest\x1a&.zonhoren.phron.v1.ListServersResponse\"\x04\x88\xb5\x18\x01\x12\\\n" +
+	"\tGetServer\x12#.zonhoren.phron.v1.GetServerRequest\x1a$.zonhoren.phron.v1.GetServerResponse\"\x04\x88\xb5\x18\x01\x12w\n" +
+	"\x12GetCommitmentOrder\x12,.zonhoren.phron.v1.GetCommitmentOrderRequest\x1a-.zonhoren.phron.v1.GetCommitmentOrderResponse\"\x04\x88\xb5\x18\x01\x12e\n" +
+	"\fDeleteServer\x12&.zonhoren.phron.v1.DeleteServerRequest\x1a'.zonhoren.phron.v1.DeleteServerResponse\"\x04\x88\xb5\x18\x03\x12b\n" +
+	"\vStartServer\x12%.zonhoren.phron.v1.StartServerRequest\x1a&.zonhoren.phron.v1.StartServerResponse\"\x04\x88\xb5\x18\x02\x12_\n" +
 	"\n" +
-	"StopServer\x12$.zonhoren.phron.v1.StopServerRequest\x1a%.zonhoren.phron.v1.StopServerResponse\x12_\n" +
-	"\fRebootServer\x12&.zonhoren.phron.v1.RebootServerRequest\x1a'.zonhoren.phron.v1.RebootServerResponse\x12_\n" +
-	"\fResizeServer\x12&.zonhoren.phron.v1.ResizeServerRequest\x1a'.zonhoren.phron.v1.ResizeServerResponse\x12n\n" +
-	"\x11QuoteServerResize\x12+.zonhoren.phron.v1.QuoteServerResizeRequest\x1a,.zonhoren.phron.v1.QuoteServerResizeResponse\x12}\n" +
-	"\x16QuoteServerResizeLimit\x120.zonhoren.phron.v1.QuoteServerResizeLimitRequest\x1a1.zonhoren.phron.v1.QuoteServerResizeLimitResponse\x12\x80\x01\n" +
-	"\x17QuoteServerSeriesChange\x121.zonhoren.phron.v1.QuoteServerSeriesChangeRequest\x1a2.zonhoren.phron.v1.QuoteServerSeriesChangeResponse\x12q\n" +
-	"\x12ChangeServerSeries\x12,.zonhoren.phron.v1.ChangeServerSeriesRequest\x1a-.zonhoren.phron.v1.ChangeServerSeriesResponse\x12\\\n" +
-	"\vListSshKeys\x12%.zonhoren.phron.v1.ListSshKeysRequest\x1a&.zonhoren.phron.v1.ListSshKeysResponse\x12_\n" +
-	"\fCreateSshKey\x12&.zonhoren.phron.v1.CreateSshKeyRequest\x1a'.zonhoren.phron.v1.CreateSshKeyResponse\x12_\n" +
-	"\fDeleteSshKey\x12&.zonhoren.phron.v1.DeleteSshKeyRequest\x1a'.zonhoren.phron.v1.DeleteSshKeyResponse\x12n\n" +
-	"\x11ListIpv4Addresses\x12+.zonhoren.phron.v1.ListIpv4AddressesRequest\x1a,.zonhoren.phron.v1.ListIpv4AddressesResponse\x12n\n" +
-	"\x11CreateIpv4Address\x12+.zonhoren.phron.v1.CreateIpv4AddressRequest\x1a,.zonhoren.phron.v1.CreateIpv4AddressResponse\x12n\n" +
-	"\x11DeleteIpv4Address\x12+.zonhoren.phron.v1.DeleteIpv4AddressRequest\x1a,.zonhoren.phron.v1.DeleteIpv4AddressResponse\x12n\n" +
-	"\x11AttachIpv4Address\x12+.zonhoren.phron.v1.AttachIpv4AddressRequest\x1a,.zonhoren.phron.v1.AttachIpv4AddressResponse\x12n\n" +
-	"\x11DetachIpv4Address\x12+.zonhoren.phron.v1.DetachIpv4AddressRequest\x1a,.zonhoren.phron.v1.DetachIpv4AddressResponse\x12e\n" +
-	"\x0eGetIpv4Address\x12(.zonhoren.phron.v1.GetIpv4AddressRequest\x1a).zonhoren.phron.v1.GetIpv4AddressResponse\x12\x83\x01\n" +
-	"\x18SetIpv4AddressReverseDns\x122.zonhoren.phron.v1.SetIpv4AddressReverseDnsRequest\x1a3.zonhoren.phron.v1.SetIpv4AddressReverseDnsResponse\x12\x80\x01\n" +
-	"\x17SetServerIpv6ReverseDns\x121.zonhoren.phron.v1.SetServerIpv6ReverseDnsRequest\x1a2.zonhoren.phron.v1.SetServerIpv6ReverseDnsResponse\x12n\n" +
-	"\x11GetServerFirewall\x12+.zonhoren.phron.v1.GetServerFirewallRequest\x1a,.zonhoren.phron.v1.GetServerFirewallResponse\x12z\n" +
-	"\x15ReplaceServerFirewall\x12/.zonhoren.phron.v1.ReplaceServerFirewallRequest\x1a0.zonhoren.phron.v1.ReplaceServerFirewallResponse\x12}\n" +
-	"\x16RequestServerMailPorts\x120.zonhoren.phron.v1.RequestServerMailPortsRequest\x1a1.zonhoren.phron.v1.RequestServerMailPortsResponse\x12\x80\x01\n" +
-	"\x17EnrollServerDiskBackups\x121.zonhoren.phron.v1.EnrollServerDiskBackupsRequest\x1a2.zonhoren.phron.v1.EnrollServerDiskBackupsResponse\x12\x86\x01\n" +
-	"\x19UnenrollServerDiskBackups\x123.zonhoren.phron.v1.UnenrollServerDiskBackupsRequest\x1a4.zonhoren.phron.v1.UnenrollServerDiskBackupsResponse\x12z\n" +
-	"\x15ListServerDiskBackups\x12/.zonhoren.phron.v1.ListServerDiskBackupsRequest\x1a0.zonhoren.phron.v1.ListServerDiskBackupsResponse\x12}\n" +
-	"\x16CreateServerDiskBackup\x120.zonhoren.phron.v1.CreateServerDiskBackupRequest\x1a1.zonhoren.phron.v1.CreateServerDiskBackupResponse\x12}\n" +
-	"\x16DeleteServerDiskBackup\x120.zonhoren.phron.v1.DeleteServerDiskBackupRequest\x1a1.zonhoren.phron.v1.DeleteServerDiskBackupResponse\x12n\n" +
-	"\x11RestoreServerDisk\x12+.zonhoren.phron.v1.RestoreServerDiskRequest\x1a,.zonhoren.phron.v1.RestoreServerDiskResponse\x12\x8c\x01\n" +
-	"\x1bCreateCustomOperatingSystem\x125.zonhoren.phron.v1.CreateCustomOperatingSystemRequest\x1a6.zonhoren.phron.v1.CreateCustomOperatingSystemResponse\x12\x83\x01\n" +
-	"\x18GetCustomOperatingSystem\x122.zonhoren.phron.v1.GetCustomOperatingSystemRequest\x1a3.zonhoren.phron.v1.GetCustomOperatingSystemResponse\x12\x89\x01\n" +
-	"\x1aListCustomOperatingSystems\x124.zonhoren.phron.v1.ListCustomOperatingSystemsRequest\x1a5.zonhoren.phron.v1.ListCustomOperatingSystemsResponse\x12\x8c\x01\n" +
-	"\x1bUpdateCustomOperatingSystem\x125.zonhoren.phron.v1.UpdateCustomOperatingSystemRequest\x1a6.zonhoren.phron.v1.UpdateCustomOperatingSystemResponse\x12\x8c\x01\n" +
-	"\x1bDeleteCustomOperatingSystem\x125.zonhoren.phron.v1.DeleteCustomOperatingSystemRequest\x1a6.zonhoren.phron.v1.DeleteCustomOperatingSystemResponse\x12w\n" +
-	"\x14CreatePrivateNetwork\x12..zonhoren.phron.v1.CreatePrivateNetworkRequest\x1a/.zonhoren.phron.v1.CreatePrivateNetworkResponse\x12n\n" +
-	"\x11GetPrivateNetwork\x12+.zonhoren.phron.v1.GetPrivateNetworkRequest\x1a,.zonhoren.phron.v1.GetPrivateNetworkResponse\x12t\n" +
-	"\x13ListPrivateNetworks\x12-.zonhoren.phron.v1.ListPrivateNetworksRequest\x1a..zonhoren.phron.v1.ListPrivateNetworksResponse\x12w\n" +
-	"\x14UpdatePrivateNetwork\x12..zonhoren.phron.v1.UpdatePrivateNetworkRequest\x1a/.zonhoren.phron.v1.UpdatePrivateNetworkResponse\x12w\n" +
-	"\x14DeletePrivateNetwork\x12..zonhoren.phron.v1.DeletePrivateNetworkRequest\x1a/.zonhoren.phron.v1.DeletePrivateNetworkResponse\x12\x8f\x01\n" +
-	"\x1cAttachServerToPrivateNetwork\x126.zonhoren.phron.v1.AttachServerToPrivateNetworkRequest\x1a7.zonhoren.phron.v1.AttachServerToPrivateNetworkResponse\x12\x95\x01\n" +
-	"\x1eUpdatePrivateNetworkAttachment\x128.zonhoren.phron.v1.UpdatePrivateNetworkAttachmentRequest\x1a9.zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse\x12\x95\x01\n" +
-	"\x1eDetachServerFromPrivateNetwork\x128.zonhoren.phron.v1.DetachServerFromPrivateNetworkRequest\x1a9.zonhoren.phron.v1.DetachServerFromPrivateNetworkResponse\x12q\n" +
-	"\x12AttachInstallMedia\x12,.zonhoren.phron.v1.AttachInstallMediaRequest\x1a-.zonhoren.phron.v1.AttachInstallMediaResponse\x12q\n" +
-	"\x12DetachInstallMedia\x12,.zonhoren.phron.v1.DetachInstallMediaRequest\x1a-.zonhoren.phron.v1.DetachInstallMediaResponse\x12_\n" +
-	"\fEnableRescue\x12&.zonhoren.phron.v1.EnableRescueRequest\x1a'.zonhoren.phron.v1.EnableRescueResponse\x12b\n" +
-	"\rDisableRescue\x12'.zonhoren.phron.v1.DisableRescueRequest\x1a(.zonhoren.phron.v1.DisableRescueResponse\x12h\n" +
-	"\x0fEnableServerBmc\x12).zonhoren.phron.v1.EnableServerBmcRequest\x1a*.zonhoren.phron.v1.EnableServerBmcResponse\x12\x86\x01\n" +
-	"\x19RotateServerBmcCredential\x123.zonhoren.phron.v1.RotateServerBmcCredentialRequest\x1a4.zonhoren.phron.v1.RotateServerBmcCredentialResponse\x12k\n" +
-	"\x10DisableServerBmc\x12*.zonhoren.phron.v1.DisableServerBmcRequest\x1a+.zonhoren.phron.v1.DisableServerBmcResponse\x12k\n" +
-	"\x10GetServerTraffic\x12*.zonhoren.phron.v1.GetServerTrafficRequest\x1a+.zonhoren.phron.v1.GetServerTrafficResponseB8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
+	"StopServer\x12$.zonhoren.phron.v1.StopServerRequest\x1a%.zonhoren.phron.v1.StopServerResponse\"\x04\x88\xb5\x18\x02\x12e\n" +
+	"\fRebootServer\x12&.zonhoren.phron.v1.RebootServerRequest\x1a'.zonhoren.phron.v1.RebootServerResponse\"\x04\x88\xb5\x18\x02\x12e\n" +
+	"\fResizeServer\x12&.zonhoren.phron.v1.ResizeServerRequest\x1a'.zonhoren.phron.v1.ResizeServerResponse\"\x04\x88\xb5\x18\x02\x12t\n" +
+	"\x11QuoteServerResize\x12+.zonhoren.phron.v1.QuoteServerResizeRequest\x1a,.zonhoren.phron.v1.QuoteServerResizeResponse\"\x04\x88\xb5\x18\x01\x12\x83\x01\n" +
+	"\x16QuoteServerResizeLimit\x120.zonhoren.phron.v1.QuoteServerResizeLimitRequest\x1a1.zonhoren.phron.v1.QuoteServerResizeLimitResponse\"\x04\x88\xb5\x18\x01\x12\x86\x01\n" +
+	"\x17QuoteServerSeriesChange\x121.zonhoren.phron.v1.QuoteServerSeriesChangeRequest\x1a2.zonhoren.phron.v1.QuoteServerSeriesChangeResponse\"\x04\x88\xb5\x18\x01\x12w\n" +
+	"\x12ChangeServerSeries\x12,.zonhoren.phron.v1.ChangeServerSeriesRequest\x1a-.zonhoren.phron.v1.ChangeServerSeriesResponse\"\x04\x88\xb5\x18\x02\x12b\n" +
+	"\vListSshKeys\x12%.zonhoren.phron.v1.ListSshKeysRequest\x1a&.zonhoren.phron.v1.ListSshKeysResponse\"\x04\x88\xb5\x18\x01\x12e\n" +
+	"\fCreateSshKey\x12&.zonhoren.phron.v1.CreateSshKeyRequest\x1a'.zonhoren.phron.v1.CreateSshKeyResponse\"\x04\x88\xb5\x18\x02\x12e\n" +
+	"\fDeleteSshKey\x12&.zonhoren.phron.v1.DeleteSshKeyRequest\x1a'.zonhoren.phron.v1.DeleteSshKeyResponse\"\x04\x88\xb5\x18\x03\x12t\n" +
+	"\x11ListIpv4Addresses\x12+.zonhoren.phron.v1.ListIpv4AddressesRequest\x1a,.zonhoren.phron.v1.ListIpv4AddressesResponse\"\x04\x88\xb5\x18\x01\x12t\n" +
+	"\x11CreateIpv4Address\x12+.zonhoren.phron.v1.CreateIpv4AddressRequest\x1a,.zonhoren.phron.v1.CreateIpv4AddressResponse\"\x04\x88\xb5\x18\x02\x12t\n" +
+	"\x11DeleteIpv4Address\x12+.zonhoren.phron.v1.DeleteIpv4AddressRequest\x1a,.zonhoren.phron.v1.DeleteIpv4AddressResponse\"\x04\x88\xb5\x18\x03\x12t\n" +
+	"\x11AttachIpv4Address\x12+.zonhoren.phron.v1.AttachIpv4AddressRequest\x1a,.zonhoren.phron.v1.AttachIpv4AddressResponse\"\x04\x88\xb5\x18\x02\x12t\n" +
+	"\x11DetachIpv4Address\x12+.zonhoren.phron.v1.DetachIpv4AddressRequest\x1a,.zonhoren.phron.v1.DetachIpv4AddressResponse\"\x04\x88\xb5\x18\x02\x12k\n" +
+	"\x0eGetIpv4Address\x12(.zonhoren.phron.v1.GetIpv4AddressRequest\x1a).zonhoren.phron.v1.GetIpv4AddressResponse\"\x04\x88\xb5\x18\x01\x12\x89\x01\n" +
+	"\x18SetIpv4AddressReverseDns\x122.zonhoren.phron.v1.SetIpv4AddressReverseDnsRequest\x1a3.zonhoren.phron.v1.SetIpv4AddressReverseDnsResponse\"\x04\x88\xb5\x18\x02\x12\x86\x01\n" +
+	"\x17SetServerIpv6ReverseDns\x121.zonhoren.phron.v1.SetServerIpv6ReverseDnsRequest\x1a2.zonhoren.phron.v1.SetServerIpv6ReverseDnsResponse\"\x04\x88\xb5\x18\x02\x12t\n" +
+	"\x11GetServerFirewall\x12+.zonhoren.phron.v1.GetServerFirewallRequest\x1a,.zonhoren.phron.v1.GetServerFirewallResponse\"\x04\x88\xb5\x18\x01\x12\x80\x01\n" +
+	"\x15ReplaceServerFirewall\x12/.zonhoren.phron.v1.ReplaceServerFirewallRequest\x1a0.zonhoren.phron.v1.ReplaceServerFirewallResponse\"\x04\x88\xb5\x18\x02\x12\x83\x01\n" +
+	"\x16RequestServerMailPorts\x120.zonhoren.phron.v1.RequestServerMailPortsRequest\x1a1.zonhoren.phron.v1.RequestServerMailPortsResponse\"\x04\x88\xb5\x18\x02\x12\x86\x01\n" +
+	"\x17EnrollServerDiskBackups\x121.zonhoren.phron.v1.EnrollServerDiskBackupsRequest\x1a2.zonhoren.phron.v1.EnrollServerDiskBackupsResponse\"\x04\x88\xb5\x18\x02\x12\x8c\x01\n" +
+	"\x19UnenrollServerDiskBackups\x123.zonhoren.phron.v1.UnenrollServerDiskBackupsRequest\x1a4.zonhoren.phron.v1.UnenrollServerDiskBackupsResponse\"\x04\x88\xb5\x18\x03\x12\x80\x01\n" +
+	"\x15ListServerDiskBackups\x12/.zonhoren.phron.v1.ListServerDiskBackupsRequest\x1a0.zonhoren.phron.v1.ListServerDiskBackupsResponse\"\x04\x88\xb5\x18\x01\x12\x83\x01\n" +
+	"\x16CreateServerDiskBackup\x120.zonhoren.phron.v1.CreateServerDiskBackupRequest\x1a1.zonhoren.phron.v1.CreateServerDiskBackupResponse\"\x04\x88\xb5\x18\x02\x12\x83\x01\n" +
+	"\x16DeleteServerDiskBackup\x120.zonhoren.phron.v1.DeleteServerDiskBackupRequest\x1a1.zonhoren.phron.v1.DeleteServerDiskBackupResponse\"\x04\x88\xb5\x18\x03\x12t\n" +
+	"\x11RestoreServerDisk\x12+.zonhoren.phron.v1.RestoreServerDiskRequest\x1a,.zonhoren.phron.v1.RestoreServerDiskResponse\"\x04\x88\xb5\x18\x03\x12\x92\x01\n" +
+	"\x1bCreateCustomOperatingSystem\x125.zonhoren.phron.v1.CreateCustomOperatingSystemRequest\x1a6.zonhoren.phron.v1.CreateCustomOperatingSystemResponse\"\x04\x88\xb5\x18\x02\x12\x89\x01\n" +
+	"\x18GetCustomOperatingSystem\x122.zonhoren.phron.v1.GetCustomOperatingSystemRequest\x1a3.zonhoren.phron.v1.GetCustomOperatingSystemResponse\"\x04\x88\xb5\x18\x01\x12\x8f\x01\n" +
+	"\x1aListCustomOperatingSystems\x124.zonhoren.phron.v1.ListCustomOperatingSystemsRequest\x1a5.zonhoren.phron.v1.ListCustomOperatingSystemsResponse\"\x04\x88\xb5\x18\x01\x12\x92\x01\n" +
+	"\x1bUpdateCustomOperatingSystem\x125.zonhoren.phron.v1.UpdateCustomOperatingSystemRequest\x1a6.zonhoren.phron.v1.UpdateCustomOperatingSystemResponse\"\x04\x88\xb5\x18\x02\x12\x92\x01\n" +
+	"\x1bDeleteCustomOperatingSystem\x125.zonhoren.phron.v1.DeleteCustomOperatingSystemRequest\x1a6.zonhoren.phron.v1.DeleteCustomOperatingSystemResponse\"\x04\x88\xb5\x18\x03\x12}\n" +
+	"\x14CreatePrivateNetwork\x12..zonhoren.phron.v1.CreatePrivateNetworkRequest\x1a/.zonhoren.phron.v1.CreatePrivateNetworkResponse\"\x04\x88\xb5\x18\x02\x12t\n" +
+	"\x11GetPrivateNetwork\x12+.zonhoren.phron.v1.GetPrivateNetworkRequest\x1a,.zonhoren.phron.v1.GetPrivateNetworkResponse\"\x04\x88\xb5\x18\x01\x12z\n" +
+	"\x13ListPrivateNetworks\x12-.zonhoren.phron.v1.ListPrivateNetworksRequest\x1a..zonhoren.phron.v1.ListPrivateNetworksResponse\"\x04\x88\xb5\x18\x01\x12}\n" +
+	"\x14UpdatePrivateNetwork\x12..zonhoren.phron.v1.UpdatePrivateNetworkRequest\x1a/.zonhoren.phron.v1.UpdatePrivateNetworkResponse\"\x04\x88\xb5\x18\x02\x12}\n" +
+	"\x14DeletePrivateNetwork\x12..zonhoren.phron.v1.DeletePrivateNetworkRequest\x1a/.zonhoren.phron.v1.DeletePrivateNetworkResponse\"\x04\x88\xb5\x18\x03\x12\x95\x01\n" +
+	"\x1cAttachServerToPrivateNetwork\x126.zonhoren.phron.v1.AttachServerToPrivateNetworkRequest\x1a7.zonhoren.phron.v1.AttachServerToPrivateNetworkResponse\"\x04\x88\xb5\x18\x02\x12\x9b\x01\n" +
+	"\x1eUpdatePrivateNetworkAttachment\x128.zonhoren.phron.v1.UpdatePrivateNetworkAttachmentRequest\x1a9.zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse\"\x04\x88\xb5\x18\x02\x12\x9b\x01\n" +
+	"\x1eDetachServerFromPrivateNetwork\x128.zonhoren.phron.v1.DetachServerFromPrivateNetworkRequest\x1a9.zonhoren.phron.v1.DetachServerFromPrivateNetworkResponse\"\x04\x88\xb5\x18\x02\x12w\n" +
+	"\x12AttachInstallMedia\x12,.zonhoren.phron.v1.AttachInstallMediaRequest\x1a-.zonhoren.phron.v1.AttachInstallMediaResponse\"\x04\x88\xb5\x18\x02\x12w\n" +
+	"\x12DetachInstallMedia\x12,.zonhoren.phron.v1.DetachInstallMediaRequest\x1a-.zonhoren.phron.v1.DetachInstallMediaResponse\"\x04\x88\xb5\x18\x02\x12e\n" +
+	"\fEnableRescue\x12&.zonhoren.phron.v1.EnableRescueRequest\x1a'.zonhoren.phron.v1.EnableRescueResponse\"\x04\x88\xb5\x18\x02\x12h\n" +
+	"\rDisableRescue\x12'.zonhoren.phron.v1.DisableRescueRequest\x1a(.zonhoren.phron.v1.DisableRescueResponse\"\x04\x88\xb5\x18\x02\x12n\n" +
+	"\x0fEnableServerBmc\x12).zonhoren.phron.v1.EnableServerBmcRequest\x1a*.zonhoren.phron.v1.EnableServerBmcResponse\"\x04\x88\xb5\x18\x02\x12\x8c\x01\n" +
+	"\x19RotateServerBmcCredential\x123.zonhoren.phron.v1.RotateServerBmcCredentialRequest\x1a4.zonhoren.phron.v1.RotateServerBmcCredentialResponse\"\x04\x88\xb5\x18\x02\x12q\n" +
+	"\x10DisableServerBmc\x12*.zonhoren.phron.v1.DisableServerBmcRequest\x1a+.zonhoren.phron.v1.DisableServerBmcResponse\"\x04\x88\xb5\x18\x02\x12q\n" +
+	"\x10GetServerTraffic\x12*.zonhoren.phron.v1.GetServerTrafficRequest\x1a+.zonhoren.phron.v1.GetServerTrafficResponse\"\x04\x88\xb5\x18\x01B8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
 
 var (
 	file_zonhoren_phron_v1_servers_proto_rawDescOnce sync.Once
@@ -8112,6 +8112,7 @@ func file_zonhoren_phron_v1_servers_proto_init() {
 	file_zonhoren_phron_v1_commitment_order_proto_init()
 	file_zonhoren_phron_v1_locations_proto_init()
 	file_zonhoren_phron_v1_servers_common_proto_init()
+	file_zonhoren_phron_v1_operation_proto_init()
 	file_zonhoren_phron_v1_servers_proto_msgTypes[1].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_servers_proto_msgTypes[2].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_servers_proto_msgTypes[3].OneofWrappers = []any{}

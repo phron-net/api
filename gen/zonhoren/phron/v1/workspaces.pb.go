@@ -1637,7 +1637,7 @@ var File_zonhoren_phron_v1_workspaces_proto protoreflect.FileDescriptor
 
 const file_zonhoren_phron_v1_workspaces_proto_rawDesc = "" +
 	"\n" +
-	"\"zonhoren/phron/v1/workspaces.proto\x12\x11zonhoren.phron.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb7\x02\n" +
+	"\"zonhoren/phron/v1/workspaces.proto\x12\x11zonhoren.phron.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!zonhoren/phron/v1/operation.proto\"\xb7\x02\n" +
 	"\tWorkspace\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -1756,17 +1756,17 @@ const file_zonhoren_phron_v1_workspaces_proto_rawDesc = "" +
 	"\x12COST_SERVICE_IMAGE\x10\x03\x12\x1c\n" +
 	"\x18COST_SERVICE_FILE_SYSTEM\x10\x04\x12\x1e\n" +
 	"\x1aCOST_SERVICE_LOAD_BALANCER\x10\x05\x12\x14\n" +
-	"\x10COST_SERVICE_LLM\x10\x062\xe1\a\n" +
-	"\x10WorkspaceService\x12e\n" +
-	"\x0eListWorkspaces\x12(.zonhoren.phron.v1.ListWorkspacesRequest\x1a).zonhoren.phron.v1.ListWorkspacesResponse\x12h\n" +
-	"\x0fCreateWorkspace\x12).zonhoren.phron.v1.CreateWorkspaceRequest\x1a*.zonhoren.phron.v1.CreateWorkspaceResponse\x12h\n" +
-	"\x0fRenameWorkspace\x12).zonhoren.phron.v1.RenameWorkspaceRequest\x1a*.zonhoren.phron.v1.RenameWorkspaceResponse\x12q\n" +
-	"\x12SetWorkspaceLimits\x12,.zonhoren.phron.v1.SetWorkspaceLimitsRequest\x1a-.zonhoren.phron.v1.SetWorkspaceLimitsResponse\x12k\n" +
-	"\x10SuspendWorkspace\x12*.zonhoren.phron.v1.SuspendWorkspaceRequest\x1a+.zonhoren.phron.v1.SuspendWorkspaceResponse\x12h\n" +
-	"\x0fResumeWorkspace\x12).zonhoren.phron.v1.ResumeWorkspaceRequest\x1a*.zonhoren.phron.v1.ResumeWorkspaceResponse\x12h\n" +
-	"\x0fDeleteWorkspace\x12).zonhoren.phron.v1.DeleteWorkspaceRequest\x1a*.zonhoren.phron.v1.DeleteWorkspaceResponse\x12k\n" +
-	"\x10GetWorkspaceCost\x12*.zonhoren.phron.v1.GetWorkspaceCostRequest\x1a+.zonhoren.phron.v1.GetWorkspaceCostResponse\x12q\n" +
-	"\x12ListWorkspaceCosts\x12,.zonhoren.phron.v1.ListWorkspaceCostsRequest\x1a-.zonhoren.phron.v1.ListWorkspaceCostsResponseB8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
+	"\x10COST_SERVICE_LLM\x10\x062\x97\b\n" +
+	"\x10WorkspaceService\x12k\n" +
+	"\x0eListWorkspaces\x12(.zonhoren.phron.v1.ListWorkspacesRequest\x1a).zonhoren.phron.v1.ListWorkspacesResponse\"\x04\x88\xb5\x18\x01\x12n\n" +
+	"\x0fCreateWorkspace\x12).zonhoren.phron.v1.CreateWorkspaceRequest\x1a*.zonhoren.phron.v1.CreateWorkspaceResponse\"\x04\x88\xb5\x18\x02\x12n\n" +
+	"\x0fRenameWorkspace\x12).zonhoren.phron.v1.RenameWorkspaceRequest\x1a*.zonhoren.phron.v1.RenameWorkspaceResponse\"\x04\x88\xb5\x18\x02\x12w\n" +
+	"\x12SetWorkspaceLimits\x12,.zonhoren.phron.v1.SetWorkspaceLimitsRequest\x1a-.zonhoren.phron.v1.SetWorkspaceLimitsResponse\"\x04\x88\xb5\x18\x02\x12q\n" +
+	"\x10SuspendWorkspace\x12*.zonhoren.phron.v1.SuspendWorkspaceRequest\x1a+.zonhoren.phron.v1.SuspendWorkspaceResponse\"\x04\x88\xb5\x18\x03\x12n\n" +
+	"\x0fResumeWorkspace\x12).zonhoren.phron.v1.ResumeWorkspaceRequest\x1a*.zonhoren.phron.v1.ResumeWorkspaceResponse\"\x04\x88\xb5\x18\x02\x12n\n" +
+	"\x0fDeleteWorkspace\x12).zonhoren.phron.v1.DeleteWorkspaceRequest\x1a*.zonhoren.phron.v1.DeleteWorkspaceResponse\"\x04\x88\xb5\x18\x03\x12q\n" +
+	"\x10GetWorkspaceCost\x12*.zonhoren.phron.v1.GetWorkspaceCostRequest\x1a+.zonhoren.phron.v1.GetWorkspaceCostResponse\"\x04\x88\xb5\x18\x01\x12w\n" +
+	"\x12ListWorkspaceCosts\x12,.zonhoren.phron.v1.ListWorkspaceCostsRequest\x1a-.zonhoren.phron.v1.ListWorkspaceCostsResponse\"\x04\x88\xb5\x18\x01B8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
 
 var (
 	file_zonhoren_phron_v1_workspaces_proto_rawDescOnce sync.Once
@@ -1856,6 +1856,7 @@ func file_zonhoren_phron_v1_workspaces_proto_init() {
 	if File_zonhoren_phron_v1_workspaces_proto != nil {
 		return
 	}
+	file_zonhoren_phron_v1_operation_proto_init()
 	file_zonhoren_phron_v1_workspaces_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

@@ -1549,7 +1549,7 @@ var File_zonhoren_phron_v1_load_balancers_proto protoreflect.FileDescriptor
 
 const file_zonhoren_phron_v1_load_balancers_proto_rawDesc = "" +
 	"\n" +
-	"&zonhoren/phron/v1/load_balancers.proto\x12\x11zonhoren.phron.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x86\x01\n" +
+	"&zonhoren/phron/v1/load_balancers.proto\x12\x11zonhoren.phron.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!zonhoren/phron/v1/operation.proto\"\x86\x01\n" +
 	"\x17LoadBalancerHealthCheck\x12N\n" +
 	"\bprotocol\x18\x01 \x01(\x0e22.zonhoren.phron.v1.LoadBalancerHealthCheckProtocolR\bprotocol\x12\x1b\n" +
 	"\thttp_path\x18\x02 \x01(\tR\bhttpPath\"\xef\x01\n" +
@@ -1657,14 +1657,14 @@ const file_zonhoren_phron_v1_load_balancers_proto_rawDesc = "" +
 	".LOAD_BALANCER_TARGET_HEALTH_STATUS_UNSPECIFIED\x10\x00\x12.\n" +
 	"*LOAD_BALANCER_TARGET_HEALTH_STATUS_UNKNOWN\x10\x01\x12.\n" +
 	"*LOAD_BALANCER_TARGET_HEALTH_STATUS_HEALTHY\x10\x02\x120\n" +
-	",LOAD_BALANCER_TARGET_HEALTH_STATUS_UNHEALTHY\x10\x032\xc7\x05\n" +
-	"\x13LoadBalancerService\x12q\n" +
-	"\x12CreateLoadBalancer\x12,.zonhoren.phron.v1.CreateLoadBalancerRequest\x1a-.zonhoren.phron.v1.CreateLoadBalancerResponse\x12h\n" +
-	"\x0fGetLoadBalancer\x12).zonhoren.phron.v1.GetLoadBalancerRequest\x1a*.zonhoren.phron.v1.GetLoadBalancerResponse\x12n\n" +
-	"\x11ListLoadBalancers\x12+.zonhoren.phron.v1.ListLoadBalancersRequest\x1a,.zonhoren.phron.v1.ListLoadBalancersResponse\x12q\n" +
-	"\x12UpdateLoadBalancer\x12,.zonhoren.phron.v1.UpdateLoadBalancerRequest\x1a-.zonhoren.phron.v1.UpdateLoadBalancerResponse\x12q\n" +
-	"\x12DeleteLoadBalancer\x12,.zonhoren.phron.v1.DeleteLoadBalancerRequest\x1a-.zonhoren.phron.v1.DeleteLoadBalancerResponse\x12}\n" +
-	"\x16GetLoadBalancerPricing\x120.zonhoren.phron.v1.GetLoadBalancerPricingRequest\x1a1.zonhoren.phron.v1.GetLoadBalancerPricingResponseB8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
+	",LOAD_BALANCER_TARGET_HEALTH_STATUS_UNHEALTHY\x10\x032\xec\x05\n" +
+	"\x13LoadBalancerService\x12w\n" +
+	"\x12CreateLoadBalancer\x12,.zonhoren.phron.v1.CreateLoadBalancerRequest\x1a-.zonhoren.phron.v1.CreateLoadBalancerResponse\"\x04\x88\xb5\x18\x02\x12n\n" +
+	"\x0fGetLoadBalancer\x12).zonhoren.phron.v1.GetLoadBalancerRequest\x1a*.zonhoren.phron.v1.GetLoadBalancerResponse\"\x04\x88\xb5\x18\x01\x12t\n" +
+	"\x11ListLoadBalancers\x12+.zonhoren.phron.v1.ListLoadBalancersRequest\x1a,.zonhoren.phron.v1.ListLoadBalancersResponse\"\x04\x88\xb5\x18\x01\x12w\n" +
+	"\x12UpdateLoadBalancer\x12,.zonhoren.phron.v1.UpdateLoadBalancerRequest\x1a-.zonhoren.phron.v1.UpdateLoadBalancerResponse\"\x04\x88\xb5\x18\x02\x12w\n" +
+	"\x12DeleteLoadBalancer\x12,.zonhoren.phron.v1.DeleteLoadBalancerRequest\x1a-.zonhoren.phron.v1.DeleteLoadBalancerResponse\"\x04\x88\xb5\x18\x03\x12\x83\x01\n" +
+	"\x16GetLoadBalancerPricing\x120.zonhoren.phron.v1.GetLoadBalancerPricingRequest\x1a1.zonhoren.phron.v1.GetLoadBalancerPricingResponse\"\x04\x88\xb5\x18\x01B8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
 
 var (
 	file_zonhoren_phron_v1_load_balancers_proto_rawDescOnce sync.Once
@@ -1759,6 +1759,7 @@ func file_zonhoren_phron_v1_load_balancers_proto_init() {
 	if File_zonhoren_phron_v1_load_balancers_proto != nil {
 		return
 	}
+	file_zonhoren_phron_v1_operation_proto_init()
 	file_zonhoren_phron_v1_load_balancers_proto_msgTypes[19].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

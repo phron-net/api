@@ -3974,7 +3974,7 @@ var File_zonhoren_phron_v1_storage_proto protoreflect.FileDescriptor
 
 const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\n" +
-	"\x1fzonhoren/phron/v1/storage.proto\x12\x11zonhoren.phron.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!zonhoren/phron/v1/locations.proto\x1a&zonhoren/phron/v1/storage_common.proto\"4\n" +
+	"\x1fzonhoren/phron/v1/storage.proto\x12\x11zonhoren.phron.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!zonhoren/phron/v1/locations.proto\x1a&zonhoren/phron/v1/storage_common.proto\x1a!zonhoren/phron/v1/operation.proto\"4\n" +
 	"\x1cGetStorageUsageSeriesRequest\x12\x14\n" +
 	"\x05month\x18\x01 \x01(\tR\x05month\"\xb9\x01\n" +
 	"\x0fStorageUsageDay\x12\x12\n" +
@@ -4294,28 +4294,28 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x10StoragePlacement\x12!\n" +
 	"\x1dSTORAGE_PLACEMENT_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18STORAGE_PLACEMENT_SHARED\x10\x01\x12\x1f\n" +
-	"\x1bSTORAGE_PLACEMENT_DEDICATED\x10\x022\xe0\x12\n" +
-	"\x0eStorageService\x12q\n" +
-	"\x12GetStorageOverview\x12,.zonhoren.phron.v1.GetStorageOverviewRequest\x1a-.zonhoren.phron.v1.GetStorageOverviewResponse\x12z\n" +
-	"\x15GetStorageUsageSeries\x12/.zonhoren.phron.v1.GetStorageUsageSeriesRequest\x1a0.zonhoren.phron.v1.GetStorageUsageSeriesResponse\x12}\n" +
-	"\x16GetStorageAvailability\x120.zonhoren.phron.v1.GetStorageAvailabilityRequest\x1a1.zonhoren.phron.v1.GetStorageAvailabilityResponse\x12q\n" +
-	"\x12QuoteDedicatedHive\x12,.zonhoren.phron.v1.QuoteDedicatedHiveRequest\x1a-.zonhoren.phron.v1.QuoteDedicatedHiveResponse\x12t\n" +
-	"\x13CreateDedicatedHive\x12-.zonhoren.phron.v1.CreateDedicatedHiveRequest\x1a..zonhoren.phron.v1.CreateDedicatedHiveResponse\x12q\n" +
-	"\x12ListDedicatedHives\x12,.zonhoren.phron.v1.ListDedicatedHivesRequest\x1a-.zonhoren.phron.v1.ListDedicatedHivesResponse\x12}\n" +
-	"\x16BuyDedicatedHiveBlocks\x120.zonhoren.phron.v1.BuyDedicatedHiveBlocksRequest\x1a1.zonhoren.phron.v1.BuyDedicatedHiveBlocksResponse\x12q\n" +
-	"\x12ListStorageBuckets\x12,.zonhoren.phron.v1.ListStorageBucketsRequest\x1a-.zonhoren.phron.v1.ListStorageBucketsResponse\x12t\n" +
-	"\x13CreateStorageBucket\x12-.zonhoren.phron.v1.CreateStorageBucketRequest\x1a..zonhoren.phron.v1.CreateStorageBucketResponse\x12t\n" +
-	"\x13DeleteStorageBucket\x12-.zonhoren.phron.v1.DeleteStorageBucketRequest\x1a..zonhoren.phron.v1.DeleteStorageBucketResponse\x12k\n" +
-	"\x10CreateStorageKey\x12*.zonhoren.phron.v1.CreateStorageKeyRequest\x1a+.zonhoren.phron.v1.CreateStorageKeyResponse\x12h\n" +
-	"\x0fListStorageKeys\x12).zonhoren.phron.v1.ListStorageKeysRequest\x1a*.zonhoren.phron.v1.ListStorageKeysResponse\x12n\n" +
-	"\x11SuspendStorageKey\x12+.zonhoren.phron.v1.SuspendStorageKeyRequest\x1a,.zonhoren.phron.v1.SuspendStorageKeyResponse\x12k\n" +
-	"\x10ResumeStorageKey\x12*.zonhoren.phron.v1.ResumeStorageKeyRequest\x1a+.zonhoren.phron.v1.ResumeStorageKeyResponse\x12k\n" +
-	"\x10DeleteStorageKey\x12*.zonhoren.phron.v1.DeleteStorageKeyRequest\x1a+.zonhoren.phron.v1.DeleteStorageKeyResponse\x12\x89\x01\n" +
-	"\x1aSuspendStorageKeysByMember\x124.zonhoren.phron.v1.SuspendStorageKeysByMemberRequest\x1a5.zonhoren.phron.v1.SuspendStorageKeysByMemberResponse\x12\x95\x01\n" +
-	"\x1eDismissStorageKeyCreatorNotice\x128.zonhoren.phron.v1.DismissStorageKeyCreatorNoticeRequest\x1a9.zonhoren.phron.v1.DismissStorageKeyCreatorNoticeResponse\x12z\n" +
-	"\x15SetStorageBucketLimit\x12/.zonhoren.phron.v1.SetStorageBucketLimitRequest\x1a0.zonhoren.phron.v1.SetStorageBucketLimitResponse\x12\x80\x01\n" +
-	"\x17ClearStorageBucketLimit\x121.zonhoren.phron.v1.ClearStorageBucketLimitRequest\x1a2.zonhoren.phron.v1.ClearStorageBucketLimitResponse\x12b\n" +
-	"\rDeleteStorage\x12'.zonhoren.phron.v1.DeleteStorageRequest\x1a(.zonhoren.phron.v1.DeleteStorageResponseB8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
+	"\x1bSTORAGE_PLACEMENT_DEDICATED\x10\x022\xdc\x13\n" +
+	"\x0eStorageService\x12w\n" +
+	"\x12GetStorageOverview\x12,.zonhoren.phron.v1.GetStorageOverviewRequest\x1a-.zonhoren.phron.v1.GetStorageOverviewResponse\"\x04\x88\xb5\x18\x01\x12\x80\x01\n" +
+	"\x15GetStorageUsageSeries\x12/.zonhoren.phron.v1.GetStorageUsageSeriesRequest\x1a0.zonhoren.phron.v1.GetStorageUsageSeriesResponse\"\x04\x88\xb5\x18\x01\x12\x83\x01\n" +
+	"\x16GetStorageAvailability\x120.zonhoren.phron.v1.GetStorageAvailabilityRequest\x1a1.zonhoren.phron.v1.GetStorageAvailabilityResponse\"\x04\x88\xb5\x18\x01\x12w\n" +
+	"\x12QuoteDedicatedHive\x12,.zonhoren.phron.v1.QuoteDedicatedHiveRequest\x1a-.zonhoren.phron.v1.QuoteDedicatedHiveResponse\"\x04\x88\xb5\x18\x01\x12z\n" +
+	"\x13CreateDedicatedHive\x12-.zonhoren.phron.v1.CreateDedicatedHiveRequest\x1a..zonhoren.phron.v1.CreateDedicatedHiveResponse\"\x04\x88\xb5\x18\x02\x12w\n" +
+	"\x12ListDedicatedHives\x12,.zonhoren.phron.v1.ListDedicatedHivesRequest\x1a-.zonhoren.phron.v1.ListDedicatedHivesResponse\"\x04\x88\xb5\x18\x01\x12\x83\x01\n" +
+	"\x16BuyDedicatedHiveBlocks\x120.zonhoren.phron.v1.BuyDedicatedHiveBlocksRequest\x1a1.zonhoren.phron.v1.BuyDedicatedHiveBlocksResponse\"\x04\x88\xb5\x18\x02\x12w\n" +
+	"\x12ListStorageBuckets\x12,.zonhoren.phron.v1.ListStorageBucketsRequest\x1a-.zonhoren.phron.v1.ListStorageBucketsResponse\"\x04\x88\xb5\x18\x01\x12z\n" +
+	"\x13CreateStorageBucket\x12-.zonhoren.phron.v1.CreateStorageBucketRequest\x1a..zonhoren.phron.v1.CreateStorageBucketResponse\"\x04\x88\xb5\x18\x02\x12z\n" +
+	"\x13DeleteStorageBucket\x12-.zonhoren.phron.v1.DeleteStorageBucketRequest\x1a..zonhoren.phron.v1.DeleteStorageBucketResponse\"\x04\x88\xb5\x18\x03\x12q\n" +
+	"\x10CreateStorageKey\x12*.zonhoren.phron.v1.CreateStorageKeyRequest\x1a+.zonhoren.phron.v1.CreateStorageKeyResponse\"\x04\x88\xb5\x18\x02\x12n\n" +
+	"\x0fListStorageKeys\x12).zonhoren.phron.v1.ListStorageKeysRequest\x1a*.zonhoren.phron.v1.ListStorageKeysResponse\"\x04\x88\xb5\x18\x01\x12t\n" +
+	"\x11SuspendStorageKey\x12+.zonhoren.phron.v1.SuspendStorageKeyRequest\x1a,.zonhoren.phron.v1.SuspendStorageKeyResponse\"\x04\x88\xb5\x18\x02\x12q\n" +
+	"\x10ResumeStorageKey\x12*.zonhoren.phron.v1.ResumeStorageKeyRequest\x1a+.zonhoren.phron.v1.ResumeStorageKeyResponse\"\x04\x88\xb5\x18\x02\x12q\n" +
+	"\x10DeleteStorageKey\x12*.zonhoren.phron.v1.DeleteStorageKeyRequest\x1a+.zonhoren.phron.v1.DeleteStorageKeyResponse\"\x04\x88\xb5\x18\x03\x12\x8f\x01\n" +
+	"\x1aSuspendStorageKeysByMember\x124.zonhoren.phron.v1.SuspendStorageKeysByMemberRequest\x1a5.zonhoren.phron.v1.SuspendStorageKeysByMemberResponse\"\x04\x88\xb5\x18\x03\x12\x9b\x01\n" +
+	"\x1eDismissStorageKeyCreatorNotice\x128.zonhoren.phron.v1.DismissStorageKeyCreatorNoticeRequest\x1a9.zonhoren.phron.v1.DismissStorageKeyCreatorNoticeResponse\"\x04\x88\xb5\x18\x02\x12\x80\x01\n" +
+	"\x15SetStorageBucketLimit\x12/.zonhoren.phron.v1.SetStorageBucketLimitRequest\x1a0.zonhoren.phron.v1.SetStorageBucketLimitResponse\"\x04\x88\xb5\x18\x02\x12\x86\x01\n" +
+	"\x17ClearStorageBucketLimit\x121.zonhoren.phron.v1.ClearStorageBucketLimitRequest\x1a2.zonhoren.phron.v1.ClearStorageBucketLimitResponse\"\x04\x88\xb5\x18\x02\x12h\n" +
+	"\rDeleteStorage\x12'.zonhoren.phron.v1.DeleteStorageRequest\x1a(.zonhoren.phron.v1.DeleteStorageResponse\"\x04\x88\xb5\x18\x03B8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
 
 var (
 	file_zonhoren_phron_v1_storage_proto_rawDescOnce sync.Once
@@ -4501,6 +4501,7 @@ func file_zonhoren_phron_v1_storage_proto_init() {
 	}
 	file_zonhoren_phron_v1_locations_proto_init()
 	file_zonhoren_phron_v1_storage_common_proto_init()
+	file_zonhoren_phron_v1_operation_proto_init()
 	file_zonhoren_phron_v1_storage_proto_msgTypes[4].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_storage_proto_msgTypes[5].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_storage_proto_msgTypes[7].OneofWrappers = []any{}

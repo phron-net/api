@@ -1130,7 +1130,7 @@ var File_zonhoren_phron_v1_filesystem_proto protoreflect.FileDescriptor
 
 const file_zonhoren_phron_v1_filesystem_proto_rawDesc = "" +
 	"\n" +
-	"\"zonhoren/phron/v1/filesystem.proto\x12\x11zonhoren.phron.v1\x1a)zonhoren/phron/v1/filesystem_common.proto\"\xa3\x01\n" +
+	"\"zonhoren/phron/v1/filesystem.proto\x12\x11zonhoren.phron.v1\x1a)zonhoren/phron/v1/filesystem_common.proto\x1a!zonhoren/phron/v1/operation.proto\"\xa3\x01\n" +
 	"\x16QuoteFileSystemRequest\x12!\n" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12\x1a\n" +
 	"\blocation\x18\x02 \x01(\tR\blocation\x12$\n" +
@@ -1202,19 +1202,19 @@ const file_zonhoren_phron_v1_filesystem_proto_rawDesc = "" +
 	"key_prefix\x18\x02 \x01(\tR\tkeyPrefix\"Z\n" +
 	"\x18ResyncFileSystemResponse\x12>\n" +
 	"\vfile_system\x18\x01 \x01(\v2\x1d.zonhoren.phron.v1.FileSystemR\n" +
-	"fileSystem2\x96\b\n" +
-	"\x11FileSystemService\x12h\n" +
-	"\x0fQuoteFileSystem\x12).zonhoren.phron.v1.QuoteFileSystemRequest\x1a*.zonhoren.phron.v1.QuoteFileSystemResponse\x12k\n" +
-	"\x10CreateFileSystem\x12*.zonhoren.phron.v1.CreateFileSystemRequest\x1a+.zonhoren.phron.v1.CreateFileSystemResponse\x12b\n" +
-	"\rGetFileSystem\x12'.zonhoren.phron.v1.GetFileSystemRequest\x1a(.zonhoren.phron.v1.GetFileSystemResponse\x12h\n" +
-	"\x0fListFileSystems\x12).zonhoren.phron.v1.ListFileSystemsRequest\x1a*.zonhoren.phron.v1.ListFileSystemsResponse\x12k\n" +
-	"\x10ResizeFileSystem\x12*.zonhoren.phron.v1.ResizeFileSystemRequest\x1a+.zonhoren.phron.v1.ResizeFileSystemResponse\x12k\n" +
-	"\x10DeleteFileSystem\x12*.zonhoren.phron.v1.DeleteFileSystemRequest\x1a+.zonhoren.phron.v1.DeleteFileSystemResponse\x12\\\n" +
-	"\vAttachMount\x12%.zonhoren.phron.v1.AttachMountRequest\x1a&.zonhoren.phron.v1.AttachMountResponse\x12\\\n" +
-	"\vDetachMount\x12%.zonhoren.phron.v1.DetachMountRequest\x1a&.zonhoren.phron.v1.DetachMountResponse\x12Y\n" +
+	"fileSystem2\xd2\b\n" +
+	"\x11FileSystemService\x12n\n" +
+	"\x0fQuoteFileSystem\x12).zonhoren.phron.v1.QuoteFileSystemRequest\x1a*.zonhoren.phron.v1.QuoteFileSystemResponse\"\x04\x88\xb5\x18\x01\x12q\n" +
+	"\x10CreateFileSystem\x12*.zonhoren.phron.v1.CreateFileSystemRequest\x1a+.zonhoren.phron.v1.CreateFileSystemResponse\"\x04\x88\xb5\x18\x03\x12h\n" +
+	"\rGetFileSystem\x12'.zonhoren.phron.v1.GetFileSystemRequest\x1a(.zonhoren.phron.v1.GetFileSystemResponse\"\x04\x88\xb5\x18\x01\x12n\n" +
+	"\x0fListFileSystems\x12).zonhoren.phron.v1.ListFileSystemsRequest\x1a*.zonhoren.phron.v1.ListFileSystemsResponse\"\x04\x88\xb5\x18\x01\x12q\n" +
+	"\x10ResizeFileSystem\x12*.zonhoren.phron.v1.ResizeFileSystemRequest\x1a+.zonhoren.phron.v1.ResizeFileSystemResponse\"\x04\x88\xb5\x18\x02\x12q\n" +
+	"\x10DeleteFileSystem\x12*.zonhoren.phron.v1.DeleteFileSystemRequest\x1a+.zonhoren.phron.v1.DeleteFileSystemResponse\"\x04\x88\xb5\x18\x03\x12b\n" +
+	"\vAttachMount\x12%.zonhoren.phron.v1.AttachMountRequest\x1a&.zonhoren.phron.v1.AttachMountResponse\"\x04\x88\xb5\x18\x02\x12b\n" +
+	"\vDetachMount\x12%.zonhoren.phron.v1.DetachMountRequest\x1a&.zonhoren.phron.v1.DetachMountResponse\"\x04\x88\xb5\x18\x02\x12_\n" +
 	"\n" +
-	"ListMounts\x12$.zonhoren.phron.v1.ListMountsRequest\x1a%.zonhoren.phron.v1.ListMountsResponse\x12k\n" +
-	"\x10ResyncFileSystem\x12*.zonhoren.phron.v1.ResyncFileSystemRequest\x1a+.zonhoren.phron.v1.ResyncFileSystemResponseB8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
+	"ListMounts\x12$.zonhoren.phron.v1.ListMountsRequest\x1a%.zonhoren.phron.v1.ListMountsResponse\"\x04\x88\xb5\x18\x01\x12q\n" +
+	"\x10ResyncFileSystem\x12*.zonhoren.phron.v1.ResyncFileSystemRequest\x1a+.zonhoren.phron.v1.ResyncFileSystemResponse\"\x04\x88\xb5\x18\x02B8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
 
 var (
 	file_zonhoren_phron_v1_filesystem_proto_rawDescOnce sync.Once
@@ -1298,6 +1298,7 @@ func file_zonhoren_phron_v1_filesystem_proto_init() {
 		return
 	}
 	file_zonhoren_phron_v1_filesystem_common_proto_init()
+	file_zonhoren_phron_v1_operation_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
