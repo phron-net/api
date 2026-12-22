@@ -770,7 +770,7 @@ message Ipv4Address {
   bool main = 6;
   // The reverse DNS name (PTR) set for the address with
   // SetIpv4AddressReverseDns. Empty while none is set; other servers then find
-  // the default name the provider gives the address.
+  // the address's default name.
   string reverse_dns = 7;
   Ipv4AddressState state = 8;
   google.protobuf.Timestamp created_at = 9;
