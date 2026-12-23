@@ -4679,9 +4679,15 @@ type DeleteServerDiskBackupRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	ServerId string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
 	// The id of a ServerDiskBackup whose kind is ON_DEMAND or PRE_RESTORE.
-	DiskBackupId  string `protobuf:"bytes,2,opt,name=disk_backup_id,json=diskBackupId,proto3" json:"disk_backup_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	DiskBackupId string `protobuf:"bytes,2,opt,name=disk_backup_id,json=diskBackupId,proto3" json:"disk_backup_id,omitempty"`
+	// Delete the disk backup even if it is the only copy of the Server's disk
+	// (ServerDiskBackup.only_copy_of_disk). The data on that disk is then lost
+	// for good. Without it such a delete is refused with FAILED_PRECONDITION. For
+	// any other disk backup it changes nothing, so it can always be sent. It lifts
+	// no other refusal.
+	DiscardOnlyCopy bool `protobuf:"varint,3,opt,name=discard_only_copy,json=discardOnlyCopy,proto3" json:"discard_only_copy,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *DeleteServerDiskBackupRequest) Reset() {
@@ -4726,6 +4732,13 @@ func (x *DeleteServerDiskBackupRequest) GetDiskBackupId() string {
 		return x.DiskBackupId
 	}
 	return ""
+}
+
+func (x *DeleteServerDiskBackupRequest) GetDiscardOnlyCopy() bool {
+	if x != nil {
+		return x.DiscardOnlyCopy
+	}
+	return false
 }
 
 type DeleteServerDiskBackupResponse struct {
@@ -7477,10 +7490,11 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"f\n" +
 	"\x1eCreateServerDiskBackupResponse\x12D\n" +
 	"\vdisk_backup\x18\x01 \x01(\v2#.zonhoren.phron.v1.ServerDiskBackupR\n" +
-	"diskBackup\"b\n" +
+	"diskBackup\"\x8e\x01\n" +
 	"\x1dDeleteServerDiskBackupRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12$\n" +
-	"\x0edisk_backup_id\x18\x02 \x01(\tR\fdiskBackupId\"F\n" +
+	"\x0edisk_backup_id\x18\x02 \x01(\tR\fdiskBackupId\x12*\n" +
+	"\x11discard_only_copy\x18\x03 \x01(\bR\x0fdiscardOnlyCopy\"F\n" +
 	"\x1eDeleteServerDiskBackupResponse\x12$\n" +
 	"\x0edisk_backup_id\x18\x01 \x01(\tR\fdiskBackupId\"]\n" +
 	"\x18RestoreServerDiskRequest\x12\x1b\n" +

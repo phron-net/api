@@ -4138,9 +4138,15 @@ type ServerDiskBackup struct {
 	// How many bytes of the disk held data when it was backed up, once known.
 	// Use it to estimate how long saving or restoring the disk backup takes. Not
 	// charged.
-	DataBytes     *int64 `protobuf:"varint,11,opt,name=data_bytes,json=dataBytes,proto3,oneof" json:"data_bytes,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	DataBytes *int64 `protobuf:"varint,11,opt,name=data_bytes,json=dataBytes,proto3,oneof" json:"data_bytes,omitempty"`
+	// True for a "Before restore" copy that is the only copy of its Server's disk
+	// as it was before a restore that has not succeeded. expires_at moves forward
+	// while this is true. It becomes false once a restore of the Server works, or
+	// the Server is deleted. Deleting the disk backup while this is true needs
+	// DeleteServerDiskBackupRequest.discard_only_copy.
+	OnlyCopyOfDisk bool `protobuf:"varint,12,opt,name=only_copy_of_disk,json=onlyCopyOfDisk,proto3" json:"only_copy_of_disk,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ServerDiskBackup) Reset() {
@@ -4248,6 +4254,13 @@ func (x *ServerDiskBackup) GetDataBytes() int64 {
 		return *x.DataBytes
 	}
 	return 0
+}
+
+func (x *ServerDiskBackup) GetOnlyCopyOfDisk() bool {
+	if x != nil {
+		return x.OnlyCopyOfDisk
+	}
+	return false
 }
 
 // One hour of a Server's network traffic. "In" is traffic the Server received
@@ -4619,7 +4632,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\n" +
 	"bytes_done\x18\x01 \x01(\x03R\tbytesDone\x12\x1f\n" +
 	"\vbytes_total\x18\x02 \x01(\x03R\n" +
-	"bytesTotal\"\xb6\x04\n" +
+	"bytesTotal\"\xe1\x04\n" +
 	"\x10ServerDiskBackup\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tserver_id\x18\x02 \x01(\tR\bserverId\x12;\n" +
@@ -4636,7 +4649,8 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\bprogress\x18\n" +
 	" \x01(\v2+.zonhoren.phron.v1.ServerDiskBackupProgressH\x02R\bprogress\x88\x01\x01\x12\"\n" +
 	"\n" +
-	"data_bytes\x18\v \x01(\x03H\x03R\tdataBytes\x88\x01\x01B\r\n" +
+	"data_bytes\x18\v \x01(\x03H\x03R\tdataBytes\x88\x01\x01\x12)\n" +
+	"\x11only_copy_of_disk\x18\f \x01(\bR\x0eonlyCopyOfDiskB\r\n" +
 	"\v_size_bytesB\r\n" +
 	"\v_expires_atB\v\n" +
 	"\t_progressB\r\n" +

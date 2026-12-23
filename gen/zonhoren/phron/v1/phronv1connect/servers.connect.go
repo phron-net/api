@@ -528,7 +528,9 @@ type ServerServiceClient interface {
 	CreateServerDiskBackup(context.Context, *connect.Request[v1.CreateServerDiskBackupRequest]) (*connect.Response[v1.CreateServerDiskBackupResponse], error)
 	// DeleteServerDiskBackup deletes an on-demand disk backup or a "Before
 	// restore" copy. FAILED_PRECONDITION for a scheduled disk backup: those expire
-	// by themselves. Idempotent.
+	// by themselves. FAILED_PRECONDITION too for the only copy of a Server's disk
+	// (ServerDiskBackup.only_copy_of_disk) unless discard_only_copy is set.
+	// Idempotent.
 	DeleteServerDiskBackup(context.Context, *connect.Request[v1.DeleteServerDiskBackupRequest]) (*connect.Response[v1.DeleteServerDiskBackupResponse], error)
 	// RestoreServerDisk replaces a live Server's disk with the contents of one of
 	// its own disk backups. Only the disk is restored: the Server keeps its
@@ -1770,7 +1772,9 @@ type ServerServiceHandler interface {
 	CreateServerDiskBackup(context.Context, *connect.Request[v1.CreateServerDiskBackupRequest]) (*connect.Response[v1.CreateServerDiskBackupResponse], error)
 	// DeleteServerDiskBackup deletes an on-demand disk backup or a "Before
 	// restore" copy. FAILED_PRECONDITION for a scheduled disk backup: those expire
-	// by themselves. Idempotent.
+	// by themselves. FAILED_PRECONDITION too for the only copy of a Server's disk
+	// (ServerDiskBackup.only_copy_of_disk) unless discard_only_copy is set.
+	// Idempotent.
 	DeleteServerDiskBackup(context.Context, *connect.Request[v1.DeleteServerDiskBackupRequest]) (*connect.Response[v1.DeleteServerDiskBackupResponse], error)
 	// RestoreServerDisk replaces a live Server's disk with the contents of one of
 	// its own disk backups. Only the disk is restored: the Server keeps its
