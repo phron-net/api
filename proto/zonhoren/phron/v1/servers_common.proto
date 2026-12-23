@@ -1043,6 +1043,12 @@ message ServerDiskBackup {
   // Use it to estimate how long saving or restoring the disk backup takes. Not
   // charged.
   optional int64 data_bytes = 11;
+  // True for a "Before restore" copy that is the only copy of its Server's disk
+  // as it was before a restore that has not succeeded. expires_at moves forward
+  // while this is true. It becomes false once a restore of the Server works, or
+  // the Server is deleted. Deleting the disk backup while this is true needs
+  // DeleteServerDiskBackupRequest.discard_only_copy.
+  bool only_copy_of_disk = 12;
 }
 
 // One hour of a Server's network traffic. "In" is traffic the Server received

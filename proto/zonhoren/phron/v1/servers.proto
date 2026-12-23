@@ -439,7 +439,9 @@ service ServerService {
   }
   // DeleteServerDiskBackup deletes an on-demand disk backup or a "Before
   // restore" copy. FAILED_PRECONDITION for a scheduled disk backup: those expire
-  // by themselves. Idempotent.
+  // by themselves. FAILED_PRECONDITION too for the only copy of a Server's disk
+  // (ServerDiskBackup.only_copy_of_disk) unless discard_only_copy is set.
+  // Idempotent.
   rpc DeleteServerDiskBackup(DeleteServerDiskBackupRequest) returns (DeleteServerDiskBackupResponse) {
     option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
   }
@@ -1587,6 +1589,12 @@ message DeleteServerDiskBackupRequest {
   string server_id = 1;
   // The id of a ServerDiskBackup whose kind is ON_DEMAND or PRE_RESTORE.
   string disk_backup_id = 2;
+  // Delete the disk backup even if it is the only copy of the Server's disk
+  // (ServerDiskBackup.only_copy_of_disk). The data on that disk is then lost
+  // for good. Without it such a delete is refused with FAILED_PRECONDITION. For
+  // any other disk backup it changes nothing, so it can always be sent. It lifts
+  // no other refusal.
+  bool discard_only_copy = 3;
 }
 
 message DeleteServerDiskBackupResponse {
