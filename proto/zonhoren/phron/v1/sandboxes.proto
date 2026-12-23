@@ -146,8 +146,9 @@ service SandboxService {
   rpc ListSandboxes(ListSandboxesRequest) returns (ListSandboxesResponse) {
     option (operation_tier) = OPERATION_TIER_READ;
   }
-  // DeleteSandbox deletes a Sandbox and its state, for good. Billing for it stops
-  // when it is gone. The response carries the Sandbox in state DELETING; deleting
+  // DeleteSandbox deletes a Sandbox and its state, for good. Billing for its
+  // running time and its kept state stops at the delete; the data it sends to
+  // the internet is still billed. The response carries the Sandbox in state DELETING; deleting
   // a Sandbox that is already DELETING or DELETED answers the Sandbox as it is, so
   // the call is idempotent. A quarantined Sandbox is read-only to its customer, so
   // its delete is FAILED_PRECONDITION until Phron releases it.
@@ -304,7 +305,7 @@ enum SandboxState {
   // customer until Phron releases it. Its files, memory and processes are
   // normally kept (see ResumeSandbox). Reading it is not affected.
   SANDBOX_STATE_QUARANTINED = 4;
-  // Being removed. Billing stops when the Sandbox is DELETED.
+  // Being removed. Its running time and kept state are no longer billed.
   SANDBOX_STATE_DELETING = 5;
   // Removed. Its record is kept.
   SANDBOX_STATE_DELETED = 6;
