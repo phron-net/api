@@ -8,8 +8,9 @@ import "zonhoren/phron/v1/operation.proto";
 option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 
 // SandboxService creates and runs Sandboxes: isolated Linux environments that
-// start from a Sandbox Template, serve their ports at preview URLs, pause with
-// their memory and processes kept, and are billed by the second while they run.
+// start from a Sandbox Template, serve their ports at preview URLs, pause,
+// normally with their memory and processes kept, and are billed by the second
+// while they run.
 //
 // Every call acts on the caller's own Organization (resolved from the verified
 // sign-in, never from a request field). A Sandbox, template, secret or Workspace
@@ -153,8 +154,8 @@ service SandboxService {
   rpc DeleteSandbox(DeleteSandboxRequest) returns (DeleteSandboxResponse) {
     option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
   }
-  // PauseSandbox pauses a running Sandbox with its memory, processes and files
-  // kept. Connections to it end: a command, a terminal, an SSH session, a
+  // PauseSandbox pauses a running Sandbox, normally with its memory, processes and
+  // files kept (see ResumeSandbox). Connections to it end: a command, a terminal, an SSH session, a
   // WebSocket or an event stream on a preview URL. It is billed for its kept state
   // only, from the moment it is PAUSED. Idempotent for a Sandbox that is already
   // PAUSED. FAILED_PRECONDITION while it is creating, deleting, quarantined or
@@ -162,8 +163,9 @@ service SandboxService {
   rpc PauseSandbox(PauseSandboxRequest) returns (PauseSandboxResponse) {
     option (operation_tier) = OPERATION_TIER_CHANGE;
   }
-  // ResumeSandbox resumes a paused Sandbox with its memory, processes and files as
-  // they were. A request to one of its URLs resumes it too, when its state allows
+  // ResumeSandbox resumes a paused Sandbox, normally with its memory, processes and
+  // files as they were. After an upgrade on Phron's side, a paused Sandbox can come
+  // back with its files only: start your programs again. A request to one of its URLs resumes it too, when its state allows
   // (see the URLs above). The size is fixed at creation, because the kept memory
   // belongs to it.
   //
@@ -178,7 +180,8 @@ service SandboxService {
     option (operation_tier) = OPERATION_TIER_CHANGE;
   }
   // ForkSandbox copies a Sandbox into count new Sandboxes, from 1 to 20, that each
-  // continue from the source's memory, processes and files. The source is paused
+  // normally continue from the source's memory, processes and files; after an
+  // upgrade on Phron's side a copy can start with the files only. The source is paused
   // for the copy and resumed afterwards if it was running. Every copy is a Sandbox
   // of its own, with its own id, URLs and bill. A copy starts with the source's
   // version, size, timeouts, egress policy and port settings. It has no
@@ -292,12 +295,12 @@ enum SandboxState {
   SANDBOX_STATE_CREATING = 1;
   // Accepts commands. Its usage is billed while it is in this state.
   SANDBOX_STATE_RUNNING = 2;
-  // Paused with its memory and processes kept. It is billed for its kept state
-  // only.
+  // Paused, normally with its memory and processes kept (see ResumeSandbox). It is
+  // billed for its kept state only.
   SANDBOX_STATE_PAUSED = 3;
   // Under review: its network traffic is stopped and it is read-only to its
-  // customer until Phron releases it. Its state, files and processes are kept.
-  // Reading it is not affected.
+  // customer until Phron releases it. Its files, memory and processes are
+  // normally kept (see ResumeSandbox). Reading it is not affected.
   SANDBOX_STATE_QUARANTINED = 4;
   // Being removed. Billing stops when the Sandbox is DELETED.
   SANDBOX_STATE_DELETING = 5;
