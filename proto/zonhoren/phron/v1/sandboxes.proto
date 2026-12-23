@@ -206,9 +206,10 @@ service SandboxService {
   rpc SetSandboxTimeouts(SetSandboxTimeoutsRequest) returns (SetSandboxTimeoutsResponse) {
     option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
   }
-  // SetSandboxEgressPolicy replaces a Sandbox's egress policy as a whole, and
-  // applies it to the running Sandbox at once. It is INVALID_ARGUMENT for a rule
-  // that does not parse, for more than 100 rules, and the message names the rule.
+  // SetSandboxEgressPolicy replaces a Sandbox's egress policy as a whole. It
+  // applies at once to the running Sandbox's new connections; a connection that is
+  // already open can stay open. It is INVALID_ARGUMENT for a rule that does not
+  // parse, for more than 100 rules, and the message names the rule.
   rpc SetSandboxEgressPolicy(SetSandboxEgressPolicyRequest) returns (SetSandboxEgressPolicyResponse) {
     option (operation_tier) = OPERATION_TIER_CHANGE;
   }

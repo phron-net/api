@@ -59,6 +59,90 @@ enum WorkspaceState {
   WORKSPACE_STATE_SUSPENDED = 2;
 }
 
+// Who acted, in an audit log entry. More values may be added.
+enum AuditActorType {
+  AUDIT_ACTOR_TYPE_UNSPECIFIED = 0;
+  // A member or API client of your Organization, named in actor_id.
+  AUDIT_ACTOR_TYPE_ORGANIZATION = 1;
+  // Phron: the platform or its support staff, for example a restart after a
+  // hardware fault or a stop when the balance ran out.
+  AUDIT_ACTOR_TYPE_PHRON = 2;
+  // A request to a Sandbox's address, which resumed it. It may come from
+  // anyone who can reach that address.
+  AUDIT_ACTOR_TYPE_SANDBOX_ADDRESS = 3;
+  // The entry does not say who acted.
+  AUDIT_ACTOR_TYPE_NOT_RECORDED = 4;
+}
+
+// One entry of the audit log: one action on a Server or a Sandbox.
+message AuditLogEntry {
+  string id = 1;
+  google.protobuf.Timestamp time = 2;
+  AuditActorType actor_type = 3;
+  // The member or API client that acted. Set only when actor_type is
+  // ORGANIZATION.
+  string actor_id = 4;
+  // What happened, as a stable dotted name such as "server.create",
+  // "server.stop" or "sandbox.delete". New names are added over time; show a
+  // name you do not know as it is.
+  string action = 5;
+  // "server" or "sandbox". More resource types may be added.
+  string resource_type = 6;
+  string resource_id = 7;
+  // The resource's name, also when it has since been deleted.
+  string resource_name = 8;
+  string workspace_id = 9;
+  // Facts about the action. A key is present only when it is known, and more
+  // keys and values may be added. Numbers and booleans are written as text.
+  //
+  //  - server.create, sandbox.create: name, location
+  //  - server.start, server.stop, server.reboot: from_state, to_state (a
+  //    Server state such as "running" or "stopped"), restarted ("true" when a
+  //    reboot restarted the Server to apply a change)
+  //  - server.resize, server.resize.order: from.tier, from.vcpus,
+  //    from.memory_gib, from.disk_gib, to.tier, to.vcpus, to.memory_gib,
+  //    to.disk_gib
+  //  - server.series.change: from_series, to_series
+  //  - server.firewall.replace: default_inbound, default_outbound ("accept"
+  //    or "drop")
+  //  - server.reverse_dns.set: from, to
+  //  - server.install_media.attach, server.install_media.detach,
+  //    server.backup.create: name
+  //  - server.console.close, server.screen.close, server.connect.close,
+  //    sandbox.terminal.close, sandbox.ssh.close: seconds, ended ("failed" when
+  //    the session could not be opened; absent otherwise). Such a session has
+  //    its .open entry too, and its .close entry has no seconds
+  //  - server.tunnel.open: port; server.tunnel.close: port, seconds
+  //  - sandbox.pause: reason, one of "idle", "balance", "suspended" or
+  //    "capacity"; absent otherwise
+  //  - sandbox.timeouts.set: the timeouts that changed, of
+  //    idle_timeout_seconds, max_lifetime_seconds ("0" is no limit) and
+  //    paused_retention_seconds
+  //  - sandbox.port_access.set: port, access ("public" or "private")
+  //  - sandbox.stable_name.set: name, auth ("bearer_token" or "api_key")
+  map<string, string> details = 10;
+}
+
+message ListAuditLogRequest {
+  // Only this Workspace's entries. Empty is every Workspace you can see.
+  string workspace_id = 1;
+  // Only entries about "server" or "sandbox" resources. Empty is all of them.
+  string resource_type = 2;
+  // Only entries about this Server or Sandbox.
+  string resource_id = 3;
+  // How many entries to return, 1 to 200. 0 is 50.
+  int32 page_size = 4;
+  // next_page_token of the previous call, with the same filters.
+  string page_token = 5;
+}
+
+message ListAuditLogResponse {
+  // Newest first.
+  repeated AuditLogEntry entries = 1;
+  // Empty when there are no older entries.
+  string next_page_token = 2;
+}
+
 // WorkspaceService defines the customer operations on the Workspaces of the
 // calling Organization. The Organization is always the verified caller's,
 // never a request field; a Workspace id of another Organization answers
@@ -147,6 +231,14 @@ service WorkspaceService {
   }
   // Roles on a Workspace are given to people on your account's Members page and to API clients in the console
   // (an API client can hold its Role in one Workspace only), not through this service.
+
+  // Lists who did what to your Servers and Sandboxes, and when, newest first.
+  // You see the Workspaces your Role covers. NOT_FOUND for a Workspace that is
+  // not yours; INVALID_ARGUMENT for an unknown resource_type, a page_size over
+  // 200 or a page_token not from this call.
+  rpc ListAuditLog(ListAuditLogRequest) returns (ListAuditLogResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
 }
 
 message ListWorkspacesRequest {
