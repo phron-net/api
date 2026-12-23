@@ -74,6 +74,68 @@ func (WorkspaceState) EnumDescriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{0}
 }
 
+// Who acted, in an audit log entry. More values may be added.
+type AuditActorType int32
+
+const (
+	AuditActorType_AUDIT_ACTOR_TYPE_UNSPECIFIED AuditActorType = 0
+	// A member or API client of your Organization, named in actor_id.
+	AuditActorType_AUDIT_ACTOR_TYPE_ORGANIZATION AuditActorType = 1
+	// Phron: the platform or its support staff, for example a restart after a
+	// hardware fault or a stop when the balance ran out.
+	AuditActorType_AUDIT_ACTOR_TYPE_PHRON AuditActorType = 2
+	// A request to a Sandbox's address, which resumed it. It may come from
+	// anyone who can reach that address.
+	AuditActorType_AUDIT_ACTOR_TYPE_SANDBOX_ADDRESS AuditActorType = 3
+	// The entry does not say who acted.
+	AuditActorType_AUDIT_ACTOR_TYPE_NOT_RECORDED AuditActorType = 4
+)
+
+// Enum value maps for AuditActorType.
+var (
+	AuditActorType_name = map[int32]string{
+		0: "AUDIT_ACTOR_TYPE_UNSPECIFIED",
+		1: "AUDIT_ACTOR_TYPE_ORGANIZATION",
+		2: "AUDIT_ACTOR_TYPE_PHRON",
+		3: "AUDIT_ACTOR_TYPE_SANDBOX_ADDRESS",
+		4: "AUDIT_ACTOR_TYPE_NOT_RECORDED",
+	}
+	AuditActorType_value = map[string]int32{
+		"AUDIT_ACTOR_TYPE_UNSPECIFIED":     0,
+		"AUDIT_ACTOR_TYPE_ORGANIZATION":    1,
+		"AUDIT_ACTOR_TYPE_PHRON":           2,
+		"AUDIT_ACTOR_TYPE_SANDBOX_ADDRESS": 3,
+		"AUDIT_ACTOR_TYPE_NOT_RECORDED":    4,
+	}
+)
+
+func (x AuditActorType) Enum() *AuditActorType {
+	p := new(AuditActorType)
+	*p = x
+	return p
+}
+
+func (x AuditActorType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AuditActorType) Descriptor() protoreflect.EnumDescriptor {
+	return file_zonhoren_phron_v1_workspaces_proto_enumTypes[1].Descriptor()
+}
+
+func (AuditActorType) Type() protoreflect.EnumType {
+	return &file_zonhoren_phron_v1_workspaces_proto_enumTypes[1]
+}
+
+func (x AuditActorType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AuditActorType.Descriptor instead.
+func (AuditActorType) EnumDescriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{1}
+}
+
 // The Service a cost line belongs to.
 type CostService int32
 
@@ -122,11 +184,11 @@ func (x CostService) String() string {
 }
 
 func (CostService) Descriptor() protoreflect.EnumDescriptor {
-	return file_zonhoren_phron_v1_workspaces_proto_enumTypes[1].Descriptor()
+	return file_zonhoren_phron_v1_workspaces_proto_enumTypes[2].Descriptor()
 }
 
 func (CostService) Type() protoreflect.EnumType {
-	return &file_zonhoren_phron_v1_workspaces_proto_enumTypes[1]
+	return &file_zonhoren_phron_v1_workspaces_proto_enumTypes[2]
 }
 
 func (x CostService) Number() protoreflect.EnumNumber {
@@ -135,7 +197,7 @@ func (x CostService) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CostService.Descriptor instead.
 func (CostService) EnumDescriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{1}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{2}
 }
 
 // A Workspace: the unit that holds billable Phron resources (Servers, Image
@@ -277,6 +339,293 @@ func (x *Workspace) GetMaxVcpus() uint32 {
 	return 0
 }
 
+// One entry of the audit log: one action on a Server or a Sandbox.
+type AuditLogEntry struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Time      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=time,proto3" json:"time,omitempty"`
+	ActorType AuditActorType         `protobuf:"varint,3,opt,name=actor_type,json=actorType,proto3,enum=zonhoren.phron.v1.AuditActorType" json:"actor_type,omitempty"`
+	// The member or API client that acted. Set only when actor_type is
+	// ORGANIZATION.
+	ActorId string `protobuf:"bytes,4,opt,name=actor_id,json=actorId,proto3" json:"actor_id,omitempty"`
+	// What happened, as a stable dotted name such as "server.create",
+	// "server.stop" or "sandbox.delete". New names are added over time; show a
+	// name you do not know as it is.
+	Action string `protobuf:"bytes,5,opt,name=action,proto3" json:"action,omitempty"`
+	// "server" or "sandbox". More resource types may be added.
+	ResourceType string `protobuf:"bytes,6,opt,name=resource_type,json=resourceType,proto3" json:"resource_type,omitempty"`
+	ResourceId   string `protobuf:"bytes,7,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
+	// The resource's name, also when it has since been deleted.
+	ResourceName string `protobuf:"bytes,8,opt,name=resource_name,json=resourceName,proto3" json:"resource_name,omitempty"`
+	WorkspaceId  string `protobuf:"bytes,9,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	// Facts about the action. A key is present only when it is known, and more
+	// keys and values may be added. Numbers and booleans are written as text.
+	//
+	//  - server.create, sandbox.create: name, location
+	//  - server.start, server.stop, server.reboot: from_state, to_state (a
+	//    Server state such as "running" or "stopped"), restarted ("true" when a
+	//    reboot restarted the Server to apply a change)
+	//  - server.resize, server.resize.order: from.tier, from.vcpus,
+	//    from.memory_gib, from.disk_gib, to.tier, to.vcpus, to.memory_gib,
+	//    to.disk_gib
+	//  - server.series.change: from_series, to_series
+	//  - server.firewall.replace: default_inbound, default_outbound ("accept"
+	//    or "drop")
+	//  - server.reverse_dns.set: from, to
+	//  - server.install_media.attach, server.install_media.detach,
+	//    server.backup.create: name
+	//  - server.console.close, server.screen.close, server.connect.close,
+	//    sandbox.terminal.close, sandbox.ssh.close: seconds, ended ("failed" when
+	//    the session could not be opened; absent otherwise). Such a session has
+	//    its .open entry too, and its .close entry has no seconds
+	//  - server.tunnel.open: port; server.tunnel.close: port, seconds
+	//  - sandbox.pause: reason, one of "idle", "balance", "suspended" or
+	//    "capacity"; absent otherwise
+	//  - sandbox.timeouts.set: the timeouts that changed, of
+	//    idle_timeout_seconds, max_lifetime_seconds ("0" is no limit) and
+	//    paused_retention_seconds
+	//  - sandbox.port_access.set: port, access ("public" or "private")
+	//  - sandbox.stable_name.set: name, auth ("bearer_token" or "api_key")
+	Details       map[string]string `protobuf:"bytes,10,rep,name=details,proto3" json:"details,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AuditLogEntry) Reset() {
+	*x = AuditLogEntry{}
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuditLogEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuditLogEntry) ProtoMessage() {}
+
+func (x *AuditLogEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuditLogEntry.ProtoReflect.Descriptor instead.
+func (*AuditLogEntry) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *AuditLogEntry) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Time
+	}
+	return nil
+}
+
+func (x *AuditLogEntry) GetActorType() AuditActorType {
+	if x != nil {
+		return x.ActorType
+	}
+	return AuditActorType_AUDIT_ACTOR_TYPE_UNSPECIFIED
+}
+
+func (x *AuditLogEntry) GetActorId() string {
+	if x != nil {
+		return x.ActorId
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetResourceType() string {
+	if x != nil {
+		return x.ResourceType
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetResourceId() string {
+	if x != nil {
+		return x.ResourceId
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetResourceName() string {
+	if x != nil {
+		return x.ResourceName
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetDetails() map[string]string {
+	if x != nil {
+		return x.Details
+	}
+	return nil
+}
+
+type ListAuditLogRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Only this Workspace's entries. Empty is every Workspace you can see.
+	WorkspaceId string `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	// Only entries about "server" or "sandbox" resources. Empty is all of them.
+	ResourceType string `protobuf:"bytes,2,opt,name=resource_type,json=resourceType,proto3" json:"resource_type,omitempty"`
+	// Only entries about this Server or Sandbox.
+	ResourceId string `protobuf:"bytes,3,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
+	// How many entries to return, 1 to 200. 0 is 50.
+	PageSize int32 `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// next_page_token of the previous call, with the same filters.
+	PageToken     string `protobuf:"bytes,5,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAuditLogRequest) Reset() {
+	*x = ListAuditLogRequest{}
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAuditLogRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAuditLogRequest) ProtoMessage() {}
+
+func (x *ListAuditLogRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAuditLogRequest.ProtoReflect.Descriptor instead.
+func (*ListAuditLogRequest) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ListAuditLogRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *ListAuditLogRequest) GetResourceType() string {
+	if x != nil {
+		return x.ResourceType
+	}
+	return ""
+}
+
+func (x *ListAuditLogRequest) GetResourceId() string {
+	if x != nil {
+		return x.ResourceId
+	}
+	return ""
+}
+
+func (x *ListAuditLogRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListAuditLogRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type ListAuditLogResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Newest first.
+	Entries []*AuditLogEntry `protobuf:"bytes,1,rep,name=entries,proto3" json:"entries,omitempty"`
+	// Empty when there are no older entries.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAuditLogResponse) Reset() {
+	*x = ListAuditLogResponse{}
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAuditLogResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAuditLogResponse) ProtoMessage() {}
+
+func (x *ListAuditLogResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAuditLogResponse.ProtoReflect.Descriptor instead.
+func (*ListAuditLogResponse) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ListAuditLogResponse) GetEntries() []*AuditLogEntry {
+	if x != nil {
+		return x.Entries
+	}
+	return nil
+}
+
+func (x *ListAuditLogResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
 type ListWorkspacesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// When not empty, only the Workspaces whose external_ref is exactly this.
@@ -287,7 +636,7 @@ type ListWorkspacesRequest struct {
 
 func (x *ListWorkspacesRequest) Reset() {
 	*x = ListWorkspacesRequest{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[1]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -299,7 +648,7 @@ func (x *ListWorkspacesRequest) String() string {
 func (*ListWorkspacesRequest) ProtoMessage() {}
 
 func (x *ListWorkspacesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[1]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -312,7 +661,7 @@ func (x *ListWorkspacesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkspacesRequest.ProtoReflect.Descriptor instead.
 func (*ListWorkspacesRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{1}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ListWorkspacesRequest) GetExternalRef() string {
@@ -331,7 +680,7 @@ type ListWorkspacesResponse struct {
 
 func (x *ListWorkspacesResponse) Reset() {
 	*x = ListWorkspacesResponse{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[2]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -343,7 +692,7 @@ func (x *ListWorkspacesResponse) String() string {
 func (*ListWorkspacesResponse) ProtoMessage() {}
 
 func (x *ListWorkspacesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[2]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -356,7 +705,7 @@ func (x *ListWorkspacesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkspacesResponse.ProtoReflect.Descriptor instead.
 func (*ListWorkspacesResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{2}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListWorkspacesResponse) GetWorkspaces() []*Workspace {
@@ -384,7 +733,7 @@ type CreateWorkspaceRequest struct {
 
 func (x *CreateWorkspaceRequest) Reset() {
 	*x = CreateWorkspaceRequest{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[3]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -396,7 +745,7 @@ func (x *CreateWorkspaceRequest) String() string {
 func (*CreateWorkspaceRequest) ProtoMessage() {}
 
 func (x *CreateWorkspaceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[3]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -409,7 +758,7 @@ func (x *CreateWorkspaceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWorkspaceRequest.ProtoReflect.Descriptor instead.
 func (*CreateWorkspaceRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{3}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CreateWorkspaceRequest) GetName() string {
@@ -442,7 +791,7 @@ type CreateWorkspaceResponse struct {
 
 func (x *CreateWorkspaceResponse) Reset() {
 	*x = CreateWorkspaceResponse{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[4]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -454,7 +803,7 @@ func (x *CreateWorkspaceResponse) String() string {
 func (*CreateWorkspaceResponse) ProtoMessage() {}
 
 func (x *CreateWorkspaceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[4]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -467,7 +816,7 @@ func (x *CreateWorkspaceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWorkspaceResponse.ProtoReflect.Descriptor instead.
 func (*CreateWorkspaceResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{4}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CreateWorkspaceResponse) GetWorkspace() *Workspace {
@@ -491,7 +840,7 @@ type RenameWorkspaceRequest struct {
 
 func (x *RenameWorkspaceRequest) Reset() {
 	*x = RenameWorkspaceRequest{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[5]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -503,7 +852,7 @@ func (x *RenameWorkspaceRequest) String() string {
 func (*RenameWorkspaceRequest) ProtoMessage() {}
 
 func (x *RenameWorkspaceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[5]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -516,7 +865,7 @@ func (x *RenameWorkspaceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameWorkspaceRequest.ProtoReflect.Descriptor instead.
 func (*RenameWorkspaceRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{5}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RenameWorkspaceRequest) GetWorkspaceId() string {
@@ -549,7 +898,7 @@ type RenameWorkspaceResponse struct {
 
 func (x *RenameWorkspaceResponse) Reset() {
 	*x = RenameWorkspaceResponse{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[6]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -561,7 +910,7 @@ func (x *RenameWorkspaceResponse) String() string {
 func (*RenameWorkspaceResponse) ProtoMessage() {}
 
 func (x *RenameWorkspaceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[6]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -574,7 +923,7 @@ func (x *RenameWorkspaceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameWorkspaceResponse.ProtoReflect.Descriptor instead.
 func (*RenameWorkspaceResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{6}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *RenameWorkspaceResponse) GetWorkspace() *Workspace {
@@ -599,7 +948,7 @@ type SetWorkspaceLimitsRequest struct {
 
 func (x *SetWorkspaceLimitsRequest) Reset() {
 	*x = SetWorkspaceLimitsRequest{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[7]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -611,7 +960,7 @@ func (x *SetWorkspaceLimitsRequest) String() string {
 func (*SetWorkspaceLimitsRequest) ProtoMessage() {}
 
 func (x *SetWorkspaceLimitsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[7]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -624,7 +973,7 @@ func (x *SetWorkspaceLimitsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetWorkspaceLimitsRequest.ProtoReflect.Descriptor instead.
 func (*SetWorkspaceLimitsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{7}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *SetWorkspaceLimitsRequest) GetWorkspaceId() string {
@@ -657,7 +1006,7 @@ type SetWorkspaceLimitsResponse struct {
 
 func (x *SetWorkspaceLimitsResponse) Reset() {
 	*x = SetWorkspaceLimitsResponse{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[8]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -669,7 +1018,7 @@ func (x *SetWorkspaceLimitsResponse) String() string {
 func (*SetWorkspaceLimitsResponse) ProtoMessage() {}
 
 func (x *SetWorkspaceLimitsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[8]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -682,7 +1031,7 @@ func (x *SetWorkspaceLimitsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetWorkspaceLimitsResponse.ProtoReflect.Descriptor instead.
 func (*SetWorkspaceLimitsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{8}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SetWorkspaceLimitsResponse) GetWorkspace() *Workspace {
@@ -702,7 +1051,7 @@ type SuspendWorkspaceRequest struct {
 
 func (x *SuspendWorkspaceRequest) Reset() {
 	*x = SuspendWorkspaceRequest{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[9]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -714,7 +1063,7 @@ func (x *SuspendWorkspaceRequest) String() string {
 func (*SuspendWorkspaceRequest) ProtoMessage() {}
 
 func (x *SuspendWorkspaceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[9]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -727,7 +1076,7 @@ func (x *SuspendWorkspaceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuspendWorkspaceRequest.ProtoReflect.Descriptor instead.
 func (*SuspendWorkspaceRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{9}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SuspendWorkspaceRequest) GetWorkspaceId() string {
@@ -746,7 +1095,7 @@ type SuspendWorkspaceResponse struct {
 
 func (x *SuspendWorkspaceResponse) Reset() {
 	*x = SuspendWorkspaceResponse{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[10]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -758,7 +1107,7 @@ func (x *SuspendWorkspaceResponse) String() string {
 func (*SuspendWorkspaceResponse) ProtoMessage() {}
 
 func (x *SuspendWorkspaceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[10]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -771,7 +1120,7 @@ func (x *SuspendWorkspaceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuspendWorkspaceResponse.ProtoReflect.Descriptor instead.
 func (*SuspendWorkspaceResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{10}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SuspendWorkspaceResponse) GetWorkspace() *Workspace {
@@ -791,7 +1140,7 @@ type ResumeWorkspaceRequest struct {
 
 func (x *ResumeWorkspaceRequest) Reset() {
 	*x = ResumeWorkspaceRequest{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[11]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -803,7 +1152,7 @@ func (x *ResumeWorkspaceRequest) String() string {
 func (*ResumeWorkspaceRequest) ProtoMessage() {}
 
 func (x *ResumeWorkspaceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[11]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -816,7 +1165,7 @@ func (x *ResumeWorkspaceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeWorkspaceRequest.ProtoReflect.Descriptor instead.
 func (*ResumeWorkspaceRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{11}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ResumeWorkspaceRequest) GetWorkspaceId() string {
@@ -835,7 +1184,7 @@ type ResumeWorkspaceResponse struct {
 
 func (x *ResumeWorkspaceResponse) Reset() {
 	*x = ResumeWorkspaceResponse{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[12]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -847,7 +1196,7 @@ func (x *ResumeWorkspaceResponse) String() string {
 func (*ResumeWorkspaceResponse) ProtoMessage() {}
 
 func (x *ResumeWorkspaceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[12]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -860,7 +1209,7 @@ func (x *ResumeWorkspaceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeWorkspaceResponse.ProtoReflect.Descriptor instead.
 func (*ResumeWorkspaceResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{12}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ResumeWorkspaceResponse) GetWorkspace() *Workspace {
@@ -879,7 +1228,7 @@ type DeleteWorkspaceRequest struct {
 
 func (x *DeleteWorkspaceRequest) Reset() {
 	*x = DeleteWorkspaceRequest{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[13]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -891,7 +1240,7 @@ func (x *DeleteWorkspaceRequest) String() string {
 func (*DeleteWorkspaceRequest) ProtoMessage() {}
 
 func (x *DeleteWorkspaceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[13]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -904,7 +1253,7 @@ func (x *DeleteWorkspaceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWorkspaceRequest.ProtoReflect.Descriptor instead.
 func (*DeleteWorkspaceRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{13}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeleteWorkspaceRequest) GetWorkspaceId() string {
@@ -923,7 +1272,7 @@ type DeleteWorkspaceResponse struct {
 
 func (x *DeleteWorkspaceResponse) Reset() {
 	*x = DeleteWorkspaceResponse{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[14]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -935,7 +1284,7 @@ func (x *DeleteWorkspaceResponse) String() string {
 func (*DeleteWorkspaceResponse) ProtoMessage() {}
 
 func (x *DeleteWorkspaceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[14]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -948,7 +1297,7 @@ func (x *DeleteWorkspaceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWorkspaceResponse.ProtoReflect.Descriptor instead.
 func (*DeleteWorkspaceResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{14}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *DeleteWorkspaceResponse) GetWorkspaceId() string {
@@ -972,7 +1321,7 @@ type GetWorkspaceCostRequest struct {
 
 func (x *GetWorkspaceCostRequest) Reset() {
 	*x = GetWorkspaceCostRequest{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[15]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -984,7 +1333,7 @@ func (x *GetWorkspaceCostRequest) String() string {
 func (*GetWorkspaceCostRequest) ProtoMessage() {}
 
 func (x *GetWorkspaceCostRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[15]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -997,7 +1346,7 @@ func (x *GetWorkspaceCostRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorkspaceCostRequest.ProtoReflect.Descriptor instead.
 func (*GetWorkspaceCostRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{15}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetWorkspaceCostRequest) GetWorkspaceId() string {
@@ -1046,7 +1395,7 @@ type WorkspaceCostLine struct {
 
 func (x *WorkspaceCostLine) Reset() {
 	*x = WorkspaceCostLine{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[16]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1058,7 +1407,7 @@ func (x *WorkspaceCostLine) String() string {
 func (*WorkspaceCostLine) ProtoMessage() {}
 
 func (x *WorkspaceCostLine) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[16]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1071,7 +1420,7 @@ func (x *WorkspaceCostLine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkspaceCostLine.ProtoReflect.Descriptor instead.
 func (*WorkspaceCostLine) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{16}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *WorkspaceCostLine) GetDate() string {
@@ -1139,7 +1488,7 @@ type GetWorkspaceCostResponse struct {
 
 func (x *GetWorkspaceCostResponse) Reset() {
 	*x = GetWorkspaceCostResponse{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[17]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1151,7 +1500,7 @@ func (x *GetWorkspaceCostResponse) String() string {
 func (*GetWorkspaceCostResponse) ProtoMessage() {}
 
 func (x *GetWorkspaceCostResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[17]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1164,7 +1513,7 @@ func (x *GetWorkspaceCostResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorkspaceCostResponse.ProtoReflect.Descriptor instead.
 func (*GetWorkspaceCostResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{17}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetWorkspaceCostResponse) GetWorkspaceId() string {
@@ -1217,7 +1566,7 @@ type ListWorkspaceCostsRequest struct {
 
 func (x *ListWorkspaceCostsRequest) Reset() {
 	*x = ListWorkspaceCostsRequest{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[18]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1229,7 +1578,7 @@ func (x *ListWorkspaceCostsRequest) String() string {
 func (*ListWorkspaceCostsRequest) ProtoMessage() {}
 
 func (x *ListWorkspaceCostsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[18]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1242,7 +1591,7 @@ func (x *ListWorkspaceCostsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkspaceCostsRequest.ProtoReflect.Descriptor instead.
 func (*ListWorkspaceCostsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{18}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ListWorkspaceCostsRequest) GetMonth() string {
@@ -1296,7 +1645,7 @@ type WorkspaceMonthCost struct {
 
 func (x *WorkspaceMonthCost) Reset() {
 	*x = WorkspaceMonthCost{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[19]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1308,7 +1657,7 @@ func (x *WorkspaceMonthCost) String() string {
 func (*WorkspaceMonthCost) ProtoMessage() {}
 
 func (x *WorkspaceMonthCost) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[19]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1321,7 +1670,7 @@ func (x *WorkspaceMonthCost) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkspaceMonthCost.ProtoReflect.Descriptor instead.
 func (*WorkspaceMonthCost) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{19}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *WorkspaceMonthCost) GetWorkspaceId() string {
@@ -1408,7 +1757,7 @@ type WorkspaceServiceCost struct {
 
 func (x *WorkspaceServiceCost) Reset() {
 	*x = WorkspaceServiceCost{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[20]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1420,7 +1769,7 @@ func (x *WorkspaceServiceCost) String() string {
 func (*WorkspaceServiceCost) ProtoMessage() {}
 
 func (x *WorkspaceServiceCost) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[20]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1433,7 +1782,7 @@ func (x *WorkspaceServiceCost) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkspaceServiceCost.ProtoReflect.Descriptor instead.
 func (*WorkspaceServiceCost) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{20}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *WorkspaceServiceCost) GetService() CostService {
@@ -1484,7 +1833,7 @@ type OrganizationCostTotal struct {
 
 func (x *OrganizationCostTotal) Reset() {
 	*x = OrganizationCostTotal{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[21]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1496,7 +1845,7 @@ func (x *OrganizationCostTotal) String() string {
 func (*OrganizationCostTotal) ProtoMessage() {}
 
 func (x *OrganizationCostTotal) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[21]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1509,7 +1858,7 @@ func (x *OrganizationCostTotal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OrganizationCostTotal.ProtoReflect.Descriptor instead.
 func (*OrganizationCostTotal) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{21}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *OrganizationCostTotal) GetCurrency() string {
@@ -1563,7 +1912,7 @@ type ListWorkspaceCostsResponse struct {
 
 func (x *ListWorkspaceCostsResponse) Reset() {
 	*x = ListWorkspaceCostsResponse{}
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[22]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1575,7 +1924,7 @@ func (x *ListWorkspaceCostsResponse) String() string {
 func (*ListWorkspaceCostsResponse) ProtoMessage() {}
 
 func (x *ListWorkspaceCostsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[22]
+	mi := &file_zonhoren_phron_v1_workspaces_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1588,7 +1937,7 @@ func (x *ListWorkspaceCostsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkspaceCostsResponse.ProtoReflect.Descriptor instead.
 func (*ListWorkspaceCostsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{22}
+	return file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ListWorkspaceCostsResponse) GetMonth() string {
@@ -1650,7 +1999,35 @@ const file_zonhoren_phron_v1_workspaces_proto_rawDesc = "" +
 	"\x05state\x18\a \x01(\x0e2!.zonhoren.phron.v1.WorkspaceStateR\x05state\x12\x1f\n" +
 	"\vmax_servers\x18\b \x01(\rR\n" +
 	"maxServers\x12\x1b\n" +
-	"\tmax_vcpus\x18\t \x01(\rR\bmaxVcpus\":\n" +
+	"\tmax_vcpus\x18\t \x01(\rR\bmaxVcpus\"\xd7\x03\n" +
+	"\rAuditLogEntry\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12.\n" +
+	"\x04time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x04time\x12@\n" +
+	"\n" +
+	"actor_type\x18\x03 \x01(\x0e2!.zonhoren.phron.v1.AuditActorTypeR\tactorType\x12\x19\n" +
+	"\bactor_id\x18\x04 \x01(\tR\aactorId\x12\x16\n" +
+	"\x06action\x18\x05 \x01(\tR\x06action\x12#\n" +
+	"\rresource_type\x18\x06 \x01(\tR\fresourceType\x12\x1f\n" +
+	"\vresource_id\x18\a \x01(\tR\n" +
+	"resourceId\x12#\n" +
+	"\rresource_name\x18\b \x01(\tR\fresourceName\x12!\n" +
+	"\fworkspace_id\x18\t \x01(\tR\vworkspaceId\x12G\n" +
+	"\adetails\x18\n" +
+	" \x03(\v2-.zonhoren.phron.v1.AuditLogEntry.DetailsEntryR\adetails\x1a:\n" +
+	"\fDetailsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xba\x01\n" +
+	"\x13ListAuditLogRequest\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12#\n" +
+	"\rresource_type\x18\x02 \x01(\tR\fresourceType\x12\x1f\n" +
+	"\vresource_id\x18\x03 \x01(\tR\n" +
+	"resourceId\x12\x1b\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x05 \x01(\tR\tpageToken\"z\n" +
+	"\x14ListAuditLogResponse\x12:\n" +
+	"\aentries\x18\x01 \x03(\v2 .zonhoren.phron.v1.AuditLogEntryR\aentries\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\":\n" +
 	"\x15ListWorkspacesRequest\x12!\n" +
 	"\fexternal_ref\x18\x01 \x01(\tR\vexternalRef\"V\n" +
 	"\x16ListWorkspacesResponse\x12<\n" +
@@ -1748,7 +2125,13 @@ const file_zonhoren_phron_v1_workspaces_proto_rawDesc = "" +
 	"\x0eWorkspaceState\x12\x1f\n" +
 	"\x1bWORKSPACE_STATE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16WORKSPACE_STATE_ACTIVE\x10\x01\x12\x1d\n" +
-	"\x19WORKSPACE_STATE_SUSPENDED\x10\x02*\xd2\x01\n" +
+	"\x19WORKSPACE_STATE_SUSPENDED\x10\x02*\xba\x01\n" +
+	"\x0eAuditActorType\x12 \n" +
+	"\x1cAUDIT_ACTOR_TYPE_UNSPECIFIED\x10\x00\x12!\n" +
+	"\x1dAUDIT_ACTOR_TYPE_ORGANIZATION\x10\x01\x12\x1a\n" +
+	"\x16AUDIT_ACTOR_TYPE_PHRON\x10\x02\x12$\n" +
+	" AUDIT_ACTOR_TYPE_SANDBOX_ADDRESS\x10\x03\x12!\n" +
+	"\x1dAUDIT_ACTOR_TYPE_NOT_RECORDED\x10\x04*\xd2\x01\n" +
 	"\vCostService\x12\x1c\n" +
 	"\x18COST_SERVICE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14COST_SERVICE_SERVERS\x10\x01\x12\x1f\n" +
@@ -1756,7 +2139,7 @@ const file_zonhoren_phron_v1_workspaces_proto_rawDesc = "" +
 	"\x12COST_SERVICE_IMAGE\x10\x03\x12\x1c\n" +
 	"\x18COST_SERVICE_FILE_SYSTEM\x10\x04\x12\x1e\n" +
 	"\x1aCOST_SERVICE_LOAD_BALANCER\x10\x05\x12\x14\n" +
-	"\x10COST_SERVICE_LLM\x10\x062\x97\b\n" +
+	"\x10COST_SERVICE_LLM\x10\x062\xfe\b\n" +
 	"\x10WorkspaceService\x12k\n" +
 	"\x0eListWorkspaces\x12(.zonhoren.phron.v1.ListWorkspacesRequest\x1a).zonhoren.phron.v1.ListWorkspacesResponse\"\x04\x88\xb5\x18\x01\x12n\n" +
 	"\x0fCreateWorkspace\x12).zonhoren.phron.v1.CreateWorkspaceRequest\x1a*.zonhoren.phron.v1.CreateWorkspaceResponse\"\x04\x88\xb5\x18\x02\x12n\n" +
@@ -1766,7 +2149,8 @@ const file_zonhoren_phron_v1_workspaces_proto_rawDesc = "" +
 	"\x0fResumeWorkspace\x12).zonhoren.phron.v1.ResumeWorkspaceRequest\x1a*.zonhoren.phron.v1.ResumeWorkspaceResponse\"\x04\x88\xb5\x18\x02\x12n\n" +
 	"\x0fDeleteWorkspace\x12).zonhoren.phron.v1.DeleteWorkspaceRequest\x1a*.zonhoren.phron.v1.DeleteWorkspaceResponse\"\x04\x88\xb5\x18\x03\x12q\n" +
 	"\x10GetWorkspaceCost\x12*.zonhoren.phron.v1.GetWorkspaceCostRequest\x1a+.zonhoren.phron.v1.GetWorkspaceCostResponse\"\x04\x88\xb5\x18\x01\x12w\n" +
-	"\x12ListWorkspaceCosts\x12,.zonhoren.phron.v1.ListWorkspaceCostsRequest\x1a-.zonhoren.phron.v1.ListWorkspaceCostsResponse\"\x04\x88\xb5\x18\x01B8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
+	"\x12ListWorkspaceCosts\x12,.zonhoren.phron.v1.ListWorkspaceCostsRequest\x1a-.zonhoren.phron.v1.ListWorkspaceCostsResponse\"\x04\x88\xb5\x18\x01\x12e\n" +
+	"\fListAuditLog\x12&.zonhoren.phron.v1.ListAuditLogRequest\x1a'.zonhoren.phron.v1.ListAuditLogResponse\"\x04\x88\xb5\x18\x01B8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
 
 var (
 	file_zonhoren_phron_v1_workspaces_proto_rawDescOnce sync.Once
@@ -1780,75 +2164,86 @@ func file_zonhoren_phron_v1_workspaces_proto_rawDescGZIP() []byte {
 	return file_zonhoren_phron_v1_workspaces_proto_rawDescData
 }
 
-var file_zonhoren_phron_v1_workspaces_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_zonhoren_phron_v1_workspaces_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_zonhoren_phron_v1_workspaces_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_zonhoren_phron_v1_workspaces_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_zonhoren_phron_v1_workspaces_proto_goTypes = []any{
 	(WorkspaceState)(0),                // 0: zonhoren.phron.v1.WorkspaceState
-	(CostService)(0),                   // 1: zonhoren.phron.v1.CostService
-	(*Workspace)(nil),                  // 2: zonhoren.phron.v1.Workspace
-	(*ListWorkspacesRequest)(nil),      // 3: zonhoren.phron.v1.ListWorkspacesRequest
-	(*ListWorkspacesResponse)(nil),     // 4: zonhoren.phron.v1.ListWorkspacesResponse
-	(*CreateWorkspaceRequest)(nil),     // 5: zonhoren.phron.v1.CreateWorkspaceRequest
-	(*CreateWorkspaceResponse)(nil),    // 6: zonhoren.phron.v1.CreateWorkspaceResponse
-	(*RenameWorkspaceRequest)(nil),     // 7: zonhoren.phron.v1.RenameWorkspaceRequest
-	(*RenameWorkspaceResponse)(nil),    // 8: zonhoren.phron.v1.RenameWorkspaceResponse
-	(*SetWorkspaceLimitsRequest)(nil),  // 9: zonhoren.phron.v1.SetWorkspaceLimitsRequest
-	(*SetWorkspaceLimitsResponse)(nil), // 10: zonhoren.phron.v1.SetWorkspaceLimitsResponse
-	(*SuspendWorkspaceRequest)(nil),    // 11: zonhoren.phron.v1.SuspendWorkspaceRequest
-	(*SuspendWorkspaceResponse)(nil),   // 12: zonhoren.phron.v1.SuspendWorkspaceResponse
-	(*ResumeWorkspaceRequest)(nil),     // 13: zonhoren.phron.v1.ResumeWorkspaceRequest
-	(*ResumeWorkspaceResponse)(nil),    // 14: zonhoren.phron.v1.ResumeWorkspaceResponse
-	(*DeleteWorkspaceRequest)(nil),     // 15: zonhoren.phron.v1.DeleteWorkspaceRequest
-	(*DeleteWorkspaceResponse)(nil),    // 16: zonhoren.phron.v1.DeleteWorkspaceResponse
-	(*GetWorkspaceCostRequest)(nil),    // 17: zonhoren.phron.v1.GetWorkspaceCostRequest
-	(*WorkspaceCostLine)(nil),          // 18: zonhoren.phron.v1.WorkspaceCostLine
-	(*GetWorkspaceCostResponse)(nil),   // 19: zonhoren.phron.v1.GetWorkspaceCostResponse
-	(*ListWorkspaceCostsRequest)(nil),  // 20: zonhoren.phron.v1.ListWorkspaceCostsRequest
-	(*WorkspaceMonthCost)(nil),         // 21: zonhoren.phron.v1.WorkspaceMonthCost
-	(*WorkspaceServiceCost)(nil),       // 22: zonhoren.phron.v1.WorkspaceServiceCost
-	(*OrganizationCostTotal)(nil),      // 23: zonhoren.phron.v1.OrganizationCostTotal
-	(*ListWorkspaceCostsResponse)(nil), // 24: zonhoren.phron.v1.ListWorkspaceCostsResponse
-	(*timestamppb.Timestamp)(nil),      // 25: google.protobuf.Timestamp
+	(AuditActorType)(0),                // 1: zonhoren.phron.v1.AuditActorType
+	(CostService)(0),                   // 2: zonhoren.phron.v1.CostService
+	(*Workspace)(nil),                  // 3: zonhoren.phron.v1.Workspace
+	(*AuditLogEntry)(nil),              // 4: zonhoren.phron.v1.AuditLogEntry
+	(*ListAuditLogRequest)(nil),        // 5: zonhoren.phron.v1.ListAuditLogRequest
+	(*ListAuditLogResponse)(nil),       // 6: zonhoren.phron.v1.ListAuditLogResponse
+	(*ListWorkspacesRequest)(nil),      // 7: zonhoren.phron.v1.ListWorkspacesRequest
+	(*ListWorkspacesResponse)(nil),     // 8: zonhoren.phron.v1.ListWorkspacesResponse
+	(*CreateWorkspaceRequest)(nil),     // 9: zonhoren.phron.v1.CreateWorkspaceRequest
+	(*CreateWorkspaceResponse)(nil),    // 10: zonhoren.phron.v1.CreateWorkspaceResponse
+	(*RenameWorkspaceRequest)(nil),     // 11: zonhoren.phron.v1.RenameWorkspaceRequest
+	(*RenameWorkspaceResponse)(nil),    // 12: zonhoren.phron.v1.RenameWorkspaceResponse
+	(*SetWorkspaceLimitsRequest)(nil),  // 13: zonhoren.phron.v1.SetWorkspaceLimitsRequest
+	(*SetWorkspaceLimitsResponse)(nil), // 14: zonhoren.phron.v1.SetWorkspaceLimitsResponse
+	(*SuspendWorkspaceRequest)(nil),    // 15: zonhoren.phron.v1.SuspendWorkspaceRequest
+	(*SuspendWorkspaceResponse)(nil),   // 16: zonhoren.phron.v1.SuspendWorkspaceResponse
+	(*ResumeWorkspaceRequest)(nil),     // 17: zonhoren.phron.v1.ResumeWorkspaceRequest
+	(*ResumeWorkspaceResponse)(nil),    // 18: zonhoren.phron.v1.ResumeWorkspaceResponse
+	(*DeleteWorkspaceRequest)(nil),     // 19: zonhoren.phron.v1.DeleteWorkspaceRequest
+	(*DeleteWorkspaceResponse)(nil),    // 20: zonhoren.phron.v1.DeleteWorkspaceResponse
+	(*GetWorkspaceCostRequest)(nil),    // 21: zonhoren.phron.v1.GetWorkspaceCostRequest
+	(*WorkspaceCostLine)(nil),          // 22: zonhoren.phron.v1.WorkspaceCostLine
+	(*GetWorkspaceCostResponse)(nil),   // 23: zonhoren.phron.v1.GetWorkspaceCostResponse
+	(*ListWorkspaceCostsRequest)(nil),  // 24: zonhoren.phron.v1.ListWorkspaceCostsRequest
+	(*WorkspaceMonthCost)(nil),         // 25: zonhoren.phron.v1.WorkspaceMonthCost
+	(*WorkspaceServiceCost)(nil),       // 26: zonhoren.phron.v1.WorkspaceServiceCost
+	(*OrganizationCostTotal)(nil),      // 27: zonhoren.phron.v1.OrganizationCostTotal
+	(*ListWorkspaceCostsResponse)(nil), // 28: zonhoren.phron.v1.ListWorkspaceCostsResponse
+	nil,                                // 29: zonhoren.phron.v1.AuditLogEntry.DetailsEntry
+	(*timestamppb.Timestamp)(nil),      // 30: google.protobuf.Timestamp
 }
 var file_zonhoren_phron_v1_workspaces_proto_depIdxs = []int32{
-	25, // 0: zonhoren.phron.v1.Workspace.created_at:type_name -> google.protobuf.Timestamp
+	30, // 0: zonhoren.phron.v1.Workspace.created_at:type_name -> google.protobuf.Timestamp
 	0,  // 1: zonhoren.phron.v1.Workspace.state:type_name -> zonhoren.phron.v1.WorkspaceState
-	2,  // 2: zonhoren.phron.v1.ListWorkspacesResponse.workspaces:type_name -> zonhoren.phron.v1.Workspace
-	2,  // 3: zonhoren.phron.v1.CreateWorkspaceResponse.workspace:type_name -> zonhoren.phron.v1.Workspace
-	2,  // 4: zonhoren.phron.v1.RenameWorkspaceResponse.workspace:type_name -> zonhoren.phron.v1.Workspace
-	2,  // 5: zonhoren.phron.v1.SetWorkspaceLimitsResponse.workspace:type_name -> zonhoren.phron.v1.Workspace
-	2,  // 6: zonhoren.phron.v1.SuspendWorkspaceResponse.workspace:type_name -> zonhoren.phron.v1.Workspace
-	2,  // 7: zonhoren.phron.v1.ResumeWorkspaceResponse.workspace:type_name -> zonhoren.phron.v1.Workspace
-	1,  // 8: zonhoren.phron.v1.WorkspaceCostLine.service:type_name -> zonhoren.phron.v1.CostService
-	18, // 9: zonhoren.phron.v1.GetWorkspaceCostResponse.lines:type_name -> zonhoren.phron.v1.WorkspaceCostLine
-	22, // 10: zonhoren.phron.v1.WorkspaceMonthCost.services:type_name -> zonhoren.phron.v1.WorkspaceServiceCost
-	1,  // 11: zonhoren.phron.v1.WorkspaceServiceCost.service:type_name -> zonhoren.phron.v1.CostService
-	21, // 12: zonhoren.phron.v1.ListWorkspaceCostsResponse.workspaces:type_name -> zonhoren.phron.v1.WorkspaceMonthCost
-	25, // 13: zonhoren.phron.v1.ListWorkspaceCostsResponse.rated_through:type_name -> google.protobuf.Timestamp
-	23, // 14: zonhoren.phron.v1.ListWorkspaceCostsResponse.totals:type_name -> zonhoren.phron.v1.OrganizationCostTotal
-	3,  // 15: zonhoren.phron.v1.WorkspaceService.ListWorkspaces:input_type -> zonhoren.phron.v1.ListWorkspacesRequest
-	5,  // 16: zonhoren.phron.v1.WorkspaceService.CreateWorkspace:input_type -> zonhoren.phron.v1.CreateWorkspaceRequest
-	7,  // 17: zonhoren.phron.v1.WorkspaceService.RenameWorkspace:input_type -> zonhoren.phron.v1.RenameWorkspaceRequest
-	9,  // 18: zonhoren.phron.v1.WorkspaceService.SetWorkspaceLimits:input_type -> zonhoren.phron.v1.SetWorkspaceLimitsRequest
-	11, // 19: zonhoren.phron.v1.WorkspaceService.SuspendWorkspace:input_type -> zonhoren.phron.v1.SuspendWorkspaceRequest
-	13, // 20: zonhoren.phron.v1.WorkspaceService.ResumeWorkspace:input_type -> zonhoren.phron.v1.ResumeWorkspaceRequest
-	15, // 21: zonhoren.phron.v1.WorkspaceService.DeleteWorkspace:input_type -> zonhoren.phron.v1.DeleteWorkspaceRequest
-	17, // 22: zonhoren.phron.v1.WorkspaceService.GetWorkspaceCost:input_type -> zonhoren.phron.v1.GetWorkspaceCostRequest
-	20, // 23: zonhoren.phron.v1.WorkspaceService.ListWorkspaceCosts:input_type -> zonhoren.phron.v1.ListWorkspaceCostsRequest
-	4,  // 24: zonhoren.phron.v1.WorkspaceService.ListWorkspaces:output_type -> zonhoren.phron.v1.ListWorkspacesResponse
-	6,  // 25: zonhoren.phron.v1.WorkspaceService.CreateWorkspace:output_type -> zonhoren.phron.v1.CreateWorkspaceResponse
-	8,  // 26: zonhoren.phron.v1.WorkspaceService.RenameWorkspace:output_type -> zonhoren.phron.v1.RenameWorkspaceResponse
-	10, // 27: zonhoren.phron.v1.WorkspaceService.SetWorkspaceLimits:output_type -> zonhoren.phron.v1.SetWorkspaceLimitsResponse
-	12, // 28: zonhoren.phron.v1.WorkspaceService.SuspendWorkspace:output_type -> zonhoren.phron.v1.SuspendWorkspaceResponse
-	14, // 29: zonhoren.phron.v1.WorkspaceService.ResumeWorkspace:output_type -> zonhoren.phron.v1.ResumeWorkspaceResponse
-	16, // 30: zonhoren.phron.v1.WorkspaceService.DeleteWorkspace:output_type -> zonhoren.phron.v1.DeleteWorkspaceResponse
-	19, // 31: zonhoren.phron.v1.WorkspaceService.GetWorkspaceCost:output_type -> zonhoren.phron.v1.GetWorkspaceCostResponse
-	24, // 32: zonhoren.phron.v1.WorkspaceService.ListWorkspaceCosts:output_type -> zonhoren.phron.v1.ListWorkspaceCostsResponse
-	24, // [24:33] is the sub-list for method output_type
-	15, // [15:24] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	30, // 2: zonhoren.phron.v1.AuditLogEntry.time:type_name -> google.protobuf.Timestamp
+	1,  // 3: zonhoren.phron.v1.AuditLogEntry.actor_type:type_name -> zonhoren.phron.v1.AuditActorType
+	29, // 4: zonhoren.phron.v1.AuditLogEntry.details:type_name -> zonhoren.phron.v1.AuditLogEntry.DetailsEntry
+	4,  // 5: zonhoren.phron.v1.ListAuditLogResponse.entries:type_name -> zonhoren.phron.v1.AuditLogEntry
+	3,  // 6: zonhoren.phron.v1.ListWorkspacesResponse.workspaces:type_name -> zonhoren.phron.v1.Workspace
+	3,  // 7: zonhoren.phron.v1.CreateWorkspaceResponse.workspace:type_name -> zonhoren.phron.v1.Workspace
+	3,  // 8: zonhoren.phron.v1.RenameWorkspaceResponse.workspace:type_name -> zonhoren.phron.v1.Workspace
+	3,  // 9: zonhoren.phron.v1.SetWorkspaceLimitsResponse.workspace:type_name -> zonhoren.phron.v1.Workspace
+	3,  // 10: zonhoren.phron.v1.SuspendWorkspaceResponse.workspace:type_name -> zonhoren.phron.v1.Workspace
+	3,  // 11: zonhoren.phron.v1.ResumeWorkspaceResponse.workspace:type_name -> zonhoren.phron.v1.Workspace
+	2,  // 12: zonhoren.phron.v1.WorkspaceCostLine.service:type_name -> zonhoren.phron.v1.CostService
+	22, // 13: zonhoren.phron.v1.GetWorkspaceCostResponse.lines:type_name -> zonhoren.phron.v1.WorkspaceCostLine
+	26, // 14: zonhoren.phron.v1.WorkspaceMonthCost.services:type_name -> zonhoren.phron.v1.WorkspaceServiceCost
+	2,  // 15: zonhoren.phron.v1.WorkspaceServiceCost.service:type_name -> zonhoren.phron.v1.CostService
+	25, // 16: zonhoren.phron.v1.ListWorkspaceCostsResponse.workspaces:type_name -> zonhoren.phron.v1.WorkspaceMonthCost
+	30, // 17: zonhoren.phron.v1.ListWorkspaceCostsResponse.rated_through:type_name -> google.protobuf.Timestamp
+	27, // 18: zonhoren.phron.v1.ListWorkspaceCostsResponse.totals:type_name -> zonhoren.phron.v1.OrganizationCostTotal
+	7,  // 19: zonhoren.phron.v1.WorkspaceService.ListWorkspaces:input_type -> zonhoren.phron.v1.ListWorkspacesRequest
+	9,  // 20: zonhoren.phron.v1.WorkspaceService.CreateWorkspace:input_type -> zonhoren.phron.v1.CreateWorkspaceRequest
+	11, // 21: zonhoren.phron.v1.WorkspaceService.RenameWorkspace:input_type -> zonhoren.phron.v1.RenameWorkspaceRequest
+	13, // 22: zonhoren.phron.v1.WorkspaceService.SetWorkspaceLimits:input_type -> zonhoren.phron.v1.SetWorkspaceLimitsRequest
+	15, // 23: zonhoren.phron.v1.WorkspaceService.SuspendWorkspace:input_type -> zonhoren.phron.v1.SuspendWorkspaceRequest
+	17, // 24: zonhoren.phron.v1.WorkspaceService.ResumeWorkspace:input_type -> zonhoren.phron.v1.ResumeWorkspaceRequest
+	19, // 25: zonhoren.phron.v1.WorkspaceService.DeleteWorkspace:input_type -> zonhoren.phron.v1.DeleteWorkspaceRequest
+	21, // 26: zonhoren.phron.v1.WorkspaceService.GetWorkspaceCost:input_type -> zonhoren.phron.v1.GetWorkspaceCostRequest
+	24, // 27: zonhoren.phron.v1.WorkspaceService.ListWorkspaceCosts:input_type -> zonhoren.phron.v1.ListWorkspaceCostsRequest
+	5,  // 28: zonhoren.phron.v1.WorkspaceService.ListAuditLog:input_type -> zonhoren.phron.v1.ListAuditLogRequest
+	8,  // 29: zonhoren.phron.v1.WorkspaceService.ListWorkspaces:output_type -> zonhoren.phron.v1.ListWorkspacesResponse
+	10, // 30: zonhoren.phron.v1.WorkspaceService.CreateWorkspace:output_type -> zonhoren.phron.v1.CreateWorkspaceResponse
+	12, // 31: zonhoren.phron.v1.WorkspaceService.RenameWorkspace:output_type -> zonhoren.phron.v1.RenameWorkspaceResponse
+	14, // 32: zonhoren.phron.v1.WorkspaceService.SetWorkspaceLimits:output_type -> zonhoren.phron.v1.SetWorkspaceLimitsResponse
+	16, // 33: zonhoren.phron.v1.WorkspaceService.SuspendWorkspace:output_type -> zonhoren.phron.v1.SuspendWorkspaceResponse
+	18, // 34: zonhoren.phron.v1.WorkspaceService.ResumeWorkspace:output_type -> zonhoren.phron.v1.ResumeWorkspaceResponse
+	20, // 35: zonhoren.phron.v1.WorkspaceService.DeleteWorkspace:output_type -> zonhoren.phron.v1.DeleteWorkspaceResponse
+	23, // 36: zonhoren.phron.v1.WorkspaceService.GetWorkspaceCost:output_type -> zonhoren.phron.v1.GetWorkspaceCostResponse
+	28, // 37: zonhoren.phron.v1.WorkspaceService.ListWorkspaceCosts:output_type -> zonhoren.phron.v1.ListWorkspaceCostsResponse
+	6,  // 38: zonhoren.phron.v1.WorkspaceService.ListAuditLog:output_type -> zonhoren.phron.v1.ListAuditLogResponse
+	29, // [29:39] is the sub-list for method output_type
+	19, // [19:29] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_zonhoren_phron_v1_workspaces_proto_init() }
@@ -1857,14 +2252,14 @@ func file_zonhoren_phron_v1_workspaces_proto_init() {
 		return
 	}
 	file_zonhoren_phron_v1_operation_proto_init()
-	file_zonhoren_phron_v1_workspaces_proto_msgTypes[5].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_workspaces_proto_msgTypes[8].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_zonhoren_phron_v1_workspaces_proto_rawDesc), len(file_zonhoren_phron_v1_workspaces_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   23,
+			NumEnums:      3,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -60,6 +60,9 @@ const (
 	// WorkspaceServiceListWorkspaceCostsProcedure is the fully-qualified name of the WorkspaceService's
 	// ListWorkspaceCosts RPC.
 	WorkspaceServiceListWorkspaceCostsProcedure = "/zonhoren.phron.v1.WorkspaceService/ListWorkspaceCosts"
+	// WorkspaceServiceListAuditLogProcedure is the fully-qualified name of the WorkspaceService's
+	// ListAuditLog RPC.
+	WorkspaceServiceListAuditLogProcedure = "/zonhoren.phron.v1.WorkspaceService/ListAuditLog"
 )
 
 // WorkspaceServiceClient is a client for the zonhoren.phron.v1.WorkspaceService service.
@@ -127,6 +130,11 @@ type WorkspaceServiceClient interface {
 	// add up to the Organization's totals. INVALID_ARGUMENT for a month not written "YYYY-MM", a page_size over 1000 or a
 	// page_token not from this call; UNAVAILABLE when the cost cannot be read right now (never answered as zero).
 	ListWorkspaceCosts(context.Context, *connect.Request[v1.ListWorkspaceCostsRequest]) (*connect.Response[v1.ListWorkspaceCostsResponse], error)
+	// Lists who did what to your Servers and Sandboxes, and when, newest first.
+	// You see the Workspaces your Role covers. NOT_FOUND for a Workspace that is
+	// not yours; INVALID_ARGUMENT for an unknown resource_type, a page_size over
+	// 200 or a page_token not from this call.
+	ListAuditLog(context.Context, *connect.Request[v1.ListAuditLogRequest]) (*connect.Response[v1.ListAuditLogResponse], error)
 }
 
 // NewWorkspaceServiceClient constructs a client for the zonhoren.phron.v1.WorkspaceService service.
@@ -194,6 +202,12 @@ func NewWorkspaceServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(workspaceServiceMethods.ByName("ListWorkspaceCosts")),
 			connect.WithClientOptions(opts...),
 		),
+		listAuditLog: connect.NewClient[v1.ListAuditLogRequest, v1.ListAuditLogResponse](
+			httpClient,
+			baseURL+WorkspaceServiceListAuditLogProcedure,
+			connect.WithSchema(workspaceServiceMethods.ByName("ListAuditLog")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -208,6 +222,7 @@ type workspaceServiceClient struct {
 	deleteWorkspace    *connect.Client[v1.DeleteWorkspaceRequest, v1.DeleteWorkspaceResponse]
 	getWorkspaceCost   *connect.Client[v1.GetWorkspaceCostRequest, v1.GetWorkspaceCostResponse]
 	listWorkspaceCosts *connect.Client[v1.ListWorkspaceCostsRequest, v1.ListWorkspaceCostsResponse]
+	listAuditLog       *connect.Client[v1.ListAuditLogRequest, v1.ListAuditLogResponse]
 }
 
 // ListWorkspaces calls zonhoren.phron.v1.WorkspaceService.ListWorkspaces.
@@ -253,6 +268,11 @@ func (c *workspaceServiceClient) GetWorkspaceCost(ctx context.Context, req *conn
 // ListWorkspaceCosts calls zonhoren.phron.v1.WorkspaceService.ListWorkspaceCosts.
 func (c *workspaceServiceClient) ListWorkspaceCosts(ctx context.Context, req *connect.Request[v1.ListWorkspaceCostsRequest]) (*connect.Response[v1.ListWorkspaceCostsResponse], error) {
 	return c.listWorkspaceCosts.CallUnary(ctx, req)
+}
+
+// ListAuditLog calls zonhoren.phron.v1.WorkspaceService.ListAuditLog.
+func (c *workspaceServiceClient) ListAuditLog(ctx context.Context, req *connect.Request[v1.ListAuditLogRequest]) (*connect.Response[v1.ListAuditLogResponse], error) {
+	return c.listAuditLog.CallUnary(ctx, req)
 }
 
 // WorkspaceServiceHandler is an implementation of the zonhoren.phron.v1.WorkspaceService service.
@@ -320,6 +340,11 @@ type WorkspaceServiceHandler interface {
 	// add up to the Organization's totals. INVALID_ARGUMENT for a month not written "YYYY-MM", a page_size over 1000 or a
 	// page_token not from this call; UNAVAILABLE when the cost cannot be read right now (never answered as zero).
 	ListWorkspaceCosts(context.Context, *connect.Request[v1.ListWorkspaceCostsRequest]) (*connect.Response[v1.ListWorkspaceCostsResponse], error)
+	// Lists who did what to your Servers and Sandboxes, and when, newest first.
+	// You see the Workspaces your Role covers. NOT_FOUND for a Workspace that is
+	// not yours; INVALID_ARGUMENT for an unknown resource_type, a page_size over
+	// 200 or a page_token not from this call.
+	ListAuditLog(context.Context, *connect.Request[v1.ListAuditLogRequest]) (*connect.Response[v1.ListAuditLogResponse], error)
 }
 
 // NewWorkspaceServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -383,6 +408,12 @@ func NewWorkspaceServiceHandler(svc WorkspaceServiceHandler, opts ...connect.Han
 		connect.WithSchema(workspaceServiceMethods.ByName("ListWorkspaceCosts")),
 		connect.WithHandlerOptions(opts...),
 	)
+	workspaceServiceListAuditLogHandler := connect.NewUnaryHandler(
+		WorkspaceServiceListAuditLogProcedure,
+		svc.ListAuditLog,
+		connect.WithSchema(workspaceServiceMethods.ByName("ListAuditLog")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/zonhoren.phron.v1.WorkspaceService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case WorkspaceServiceListWorkspacesProcedure:
@@ -403,6 +434,8 @@ func NewWorkspaceServiceHandler(svc WorkspaceServiceHandler, opts ...connect.Han
 			workspaceServiceGetWorkspaceCostHandler.ServeHTTP(w, r)
 		case WorkspaceServiceListWorkspaceCostsProcedure:
 			workspaceServiceListWorkspaceCostsHandler.ServeHTTP(w, r)
+		case WorkspaceServiceListAuditLogProcedure:
+			workspaceServiceListAuditLogHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -446,4 +479,8 @@ func (UnimplementedWorkspaceServiceHandler) GetWorkspaceCost(context.Context, *c
 
 func (UnimplementedWorkspaceServiceHandler) ListWorkspaceCosts(context.Context, *connect.Request[v1.ListWorkspaceCostsRequest]) (*connect.Response[v1.ListWorkspaceCostsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.WorkspaceService.ListWorkspaceCosts is not implemented"))
+}
+
+func (UnimplementedWorkspaceServiceHandler) ListAuditLog(context.Context, *connect.Request[v1.ListAuditLogRequest]) (*connect.Response[v1.ListAuditLogResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.WorkspaceService.ListAuditLog is not implemented"))
 }

@@ -246,9 +246,10 @@ type SandboxServiceClient interface {
 	// outside its range is INVALID_ARGUMENT and the message gives the range. A lifetime
 	// that has already passed deletes the Sandbox.
 	SetSandboxTimeouts(context.Context, *connect.Request[v1.SetSandboxTimeoutsRequest]) (*connect.Response[v1.SetSandboxTimeoutsResponse], error)
-	// SetSandboxEgressPolicy replaces a Sandbox's egress policy as a whole, and
-	// applies it to the running Sandbox at once. It is INVALID_ARGUMENT for a rule
-	// that does not parse, for more than 100 rules, and the message names the rule.
+	// SetSandboxEgressPolicy replaces a Sandbox's egress policy as a whole. It
+	// applies at once to the running Sandbox's new connections; a connection that is
+	// already open can stay open. It is INVALID_ARGUMENT for a rule that does not
+	// parse, for more than 100 rules, and the message names the rule.
 	SetSandboxEgressPolicy(context.Context, *connect.Request[v1.SetSandboxEgressPolicyRequest]) (*connect.Response[v1.SetSandboxEgressPolicyResponse], error)
 	// ListSandboxPorts lists the ports the caller has set on a Sandbox, with their
 	// access and URLs. A port not in the list is PRIVATE. The access_token is set for
@@ -829,9 +830,10 @@ type SandboxServiceHandler interface {
 	// outside its range is INVALID_ARGUMENT and the message gives the range. A lifetime
 	// that has already passed deletes the Sandbox.
 	SetSandboxTimeouts(context.Context, *connect.Request[v1.SetSandboxTimeoutsRequest]) (*connect.Response[v1.SetSandboxTimeoutsResponse], error)
-	// SetSandboxEgressPolicy replaces a Sandbox's egress policy as a whole, and
-	// applies it to the running Sandbox at once. It is INVALID_ARGUMENT for a rule
-	// that does not parse, for more than 100 rules, and the message names the rule.
+	// SetSandboxEgressPolicy replaces a Sandbox's egress policy as a whole. It
+	// applies at once to the running Sandbox's new connections; a connection that is
+	// already open can stay open. It is INVALID_ARGUMENT for a rule that does not
+	// parse, for more than 100 rules, and the message names the rule.
 	SetSandboxEgressPolicy(context.Context, *connect.Request[v1.SetSandboxEgressPolicyRequest]) (*connect.Response[v1.SetSandboxEgressPolicyResponse], error)
 	// ListSandboxPorts lists the ports the caller has set on a Sandbox, with their
 	// access and URLs. A port not in the list is PRIVATE. The access_token is set for
