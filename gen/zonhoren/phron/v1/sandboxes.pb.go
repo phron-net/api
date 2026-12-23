@@ -127,9 +127,9 @@ const (
 	SandboxStateReason_SANDBOX_STATE_REASON_ACCOUNT_CLOSED SandboxStateReason = 10
 	// Under review. See SANDBOX_STATE_QUARANTINED; only Phron can release it.
 	SandboxStateReason_SANDBOX_STATE_REASON_UNDER_REVIEW SandboxStateReason = 11
-	// A failure on Phron's side stopped it. PAUSED: it is back at its last pause, and
-	// what it did since then is lost; resume it to continue. DELETED: it had never been
-	// paused, so there was nothing to go back to. Running time is billed until the
+	// A failure on Phron's side stopped it. PAUSED: it is back at its last saved pause,
+	// and what it did since then is lost; resume it to continue. DELETED: it never had a
+	// saved pause, so there was nothing to go back to. Running time is billed until the
 	// failure, and not after it.
 	SandboxStateReason_SANDBOX_STATE_REASON_INTERRUPTED SandboxStateReason = 12
 	// A budget stops the Sandbox, or the Organization has no payer declared yet. It is
