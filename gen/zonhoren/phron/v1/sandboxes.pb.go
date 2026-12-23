@@ -39,7 +39,7 @@ const (
 	// customer until Phron releases it. Its files, memory and processes are
 	// normally kept (see ResumeSandbox). Reading it is not affected.
 	SandboxState_SANDBOX_STATE_QUARANTINED SandboxState = 4
-	// Being removed. Billing stops when the Sandbox is DELETED.
+	// Being removed. Its running time and kept state are no longer billed.
 	SandboxState_SANDBOX_STATE_DELETING SandboxState = 5
 	// Removed. Its record is kept.
 	SandboxState_SANDBOX_STATE_DELETED SandboxState = 6

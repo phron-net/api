@@ -540,7 +540,8 @@ type ServerServiceClient interface {
 	// PRE_RESTORE: outside the on-demand cap, kept seven days; minutes, by disk
 	// size), so a restore can be undone; the Server runs while that is taken. If
 	// the copy cannot be taken the restore does not go on and the Server is left
-	// as it was. Then the Server is stopped while its disk is replaced and started
+	// as it was. The copy is billed by its size once the restore has succeeded;
+	// the copy of a restore that fails is never billed. Then the Server is stopped while its disk is replaced and started
 	// again afterwards if it was running. The Server reads PROVISIONING for the
 	// whole of it. The disk is replaced, not kept: a restore that fails leaves the
 	// Server stopped with no usable disk, and the customer asks again (the copy is
@@ -1784,7 +1785,8 @@ type ServerServiceHandler interface {
 	// PRE_RESTORE: outside the on-demand cap, kept seven days; minutes, by disk
 	// size), so a restore can be undone; the Server runs while that is taken. If
 	// the copy cannot be taken the restore does not go on and the Server is left
-	// as it was. Then the Server is stopped while its disk is replaced and started
+	// as it was. The copy is billed by its size once the restore has succeeded;
+	// the copy of a restore that fails is never billed. Then the Server is stopped while its disk is replaced and started
 	// again afterwards if it was running. The Server reads PROVISIONING for the
 	// whole of it. The disk is replaced, not kept: a restore that fails leaves the
 	// Server stopped with no usable disk, and the customer asks again (the copy is

@@ -419,7 +419,8 @@ const (
 	// Taken by RestoreServerDisk, of the disk it is about to replace, so a
 	// restore can be undone. It does not count toward the on-demand cap, expires
 	// seven days after it is taken (expires_at is set), and can be restored or
-	// deleted like an on-demand disk backup. Its name is "Before restore".
+	// deleted like an on-demand disk backup. Its name is "Before restore". It is
+	// billed by its size only if the restore that took it succeeded.
 	ServerDiskBackupKind_SERVER_DISK_BACKUP_KIND_PRE_RESTORE ServerDiskBackupKind = 3
 )
 

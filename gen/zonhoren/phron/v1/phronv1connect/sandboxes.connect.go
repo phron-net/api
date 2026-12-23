@@ -187,8 +187,9 @@ type SandboxServiceClient interface {
 	// time: page_size Sandboxes at most (50 when unset, 200 at most), and
 	// next_page_token continues the list until it is empty.
 	ListSandboxes(context.Context, *connect.Request[v1.ListSandboxesRequest]) (*connect.Response[v1.ListSandboxesResponse], error)
-	// DeleteSandbox deletes a Sandbox and its state, for good. Billing for it stops
-	// when it is gone. The response carries the Sandbox in state DELETING; deleting
+	// DeleteSandbox deletes a Sandbox and its state, for good. Billing for its
+	// running time and its kept state stops at the delete; the data it sends to
+	// the internet is still billed. The response carries the Sandbox in state DELETING; deleting
 	// a Sandbox that is already DELETING or DELETED answers the Sandbox as it is, so
 	// the call is idempotent. A quarantined Sandbox is read-only to its customer, so
 	// its delete is FAILED_PRECONDITION until Phron releases it.
@@ -712,8 +713,9 @@ type SandboxServiceHandler interface {
 	// time: page_size Sandboxes at most (50 when unset, 200 at most), and
 	// next_page_token continues the list until it is empty.
 	ListSandboxes(context.Context, *connect.Request[v1.ListSandboxesRequest]) (*connect.Response[v1.ListSandboxesResponse], error)
-	// DeleteSandbox deletes a Sandbox and its state, for good. Billing for it stops
-	// when it is gone. The response carries the Sandbox in state DELETING; deleting
+	// DeleteSandbox deletes a Sandbox and its state, for good. Billing for its
+	// running time and its kept state stops at the delete; the data it sends to
+	// the internet is still billed. The response carries the Sandbox in state DELETING; deleting
 	// a Sandbox that is already DELETING or DELETED answers the Sandbox as it is, so
 	// the call is idempotent. A quarantined Sandbox is read-only to its customer, so
 	// its delete is FAILED_PRECONDITION until Phron releases it.
