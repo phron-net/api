@@ -32,12 +32,12 @@ const (
 	SandboxState_SANDBOX_STATE_CREATING SandboxState = 1
 	// Accepts commands. Its usage is billed while it is in this state.
 	SandboxState_SANDBOX_STATE_RUNNING SandboxState = 2
-	// Paused with its memory and processes kept. It is billed for its kept state
-	// only.
+	// Paused, normally with its memory and processes kept (see ResumeSandbox). It is
+	// billed for its kept state only.
 	SandboxState_SANDBOX_STATE_PAUSED SandboxState = 3
 	// Under review: its network traffic is stopped and it is read-only to its
-	// customer until Phron releases it. Its state, files and processes are kept.
-	// Reading it is not affected.
+	// customer until Phron releases it. Its files, memory and processes are
+	// normally kept (see ResumeSandbox). Reading it is not affected.
 	SandboxState_SANDBOX_STATE_QUARANTINED SandboxState = 4
 	// Being removed. Billing stops when the Sandbox is DELETED.
 	SandboxState_SANDBOX_STATE_DELETING SandboxState = 5

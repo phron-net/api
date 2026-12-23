@@ -193,15 +193,16 @@ type SandboxServiceClient interface {
 	// the call is idempotent. A quarantined Sandbox is read-only to its customer, so
 	// its delete is FAILED_PRECONDITION until Phron releases it.
 	DeleteSandbox(context.Context, *connect.Request[v1.DeleteSandboxRequest]) (*connect.Response[v1.DeleteSandboxResponse], error)
-	// PauseSandbox pauses a running Sandbox with its memory, processes and files
-	// kept. Connections to it end: a command, a terminal, an SSH session, a
+	// PauseSandbox pauses a running Sandbox, normally with its memory, processes and
+	// files kept (see ResumeSandbox). Connections to it end: a command, a terminal, an SSH session, a
 	// WebSocket or an event stream on a preview URL. It is billed for its kept state
 	// only, from the moment it is PAUSED. Idempotent for a Sandbox that is already
 	// PAUSED. FAILED_PRECONDITION while it is creating, deleting, quarantined or
 	// deleted.
 	PauseSandbox(context.Context, *connect.Request[v1.PauseSandboxRequest]) (*connect.Response[v1.PauseSandboxResponse], error)
-	// ResumeSandbox resumes a paused Sandbox with its memory, processes and files as
-	// they were. A request to one of its URLs resumes it too, when its state allows
+	// ResumeSandbox resumes a paused Sandbox, normally with its memory, processes and
+	// files as they were. After an upgrade on Phron's side, a paused Sandbox can come
+	// back with its files only: start your programs again. A request to one of its URLs resumes it too, when its state allows
 	// (see the URLs above). The size is fixed at creation, because the kept memory
 	// belongs to it.
 	//
@@ -214,7 +215,8 @@ type SandboxServiceClient interface {
 	// reason LOCATION_FULL. Idempotent for a Sandbox that is RUNNING.
 	ResumeSandbox(context.Context, *connect.Request[v1.ResumeSandboxRequest]) (*connect.Response[v1.ResumeSandboxResponse], error)
 	// ForkSandbox copies a Sandbox into count new Sandboxes, from 1 to 20, that each
-	// continue from the source's memory, processes and files. The source is paused
+	// normally continue from the source's memory, processes and files; after an
+	// upgrade on Phron's side a copy can start with the files only. The source is paused
 	// for the copy and resumed afterwards if it was running. Every copy is a Sandbox
 	// of its own, with its own id, URLs and bill. A copy starts with the source's
 	// version, size, timeouts, egress policy and port settings. It has no
@@ -714,15 +716,16 @@ type SandboxServiceHandler interface {
 	// the call is idempotent. A quarantined Sandbox is read-only to its customer, so
 	// its delete is FAILED_PRECONDITION until Phron releases it.
 	DeleteSandbox(context.Context, *connect.Request[v1.DeleteSandboxRequest]) (*connect.Response[v1.DeleteSandboxResponse], error)
-	// PauseSandbox pauses a running Sandbox with its memory, processes and files
-	// kept. Connections to it end: a command, a terminal, an SSH session, a
+	// PauseSandbox pauses a running Sandbox, normally with its memory, processes and
+	// files kept (see ResumeSandbox). Connections to it end: a command, a terminal, an SSH session, a
 	// WebSocket or an event stream on a preview URL. It is billed for its kept state
 	// only, from the moment it is PAUSED. Idempotent for a Sandbox that is already
 	// PAUSED. FAILED_PRECONDITION while it is creating, deleting, quarantined or
 	// deleted.
 	PauseSandbox(context.Context, *connect.Request[v1.PauseSandboxRequest]) (*connect.Response[v1.PauseSandboxResponse], error)
-	// ResumeSandbox resumes a paused Sandbox with its memory, processes and files as
-	// they were. A request to one of its URLs resumes it too, when its state allows
+	// ResumeSandbox resumes a paused Sandbox, normally with its memory, processes and
+	// files as they were. After an upgrade on Phron's side, a paused Sandbox can come
+	// back with its files only: start your programs again. A request to one of its URLs resumes it too, when its state allows
 	// (see the URLs above). The size is fixed at creation, because the kept memory
 	// belongs to it.
 	//
@@ -735,7 +738,8 @@ type SandboxServiceHandler interface {
 	// reason LOCATION_FULL. Idempotent for a Sandbox that is RUNNING.
 	ResumeSandbox(context.Context, *connect.Request[v1.ResumeSandboxRequest]) (*connect.Response[v1.ResumeSandboxResponse], error)
 	// ForkSandbox copies a Sandbox into count new Sandboxes, from 1 to 20, that each
-	// continue from the source's memory, processes and files. The source is paused
+	// normally continue from the source's memory, processes and files; after an
+	// upgrade on Phron's side a copy can start with the files only. The source is paused
 	// for the copy and resumed afterwards if it was running. Every copy is a Sandbox
 	// of its own, with its own id, URLs and bill. A copy starts with the source's
 	// version, size, timeouts, egress policy and port settings. It has no
