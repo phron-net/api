@@ -233,9 +233,10 @@ service SandboxService {
   // SetSandboxStableName gives a Sandbox its stable name, and sets how a request to
   // that name is checked: BEARER_TOKEN (the name's own token) or API_KEY (a Phron API
   // Key of the Organization, with a Role that may act on the Workspace). The name is
-  // set once: a different name later is FAILED_PRECONDITION, and a name that another
-  // Sandbox holds, or that a deleted Sandbox held, is ALREADY_EXISTS. The auth can
-  // change at any time. The name is 3 to 40 characters, lowercase letters, digits
+  // set once: a different name later is FAILED_PRECONDITION. A name that another
+  // Sandbox holds is ALREADY_EXISTS. After a Sandbox is deleted, only a Sandbox of
+  // the same Workspace can take its name, and the name then has a new token; for
+  // anyone else it stays ALREADY_EXISTS. The auth can change at any time. The name is 3 to 40 characters, lowercase letters, digits
   // and single hyphens, starting with a letter and ending with a letter or a digit.
   // The agent server answers on port 8080 at the name's address; the other ports
   // are set with SetSandboxPortAccess.
