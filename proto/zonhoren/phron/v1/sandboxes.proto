@@ -287,35 +287,6 @@ service SandboxService {
   rpc GetSandboxQuota(GetSandboxQuotaRequest) returns (GetSandboxQuotaResponse) {
     option (operation_tier) = OPERATION_TIER_READ;
   }
-  // RunSandboxCommand runs a shell command line in a running Sandbox, waits for
-  // it to end and returns what it wrote. The command runs under /bin/sh as the
-  // template's account, with stdin closed. When timeout_seconds pass first, the
-  // shell is killed and timed_out is set; processes it started itself can keep
-  // running. For work that takes longer, start it in the background with its
-  // output in a file, and read the file later.
-  //
-  // FAILED_PRECONDITION while the Sandbox is not running. A call never resumes a
-  // paused Sandbox. RESOURCE_EXHAUSTED when too many commands, file calls,
-  // terminals and SSH connections are open at once.
-  rpc RunSandboxCommand(RunSandboxCommandRequest) returns (RunSandboxCommandResponse) {
-    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
-  }
-  // ReadSandboxFile reads one file of a running Sandbox, at most 1 MiB a call.
-  // A longer file is read in several calls with offset. Refused as
-  // RunSandboxCommand is.
-  rpc ReadSandboxFile(ReadSandboxFileRequest) returns (ReadSandboxFileResponse) {
-    option (operation_tier) = OPERATION_TIER_READ;
-  }
-  // WriteSandboxFiles writes files into a running Sandbox: a list of files, or a
-  // tar archive (optionally gzip-compressed) that is unpacked there. A file that
-  // exists is replaced, and missing folders are made. One call takes at most
-  // 2,000 files, 16 MiB of content once unpacked, and a request of 4 MiB.
-  //
-  // The files are not written as one step: when the call fails, some can be
-  // written already. Refused as RunSandboxCommand is.
-  rpc WriteSandboxFiles(WriteSandboxFilesRequest) returns (WriteSandboxFilesResponse) {
-    option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
-  }
 }
 
 // The state of a Sandbox. The record of a deleted Sandbox is kept, so a DELETED
@@ -1222,76 +1193,4 @@ message SandboxQuota {
   int32 creates_last_hour = 12;
   int32 resumes_last_hour = 13;
   int32 forks_last_hour = 14;
-}
-
-message RunSandboxCommandRequest {
-  string sandbox_id = 1;
-  // The command line, as /bin/sh reads it. At most 64 KiB.
-  string command = 2;
-  // The folder the command starts in. Empty is the account's home folder.
-  string working_directory = 3;
-  // Variables added to the command's environment. At most 64.
-  map<string, string> env = 4;
-  // From 1 to 50; 30 when unset.
-  int32 timeout_seconds = 5;
-}
-
-message RunSandboxCommandResponse {
-  // -1 when the command did not exit by itself (a signal or the time limit).
-  int32 exit_code = 1;
-  // The last 256 KiB at most of each output. Bytes that are not UTF-8 are shown
-  // as the replacement character.
-  string stdout = 2;
-  string stderr = 3;
-  // Set when the start of that output was left out.
-  bool stdout_truncated = 4;
-  bool stderr_truncated = 5;
-  // The command was killed at the time limit.
-  bool timed_out = 6;
-}
-
-message ReadSandboxFileRequest {
-  string sandbox_id = 1;
-  // Absolute, or relative to the account's home folder.
-  string path = 2;
-  // The byte to start at.
-  int64 offset = 3;
-  // The most bytes to return: 1 to 1,048,576; 1 MiB when unset.
-  int32 max_bytes = 4;
-}
-
-message ReadSandboxFileResponse {
-  // The content when it is UTF-8 text; otherwise empty, and data holds it.
-  string text = 1;
-  // The content when it is not UTF-8 text.
-  bytes data = 2;
-  // The offset of the first byte after this content.
-  int64 next_offset = 3;
-  // Set when the file goes on after next_offset.
-  bool truncated = 4;
-}
-
-// One file to write. Set text or data; neither makes an empty file.
-message SandboxFile {
-  // Without ".." parts. Absolute, or relative to the request's directory.
-  string path = 1;
-  string text = 2;
-  bytes data = 3;
-}
-
-message WriteSandboxFilesRequest {
-  string sandbox_id = 1;
-  // The folder relative paths start at. Empty is the account's home folder.
-  string directory = 2;
-  // The files to write. Empty when archive is set.
-  repeated SandboxFile files = 3;
-  // A tar or tar.gz archive, unpacked into directory. It can hold regular files
-  // and folders only, with relative paths without "..": a link or a device is
-  // refused, and nothing is written then. A file's executable bit is kept.
-  bytes archive = 4;
-}
-
-message WriteSandboxFilesResponse {
-  int32 files_written = 1;
-  int64 bytes_written = 2;
 }
