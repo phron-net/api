@@ -824,9 +824,10 @@ type Sandbox struct {
 	EgressPolicy    *SandboxEgressPolicy   `protobuf:"bytes,23,opt,name=egress_policy,json=egressPolicy,proto3" json:"egress_policy,omitempty"`
 	// The stable name, once the Sandbox has one.
 	StableName *SandboxStableName `protobuf:"bytes,24,opt,name=stable_name,json=stableName,proto3,oneof" json:"stable_name,omitempty"`
-	// What the Sandbox has cost so far, in `currency`, from the hours written so far.
-	// The hour in progress is not in it, and neither is a paused stretch's kept state
-	// that is not read yet. Empty when the price book has no rate in `currency`.
+	// What the Sandbox has cost so far, in `currency`. The current hour is not in it
+	// yet. Some charges, such as internet traffic, are added later, so the figure can
+	// still rise for hours it already covers. Empty when the price book has no rate in
+	// `currency`.
 	CostSoFar string `protobuf:"bytes,27,opt,name=cost_so_far,json=costSoFar,proto3" json:"cost_so_far,omitempty"`
 	// What keeping the Sandbox paused costs per day, in `currency`, at its kept state.
 	// Empty unless the Sandbox is PAUSED, and until its last paused hour's kept state
@@ -1220,7 +1221,9 @@ func (x *SandboxPort) GetUrl() string {
 //
 // Where web traffic is decided on port 80 or 443, under an open policy or a domain
 // rule for that port, the port carries HTTP and TLS only: anything else sent to it
-// is refused, whatever a CIDR rule allows.
+// is refused, whatever a CIDR rule allows. TLS that names no server, as a client
+// that dials an address sends, goes to that address when the policy allows the
+// address, and is refused when any rule denies a domain.
 //
 // With default_action DENY, a Sandbox can look up only the names its rules allow:
 // any other lookup fails as a name that does not exist.
