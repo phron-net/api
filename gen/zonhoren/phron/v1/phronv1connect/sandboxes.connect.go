@@ -114,15 +114,6 @@ const (
 	// SandboxServiceGetSandboxQuotaProcedure is the fully-qualified name of the SandboxService's
 	// GetSandboxQuota RPC.
 	SandboxServiceGetSandboxQuotaProcedure = "/zonhoren.phron.v1.SandboxService/GetSandboxQuota"
-	// SandboxServiceRunSandboxCommandProcedure is the fully-qualified name of the SandboxService's
-	// RunSandboxCommand RPC.
-	SandboxServiceRunSandboxCommandProcedure = "/zonhoren.phron.v1.SandboxService/RunSandboxCommand"
-	// SandboxServiceReadSandboxFileProcedure is the fully-qualified name of the SandboxService's
-	// ReadSandboxFile RPC.
-	SandboxServiceReadSandboxFileProcedure = "/zonhoren.phron.v1.SandboxService/ReadSandboxFile"
-	// SandboxServiceWriteSandboxFilesProcedure is the fully-qualified name of the SandboxService's
-	// WriteSandboxFiles RPC.
-	SandboxServiceWriteSandboxFilesProcedure = "/zonhoren.phron.v1.SandboxService/WriteSandboxFiles"
 )
 
 // SandboxServiceClient is a client for the zonhoren.phron.v1.SandboxService service.
@@ -305,29 +296,6 @@ type SandboxServiceClient interface {
 	// them. The limits depend on the Organization's standing: New or Standard. A New
 	// Organization has lower limits until Phron moves it to Standard.
 	GetSandboxQuota(context.Context, *connect.Request[v1.GetSandboxQuotaRequest]) (*connect.Response[v1.GetSandboxQuotaResponse], error)
-	// RunSandboxCommand runs a shell command line in a running Sandbox, waits for
-	// it to end and returns what it wrote. The command runs under /bin/sh as the
-	// template's account, with stdin closed. When timeout_seconds pass first, the
-	// shell is killed and timed_out is set; processes it started itself can keep
-	// running. For work that takes longer, start it in the background with its
-	// output in a file, and read the file later.
-	//
-	// FAILED_PRECONDITION while the Sandbox is not running. A call never resumes a
-	// paused Sandbox. RESOURCE_EXHAUSTED when too many commands, file calls,
-	// terminals and SSH connections are open at once.
-	RunSandboxCommand(context.Context, *connect.Request[v1.RunSandboxCommandRequest]) (*connect.Response[v1.RunSandboxCommandResponse], error)
-	// ReadSandboxFile reads one file of a running Sandbox, at most 1 MiB a call.
-	// A longer file is read in several calls with offset. Refused as
-	// RunSandboxCommand is.
-	ReadSandboxFile(context.Context, *connect.Request[v1.ReadSandboxFileRequest]) (*connect.Response[v1.ReadSandboxFileResponse], error)
-	// WriteSandboxFiles writes files into a running Sandbox: a list of files, or a
-	// tar archive (optionally gzip-compressed) that is unpacked there. A file that
-	// exists is replaced, and missing folders are made. One call takes at most
-	// 2,000 files, 16 MiB of content once unpacked, and a request of 4 MiB.
-	//
-	// The files are not written as one step: when the call fails, some can be
-	// written already. Refused as RunSandboxCommand is.
-	WriteSandboxFiles(context.Context, *connect.Request[v1.WriteSandboxFilesRequest]) (*connect.Response[v1.WriteSandboxFilesResponse], error)
 }
 
 // NewSandboxServiceClient constructs a client for the zonhoren.phron.v1.SandboxService service. By
@@ -503,24 +471,6 @@ func NewSandboxServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(sandboxServiceMethods.ByName("GetSandboxQuota")),
 			connect.WithClientOptions(opts...),
 		),
-		runSandboxCommand: connect.NewClient[v1.RunSandboxCommandRequest, v1.RunSandboxCommandResponse](
-			httpClient,
-			baseURL+SandboxServiceRunSandboxCommandProcedure,
-			connect.WithSchema(sandboxServiceMethods.ByName("RunSandboxCommand")),
-			connect.WithClientOptions(opts...),
-		),
-		readSandboxFile: connect.NewClient[v1.ReadSandboxFileRequest, v1.ReadSandboxFileResponse](
-			httpClient,
-			baseURL+SandboxServiceReadSandboxFileProcedure,
-			connect.WithSchema(sandboxServiceMethods.ByName("ReadSandboxFile")),
-			connect.WithClientOptions(opts...),
-		),
-		writeSandboxFiles: connect.NewClient[v1.WriteSandboxFilesRequest, v1.WriteSandboxFilesResponse](
-			httpClient,
-			baseURL+SandboxServiceWriteSandboxFilesProcedure,
-			connect.WithSchema(sandboxServiceMethods.ByName("WriteSandboxFiles")),
-			connect.WithClientOptions(opts...),
-		),
 	}
 }
 
@@ -553,9 +503,6 @@ type sandboxServiceClient struct {
 	listWorkspaceSecrets          *connect.Client[v1.ListWorkspaceSecretsRequest, v1.ListWorkspaceSecretsResponse]
 	deleteWorkspaceSecret         *connect.Client[v1.DeleteWorkspaceSecretRequest, v1.DeleteWorkspaceSecretResponse]
 	getSandboxQuota               *connect.Client[v1.GetSandboxQuotaRequest, v1.GetSandboxQuotaResponse]
-	runSandboxCommand             *connect.Client[v1.RunSandboxCommandRequest, v1.RunSandboxCommandResponse]
-	readSandboxFile               *connect.Client[v1.ReadSandboxFileRequest, v1.ReadSandboxFileResponse]
-	writeSandboxFiles             *connect.Client[v1.WriteSandboxFilesRequest, v1.WriteSandboxFilesResponse]
 }
 
 // CreateSandboxTemplate calls zonhoren.phron.v1.SandboxService.CreateSandboxTemplate.
@@ -692,21 +639,6 @@ func (c *sandboxServiceClient) DeleteWorkspaceSecret(ctx context.Context, req *c
 // GetSandboxQuota calls zonhoren.phron.v1.SandboxService.GetSandboxQuota.
 func (c *sandboxServiceClient) GetSandboxQuota(ctx context.Context, req *connect.Request[v1.GetSandboxQuotaRequest]) (*connect.Response[v1.GetSandboxQuotaResponse], error) {
 	return c.getSandboxQuota.CallUnary(ctx, req)
-}
-
-// RunSandboxCommand calls zonhoren.phron.v1.SandboxService.RunSandboxCommand.
-func (c *sandboxServiceClient) RunSandboxCommand(ctx context.Context, req *connect.Request[v1.RunSandboxCommandRequest]) (*connect.Response[v1.RunSandboxCommandResponse], error) {
-	return c.runSandboxCommand.CallUnary(ctx, req)
-}
-
-// ReadSandboxFile calls zonhoren.phron.v1.SandboxService.ReadSandboxFile.
-func (c *sandboxServiceClient) ReadSandboxFile(ctx context.Context, req *connect.Request[v1.ReadSandboxFileRequest]) (*connect.Response[v1.ReadSandboxFileResponse], error) {
-	return c.readSandboxFile.CallUnary(ctx, req)
-}
-
-// WriteSandboxFiles calls zonhoren.phron.v1.SandboxService.WriteSandboxFiles.
-func (c *sandboxServiceClient) WriteSandboxFiles(ctx context.Context, req *connect.Request[v1.WriteSandboxFilesRequest]) (*connect.Response[v1.WriteSandboxFilesResponse], error) {
-	return c.writeSandboxFiles.CallUnary(ctx, req)
 }
 
 // SandboxServiceHandler is an implementation of the zonhoren.phron.v1.SandboxService service.
@@ -889,29 +821,6 @@ type SandboxServiceHandler interface {
 	// them. The limits depend on the Organization's standing: New or Standard. A New
 	// Organization has lower limits until Phron moves it to Standard.
 	GetSandboxQuota(context.Context, *connect.Request[v1.GetSandboxQuotaRequest]) (*connect.Response[v1.GetSandboxQuotaResponse], error)
-	// RunSandboxCommand runs a shell command line in a running Sandbox, waits for
-	// it to end and returns what it wrote. The command runs under /bin/sh as the
-	// template's account, with stdin closed. When timeout_seconds pass first, the
-	// shell is killed and timed_out is set; processes it started itself can keep
-	// running. For work that takes longer, start it in the background with its
-	// output in a file, and read the file later.
-	//
-	// FAILED_PRECONDITION while the Sandbox is not running. A call never resumes a
-	// paused Sandbox. RESOURCE_EXHAUSTED when too many commands, file calls,
-	// terminals and SSH connections are open at once.
-	RunSandboxCommand(context.Context, *connect.Request[v1.RunSandboxCommandRequest]) (*connect.Response[v1.RunSandboxCommandResponse], error)
-	// ReadSandboxFile reads one file of a running Sandbox, at most 1 MiB a call.
-	// A longer file is read in several calls with offset. Refused as
-	// RunSandboxCommand is.
-	ReadSandboxFile(context.Context, *connect.Request[v1.ReadSandboxFileRequest]) (*connect.Response[v1.ReadSandboxFileResponse], error)
-	// WriteSandboxFiles writes files into a running Sandbox: a list of files, or a
-	// tar archive (optionally gzip-compressed) that is unpacked there. A file that
-	// exists is replaced, and missing folders are made. One call takes at most
-	// 2,000 files, 16 MiB of content once unpacked, and a request of 4 MiB.
-	//
-	// The files are not written as one step: when the call fails, some can be
-	// written already. Refused as RunSandboxCommand is.
-	WriteSandboxFiles(context.Context, *connect.Request[v1.WriteSandboxFilesRequest]) (*connect.Response[v1.WriteSandboxFilesResponse], error)
 }
 
 // NewSandboxServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -1083,24 +992,6 @@ func NewSandboxServiceHandler(svc SandboxServiceHandler, opts ...connect.Handler
 		connect.WithSchema(sandboxServiceMethods.ByName("GetSandboxQuota")),
 		connect.WithHandlerOptions(opts...),
 	)
-	sandboxServiceRunSandboxCommandHandler := connect.NewUnaryHandler(
-		SandboxServiceRunSandboxCommandProcedure,
-		svc.RunSandboxCommand,
-		connect.WithSchema(sandboxServiceMethods.ByName("RunSandboxCommand")),
-		connect.WithHandlerOptions(opts...),
-	)
-	sandboxServiceReadSandboxFileHandler := connect.NewUnaryHandler(
-		SandboxServiceReadSandboxFileProcedure,
-		svc.ReadSandboxFile,
-		connect.WithSchema(sandboxServiceMethods.ByName("ReadSandboxFile")),
-		connect.WithHandlerOptions(opts...),
-	)
-	sandboxServiceWriteSandboxFilesHandler := connect.NewUnaryHandler(
-		SandboxServiceWriteSandboxFilesProcedure,
-		svc.WriteSandboxFiles,
-		connect.WithSchema(sandboxServiceMethods.ByName("WriteSandboxFiles")),
-		connect.WithHandlerOptions(opts...),
-	)
 	return "/zonhoren.phron.v1.SandboxService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SandboxServiceCreateSandboxTemplateProcedure:
@@ -1157,12 +1048,6 @@ func NewSandboxServiceHandler(svc SandboxServiceHandler, opts ...connect.Handler
 			sandboxServiceDeleteWorkspaceSecretHandler.ServeHTTP(w, r)
 		case SandboxServiceGetSandboxQuotaProcedure:
 			sandboxServiceGetSandboxQuotaHandler.ServeHTTP(w, r)
-		case SandboxServiceRunSandboxCommandProcedure:
-			sandboxServiceRunSandboxCommandHandler.ServeHTTP(w, r)
-		case SandboxServiceReadSandboxFileProcedure:
-			sandboxServiceReadSandboxFileHandler.ServeHTTP(w, r)
-		case SandboxServiceWriteSandboxFilesProcedure:
-			sandboxServiceWriteSandboxFilesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1278,16 +1163,4 @@ func (UnimplementedSandboxServiceHandler) DeleteWorkspaceSecret(context.Context,
 
 func (UnimplementedSandboxServiceHandler) GetSandboxQuota(context.Context, *connect.Request[v1.GetSandboxQuotaRequest]) (*connect.Response[v1.GetSandboxQuotaResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.SandboxService.GetSandboxQuota is not implemented"))
-}
-
-func (UnimplementedSandboxServiceHandler) RunSandboxCommand(context.Context, *connect.Request[v1.RunSandboxCommandRequest]) (*connect.Response[v1.RunSandboxCommandResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.SandboxService.RunSandboxCommand is not implemented"))
-}
-
-func (UnimplementedSandboxServiceHandler) ReadSandboxFile(context.Context, *connect.Request[v1.ReadSandboxFileRequest]) (*connect.Response[v1.ReadSandboxFileResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.SandboxService.ReadSandboxFile is not implemented"))
-}
-
-func (UnimplementedSandboxServiceHandler) WriteSandboxFiles(context.Context, *connect.Request[v1.WriteSandboxFilesRequest]) (*connect.Response[v1.WriteSandboxFilesResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.SandboxService.WriteSandboxFiles is not implemented"))
 }
