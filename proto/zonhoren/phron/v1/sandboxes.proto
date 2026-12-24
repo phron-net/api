@@ -142,7 +142,8 @@ service SandboxService {
   }
   // ListSandboxes lists the Organization's Sandboxes, newest first, one page at a
   // time: page_size Sandboxes at most (50 when unset, 200 at most), and
-  // next_page_token continues the list until it is empty.
+  // next_page_token continues the list until it is empty. Sandboxes in state
+  // DELETING or DELETED are listed only with include_deleted.
   rpc ListSandboxes(ListSandboxesRequest) returns (ListSandboxesResponse) {
     option (operation_tier) = OPERATION_TIER_READ;
   }
@@ -150,7 +151,9 @@ service SandboxService {
   // running time and its kept state stops at the delete; the data it sends to
   // the internet is still billed. The response carries the Sandbox in state DELETING; deleting
   // a Sandbox that is already DELETING or DELETED answers the Sandbox as it is, so
-  // the call is idempotent. A quarantined Sandbox is read-only to its customer, so
+  // the call is idempotent. From the delete on, the Sandbox is no longer listed
+  // (see ListSandboxes) and no longer counts against a quota; its name stays
+  // taken until it is DELETED. A quarantined Sandbox is read-only to its customer, so
   // its delete is FAILED_PRECONDITION until Phron releases it.
   rpc DeleteSandbox(DeleteSandboxRequest) returns (DeleteSandboxResponse) {
     option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
@@ -290,8 +293,9 @@ service SandboxService {
   }
 }
 
-// The state of a Sandbox. The record of a deleted Sandbox is kept, so a DELETED
-// Sandbox stays visible to ListSandboxes with include_deleted.
+// The state of a Sandbox. The record of a deleted Sandbox is kept: a Sandbox in
+// state DELETING or DELETED is listed by ListSandboxes only with
+// include_deleted.
 enum SandboxState {
   SANDBOX_STATE_UNSPECIFIED = 0;
   // Accepted and recorded; the Sandbox is being started from its template.
@@ -852,7 +856,7 @@ message GetSandboxResponse {
 }
 
 message ListSandboxesRequest {
-  // Include Sandboxes in state DELETED. Off by default.
+  // Include Sandboxes in state DELETING or DELETED. Off by default.
   bool include_deleted = 1;
   // Only this Workspace's Sandboxes; empty means every Workspace of the
   // Organization. A Workspace of another Organization answers NOT_FOUND.
@@ -1230,7 +1234,8 @@ message SandboxQuota {
   int32 running_vcpus_used = 9;
   // The memory of running Sandboxes now, in GiB.
   int32 running_memory_gib_used = 10;
-  // The Sandboxes that exist now, not counting deleted ones.
+  // The Sandboxes that exist now, not counting ones in state DELETING or
+  // DELETED.
   int32 sandbox_count_used = 11;
   int32 creates_last_hour = 12;
   int32 resumes_last_hour = 13;
