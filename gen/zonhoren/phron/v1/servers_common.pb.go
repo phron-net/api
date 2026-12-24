@@ -4277,11 +4277,12 @@ type ServerDiskBackup struct {
 	SizeBytes *int64                 `protobuf:"varint,6,opt,name=size_bytes,json=sizeBytes,proto3,oneof" json:"size_bytes,omitempty"`
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// Until when the disk backup can be restored. A scheduled one: seven days
-	// after it was taken. A "Before restore" copy: when it expires; this moves
-	// forward while only_copy_of_disk is true. Absent for an on-demand one of a
-	// Server that exists, which does not expire. An on-demand one of a DELETED
-	// Server has one too (seven days after the deletion). Absent for the only copy
-	// of the disk of a Server deleted for a used-up balance.
+	// after it was taken. A "Before restore" copy: when it expires. Absent for the
+	// only copy of a disk (only_copy_of_disk), which does not expire while it is
+	// that; also absent for a "Before restore" disk backup while it is being saved;
+	// and absent for an on-demand one of a Server that exists, which does not
+	// expire. An on-demand one of a DELETED Server has one too (seven days after
+	// the deletion).
 	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=expires_at,json=expiresAt,proto3,oneof" json:"expires_at,omitempty"`
 	// The size of the disk the backup holds, in GiB: the smallest disk a Server
 	// started from it can have. Zero when not known.
@@ -4295,12 +4296,12 @@ type ServerDiskBackup struct {
 	DataBytes *int64 `protobuf:"varint,11,opt,name=data_bytes,json=dataBytes,proto3,oneof" json:"data_bytes,omitempty"`
 	// True for a "Before restore" copy that is the only copy of its Server's disk
 	// as it was before a restore that has not succeeded. While this is true the
-	// copy does not expire: expires_at moves forward, and is absent once a used-up
-	// balance has deleted the Server. It becomes false once a restore of the Server
-	// works, or you delete the Server. It stays true when a used-up balance deletes
-	// the Server: the copy is then kept, and not charged, until you delete it or
-	// your account is erased. It also ends with a new Server made from the copy:
-	// once that Server is up this is false, and the copy expires seven days later.
+	// copy does not expire and expires_at is absent. It becomes false once a
+	// restore of the Server works, or you delete the Server, and the copy then has
+	// seven days. It stays true when a used-up balance deletes the Server: the copy
+	// is then kept, and not charged, until you delete it or your account is erased.
+	// It also ends with a new Server made from the copy: once that Server is up
+	// this is false, and the copy expires seven days later.
 	// Deleting the disk backup while this is true needs
 	// DeleteServerDiskBackupRequest.discard_only_copy.
 	OnlyCopyOfDisk bool `protobuf:"varint,12,opt,name=only_copy_of_disk,json=onlyCopyOfDisk,proto3" json:"only_copy_of_disk,omitempty"`
