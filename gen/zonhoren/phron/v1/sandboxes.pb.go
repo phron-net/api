@@ -5217,16 +5217,23 @@ func (x *GetSandboxQuotaResponse) GetRates() *SandboxRates {
 }
 
 // The rates of a running Sandbox, before tax, per hour: a Sandbox is billed by the
-// second for each of its vCPUs and each GiB of its memory.
+// second for each of its vCPUs, each GiB of its memory and each GiB of its disk size.
 type SandboxRates struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The ISO 4217 code of both rates: the currency of the Wallet that pays for the
+	// The ISO 4217 code of the rates: the currency of the Wallet that pays for the
 	// Workspace (USD while no Wallet pays).
 	Currency string `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`
 	// Per vCPU an hour, a decimal string.
 	VcpuHour string `protobuf:"bytes,2,opt,name=vcpu_hour,json=vcpuHour,proto3" json:"vcpu_hour,omitempty"`
 	// Per GiB of memory an hour, a decimal string.
 	MemoryGibHour string `protobuf:"bytes,3,opt,name=memory_gib_hour,json=memoryGibHour,proto3" json:"memory_gib_hour,omitempty"`
+	// Per GiB of disk size an hour, a decimal string: the whole disk size of the
+	// Sandbox, while it runs. Empty while the disk is not billed.
+	DiskGibHour string `protobuf:"bytes,4,opt,name=disk_gib_hour,json=diskGibHour,proto3" json:"disk_gib_hour,omitempty"`
+	// The outbound traffic of all the billing account's Sandboxes that is free each
+	// calendar month, in whole decimal GB ("25000" is 25 TB). Empty while there is no
+	// free amount.
+	TrafficFreeGb string `protobuf:"bytes,5,opt,name=traffic_free_gb,json=trafficFreeGb,proto3" json:"traffic_free_gb,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5278,6 +5285,20 @@ func (x *SandboxRates) GetVcpuHour() string {
 func (x *SandboxRates) GetMemoryGibHour() string {
 	if x != nil {
 		return x.MemoryGibHour
+	}
+	return ""
+}
+
+func (x *SandboxRates) GetDiskGibHour() string {
+	if x != nil {
+		return x.DiskGibHour
+	}
+	return ""
+}
+
+func (x *SandboxRates) GetTrafficFreeGb() string {
+	if x != nil {
+		return x.TrafficFreeGb
 	}
 	return ""
 }
@@ -5899,11 +5920,13 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"\x87\x01\n" +
 	"\x17GetSandboxQuotaResponse\x125\n" +
 	"\x05quota\x18\x01 \x01(\v2\x1f.zonhoren.phron.v1.SandboxQuotaR\x05quota\x125\n" +
-	"\x05rates\x18\x02 \x01(\v2\x1f.zonhoren.phron.v1.SandboxRatesR\x05rates\"o\n" +
+	"\x05rates\x18\x02 \x01(\v2\x1f.zonhoren.phron.v1.SandboxRatesR\x05rates\"\xbb\x01\n" +
 	"\fSandboxRates\x12\x1a\n" +
 	"\bcurrency\x18\x01 \x01(\tR\bcurrency\x12\x1b\n" +
 	"\tvcpu_hour\x18\x02 \x01(\tR\bvcpuHour\x12&\n" +
-	"\x0fmemory_gib_hour\x18\x03 \x01(\tR\rmemoryGibHour\"\xbd\x02\n" +
+	"\x0fmemory_gib_hour\x18\x03 \x01(\tR\rmemoryGibHour\x12\"\n" +
+	"\rdisk_gib_hour\x18\x04 \x01(\tR\vdiskGibHour\x12&\n" +
+	"\x0ftraffic_free_gb\x18\x05 \x01(\tR\rtrafficFreeGb\"\xbd\x02\n" +
 	"\x14SandboxLocationQuota\x12\x1a\n" +
 	"\blocation\x18\x01 \x01(\tR\blocation\x12.\n" +
 	"\x13running_vcpus_limit\x18\x02 \x01(\x05R\x11runningVcpusLimit\x127\n" +
