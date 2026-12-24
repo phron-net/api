@@ -1198,6 +1198,8 @@ message SandboxRates {
   // calendar month, in whole decimal GB ("25000" is 25 TB). Empty while there is no
   // free amount.
   string traffic_free_gb = 5;
+  // True while outbound traffic costs nothing.
+  bool traffic_free = 6;
 }
 
 // What the Organization can run at once in one Location, over all its
