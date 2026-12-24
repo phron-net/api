@@ -264,11 +264,11 @@ type ServerServiceClient interface {
 	// order is COMPLETED or REFUSED: read the order until then.
 	GetCommitmentOrder(context.Context, *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error)
 	// DeleteServer deletes a Server and its disk, and releases its IPv6 addresses,
-	// for good. Its disk backups stay for up to seven days and can start a new Server
-	// until then (CreateServerRequest.restore_from_disk_backup_id). Its IPv4
-	// Addresses are detached and kept, unless delete_ipv4_addresses is set: they stay
-	// with the Workspace and are billed until they are deleted. Billing for the
-	// Server stops when it is gone. Works at any balance
+	// for good. Its disk backups can still start a new Server for a while
+	// (CreateServerRequest.restore_from_disk_backup_id); ListServerDiskBackups says
+	// how long each. Its IPv4 Addresses are detached and kept, unless
+	// delete_ipv4_addresses is set: they stay with the Workspace and are billed
+	// until they are deleted. Billing for the Server stops when it is gone. Works at any balance
 	// and in any state but DELETED, unless the Server is quarantined;
 	// idempotent. The response carries the Server in state DELETING.
 	DeleteServer(context.Context, *connect.Request[v1.DeleteServerRequest]) (*connect.Response[v1.DeleteServerResponse], error)
@@ -516,9 +516,15 @@ type ServerServiceClient interface {
 	// on-demand ones and the "Before restore" copies, told apart by
 	// ServerDiskBackup.kind. Newest first. Only copies that have not expired.
 	// server_id may name a DELETED Server of the Organization (ListServers with
-	// include_deleted finds it): its disk backups stay listed for seven days
-	// after its deletion and can start a new Server
-	// (CreateServerRequest.restore_from_disk_backup_id).
+	// include_deleted finds it): its disk backups stay listed, and can start a new
+	// Server (CreateServerRequest.restore_from_disk_backup_id), for as long as each
+	// can be restored: an on-demand one for seven days after the deletion, a
+	// scheduled one until seven days after it was taken, and a "Before restore"
+	// copy until it expires (at least seven days after the deletion when it was the
+	// only copy of the disk). A used-up balance deletes them with the Server, except
+	// each that is marked as the only copy of its disk
+	// (ServerDiskBackup.only_copy_of_disk), which stays listed until it is deleted,
+	// or until seven days after a new Server made from it is up.
 	ListServerDiskBackups(context.Context, *connect.Request[v1.ListServerDiskBackupsRequest]) (*connect.Response[v1.ListServerDiskBackupsResponse], error)
 	// CreateServerDiskBackup takes an on-demand disk backup of a running or
 	// stopped Server. The response carries it in state CREATING.
@@ -1509,11 +1515,11 @@ type ServerServiceHandler interface {
 	// order is COMPLETED or REFUSED: read the order until then.
 	GetCommitmentOrder(context.Context, *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error)
 	// DeleteServer deletes a Server and its disk, and releases its IPv6 addresses,
-	// for good. Its disk backups stay for up to seven days and can start a new Server
-	// until then (CreateServerRequest.restore_from_disk_backup_id). Its IPv4
-	// Addresses are detached and kept, unless delete_ipv4_addresses is set: they stay
-	// with the Workspace and are billed until they are deleted. Billing for the
-	// Server stops when it is gone. Works at any balance
+	// for good. Its disk backups can still start a new Server for a while
+	// (CreateServerRequest.restore_from_disk_backup_id); ListServerDiskBackups says
+	// how long each. Its IPv4 Addresses are detached and kept, unless
+	// delete_ipv4_addresses is set: they stay with the Workspace and are billed
+	// until they are deleted. Billing for the Server stops when it is gone. Works at any balance
 	// and in any state but DELETED, unless the Server is quarantined;
 	// idempotent. The response carries the Server in state DELETING.
 	DeleteServer(context.Context, *connect.Request[v1.DeleteServerRequest]) (*connect.Response[v1.DeleteServerResponse], error)
@@ -1761,9 +1767,15 @@ type ServerServiceHandler interface {
 	// on-demand ones and the "Before restore" copies, told apart by
 	// ServerDiskBackup.kind. Newest first. Only copies that have not expired.
 	// server_id may name a DELETED Server of the Organization (ListServers with
-	// include_deleted finds it): its disk backups stay listed for seven days
-	// after its deletion and can start a new Server
-	// (CreateServerRequest.restore_from_disk_backup_id).
+	// include_deleted finds it): its disk backups stay listed, and can start a new
+	// Server (CreateServerRequest.restore_from_disk_backup_id), for as long as each
+	// can be restored: an on-demand one for seven days after the deletion, a
+	// scheduled one until seven days after it was taken, and a "Before restore"
+	// copy until it expires (at least seven days after the deletion when it was the
+	// only copy of the disk). A used-up balance deletes them with the Server, except
+	// each that is marked as the only copy of its disk
+	// (ServerDiskBackup.only_copy_of_disk), which stays listed until it is deleted,
+	// or until seven days after a new Server made from it is up.
 	ListServerDiskBackups(context.Context, *connect.Request[v1.ListServerDiskBackupsRequest]) (*connect.Response[v1.ListServerDiskBackupsResponse], error)
 	// CreateServerDiskBackup takes an on-demand disk backup of a running or
 	// stopped Server. The response carries it in state CREATING.

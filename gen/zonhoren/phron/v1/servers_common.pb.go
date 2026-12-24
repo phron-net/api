@@ -981,6 +981,63 @@ func (ReverseDnsState) EnumDescriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{15}
 }
 
+// Why a restore did not succeed. Treat a value you do not know as NOT_FINISHED.
+type ServerFailedRestoreReason int32
+
+const (
+	ServerFailedRestoreReason_SERVER_FAILED_RESTORE_REASON_UNSPECIFIED ServerFailedRestoreReason = 0
+	// The restore did not start: a copy of the present disk could not be saved
+	// first. The Server and its disk are as they were.
+	ServerFailedRestoreReason_SERVER_FAILED_RESTORE_REASON_NOT_STARTED ServerFailedRestoreReason = 1
+	// The disk backup is damaged and cannot be restored.
+	ServerFailedRestoreReason_SERVER_FAILED_RESTORE_REASON_DAMAGED_COPY ServerFailedRestoreReason = 2
+	// The restore could not be finished.
+	ServerFailedRestoreReason_SERVER_FAILED_RESTORE_REASON_NOT_FINISHED ServerFailedRestoreReason = 3
+)
+
+// Enum value maps for ServerFailedRestoreReason.
+var (
+	ServerFailedRestoreReason_name = map[int32]string{
+		0: "SERVER_FAILED_RESTORE_REASON_UNSPECIFIED",
+		1: "SERVER_FAILED_RESTORE_REASON_NOT_STARTED",
+		2: "SERVER_FAILED_RESTORE_REASON_DAMAGED_COPY",
+		3: "SERVER_FAILED_RESTORE_REASON_NOT_FINISHED",
+	}
+	ServerFailedRestoreReason_value = map[string]int32{
+		"SERVER_FAILED_RESTORE_REASON_UNSPECIFIED":  0,
+		"SERVER_FAILED_RESTORE_REASON_NOT_STARTED":  1,
+		"SERVER_FAILED_RESTORE_REASON_DAMAGED_COPY": 2,
+		"SERVER_FAILED_RESTORE_REASON_NOT_FINISHED": 3,
+	}
+)
+
+func (x ServerFailedRestoreReason) Enum() *ServerFailedRestoreReason {
+	p := new(ServerFailedRestoreReason)
+	*p = x
+	return p
+}
+
+func (x ServerFailedRestoreReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ServerFailedRestoreReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_zonhoren_phron_v1_servers_common_proto_enumTypes[16].Descriptor()
+}
+
+func (ServerFailedRestoreReason) Type() protoreflect.EnumType {
+	return &file_zonhoren_phron_v1_servers_common_proto_enumTypes[16]
+}
+
+func (x ServerFailedRestoreReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ServerFailedRestoreReason.Descriptor instead.
+func (ServerFailedRestoreReason) EnumDescriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{16}
+}
+
 // A private network between Servers of one Workspace in one Location: a layer 2
 // network with its own address range, that only the Servers attached to it can
 // reach. An attached Server has a second network interface on it, in addition
@@ -1296,8 +1353,8 @@ func (x *ServerPrivateNetwork) GetBootUrl() string {
 // A disk backup as the source of a Custom Operating System.
 type CustomOperatingSystemDiskBackupSource struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The Server the disk backup was taken of. The Server may be DELETED while
-	// its disk backups are still kept (seven days).
+	// The Server the disk backup was taken of. The Server may be DELETED: its
+	// on-demand disk backups stay for seven days after the deletion.
 	ServerId string `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
 	// The id of a ServerDiskBackup of that Server whose kind is ON_DEMAND and
 	// whose state is READY.
@@ -3403,6 +3460,70 @@ func (x *Ipv4Address) GetReverseDnsState() ReverseDnsState {
 	return ReverseDnsState_REVERSE_DNS_STATE_UNSPECIFIED
 }
 
+// A restore of a Server's disk that did not succeed.
+type ServerFailedRestore struct {
+	state   protoimpl.MessageState    `protogen:"open.v1"`
+	EndedAt *timestamppb.Timestamp    `protobuf:"bytes,1,opt,name=ended_at,json=endedAt,proto3" json:"ended_at,omitempty"`
+	Reason  ServerFailedRestoreReason `protobuf:"varint,2,opt,name=reason,proto3,enum=zonhoren.phron.v1.ServerFailedRestoreReason" json:"reason,omitempty"`
+	// The disk backup that is the only copy of the disk as it was before the first
+	// restore that did not succeed. Empty when the Server kept its disk, when that
+	// copy is gone, or when it could not be looked up.
+	DiskBackupId  string `protobuf:"bytes,3,opt,name=disk_backup_id,json=diskBackupId,proto3" json:"disk_backup_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ServerFailedRestore) Reset() {
+	*x = ServerFailedRestore{}
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ServerFailedRestore) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ServerFailedRestore) ProtoMessage() {}
+
+func (x *ServerFailedRestore) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ServerFailedRestore.ProtoReflect.Descriptor instead.
+func (*ServerFailedRestore) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *ServerFailedRestore) GetEndedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EndedAt
+	}
+	return nil
+}
+
+func (x *ServerFailedRestore) GetReason() ServerFailedRestoreReason {
+	if x != nil {
+		return x.Reason
+	}
+	return ServerFailedRestoreReason_SERVER_FAILED_RESTORE_REASON_UNSPECIFIED
+}
+
+func (x *ServerFailedRestore) GetDiskBackupId() string {
+	if x != nil {
+		return x.DiskBackupId
+	}
+	return ""
+}
+
 // A Server.
 type Server struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -3566,13 +3687,24 @@ type Server struct {
 	// larger share, to clear it. False otherwise. Read when one Server is fetched
 	// on its own; a list of Servers leaves it false.
 	OverUplinkShare bool `protobuf:"varint,51,opt,name=over_uplink_share,json=overUplinkShare,proto3" json:"over_uplink_share,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Whether the Server's disk is missing: a restore did not finish, or the disk
+	// is gone for another reason. A Server without its disk cannot be started,
+	// resized or backed up until one of its disk backups is restored. Not set
+	// when this was not checked: in lists, for a Server that is neither running
+	// nor stopped (one being created or restored among them), for a lost Server,
+	// and when the check failed.
+	DiskMissing *bool `protobuf:"varint,52,opt,name=disk_missing,json=diskMissing,proto3,oneof" json:"disk_missing,omitempty"`
+	// Set when the last restore of this Server's disk did not succeed. It goes
+	// when a later restore succeeds, and is absent while one is under way. Read
+	// when the Server is fetched on its own; a list of Servers leaves it absent.
+	FailedRestore *ServerFailedRestore `protobuf:"bytes,53,opt,name=failed_restore,json=failedRestore,proto3" json:"failed_restore,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Server) Reset() {
 	*x = Server{}
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[27]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3584,7 +3716,7 @@ func (x *Server) String() string {
 func (*Server) ProtoMessage() {}
 
 func (x *Server) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[27]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3597,7 +3729,7 @@ func (x *Server) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Server.ProtoReflect.Descriptor instead.
 func (*Server) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{27}
+	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *Server) GetId() string {
@@ -3901,6 +4033,20 @@ func (x *Server) GetOverUplinkShare() bool {
 	return false
 }
 
+func (x *Server) GetDiskMissing() bool {
+	if x != nil && x.DiskMissing != nil {
+		return *x.DiskMissing
+	}
+	return false
+}
+
+func (x *Server) GetFailedRestore() *ServerFailedRestore {
+	if x != nil {
+		return x.FailedRestore
+	}
+	return nil
+}
+
 // A Server series: a group of the platform's hosts with the same processor
 // generation, so a Server can move between them while it runs. A series has a
 // short code and a processor name; the code is stable and is what the calls
@@ -3929,7 +4075,7 @@ type ServerSeries struct {
 
 func (x *ServerSeries) Reset() {
 	*x = ServerSeries{}
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[28]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3941,7 +4087,7 @@ func (x *ServerSeries) String() string {
 func (*ServerSeries) ProtoMessage() {}
 
 func (x *ServerSeries) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[28]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3954,7 +4100,7 @@ func (x *ServerSeries) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerSeries.ProtoReflect.Descriptor instead.
 func (*ServerSeries) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{28}
+	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ServerSeries) GetCode() string {
@@ -4001,7 +4147,9 @@ type ServerDiskBackupLimits struct {
 	// Most on-demand disk backups a Server may hold at once. A "Before restore"
 	// copy does not count toward it.
 	MaxOnDemandDiskBackups int32 `protobuf:"varint,2,opt,name=max_on_demand_disk_backups,json=maxOnDemandDiskBackups,proto3" json:"max_on_demand_disk_backups,omitempty"`
-	// Days a deleted Server's disk backups, and a "Before restore" copy, are kept.
+	// Days a deleted Server's on-demand disk backups are kept, and days a "Before
+	// restore" copy is kept. The only copy of a disk
+	// (ServerDiskBackup.only_copy_of_disk) has its own rule.
 	DaysKeptAfterDeletion int32 `protobuf:"varint,3,opt,name=days_kept_after_deletion,json=daysKeptAfterDeletion,proto3" json:"days_kept_after_deletion,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
@@ -4009,7 +4157,7 @@ type ServerDiskBackupLimits struct {
 
 func (x *ServerDiskBackupLimits) Reset() {
 	*x = ServerDiskBackupLimits{}
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[29]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4021,7 +4169,7 @@ func (x *ServerDiskBackupLimits) String() string {
 func (*ServerDiskBackupLimits) ProtoMessage() {}
 
 func (x *ServerDiskBackupLimits) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[29]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4034,7 +4182,7 @@ func (x *ServerDiskBackupLimits) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerDiskBackupLimits.ProtoReflect.Descriptor instead.
 func (*ServerDiskBackupLimits) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{29}
+	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ServerDiskBackupLimits) GetScheduledDiskBackupsKept() int32 {
@@ -4072,7 +4220,7 @@ type ServerDiskBackupProgress struct {
 
 func (x *ServerDiskBackupProgress) Reset() {
 	*x = ServerDiskBackupProgress{}
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[30]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4084,7 +4232,7 @@ func (x *ServerDiskBackupProgress) String() string {
 func (*ServerDiskBackupProgress) ProtoMessage() {}
 
 func (x *ServerDiskBackupProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[30]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4097,7 +4245,7 @@ func (x *ServerDiskBackupProgress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerDiskBackupProgress.ProtoReflect.Descriptor instead.
 func (*ServerDiskBackupProgress) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{30}
+	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ServerDiskBackupProgress) GetBytesDone() int64 {
@@ -4128,9 +4276,12 @@ type ServerDiskBackup struct {
 	// Stored size, once known. Recorded for the customer to see; not charged.
 	SizeBytes *int64                 `protobuf:"varint,6,opt,name=size_bytes,json=sizeBytes,proto3,oneof" json:"size_bytes,omitempty"`
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	// When a scheduled disk backup expires, in line with the seven kept; absent
-	// for an on-demand one of a Server that exists, which does not expire. One of
-	// a DELETED Server has one too (seven days after the deletion).
+	// Until when the disk backup can be restored. A scheduled one: seven days
+	// after it was taken. A "Before restore" copy: when it expires; this moves
+	// forward while only_copy_of_disk is true. Absent for an on-demand one of a
+	// Server that exists, which does not expire. An on-demand one of a DELETED
+	// Server has one too (seven days after the deletion). Absent for the only copy
+	// of the disk of a Server deleted for a used-up balance.
 	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=expires_at,json=expiresAt,proto3,oneof" json:"expires_at,omitempty"`
 	// The size of the disk the backup holds, in GiB: the smallest disk a Server
 	// started from it can have. Zero when not known.
@@ -4143,9 +4294,14 @@ type ServerDiskBackup struct {
 	// charged.
 	DataBytes *int64 `protobuf:"varint,11,opt,name=data_bytes,json=dataBytes,proto3,oneof" json:"data_bytes,omitempty"`
 	// True for a "Before restore" copy that is the only copy of its Server's disk
-	// as it was before a restore that has not succeeded. expires_at moves forward
-	// while this is true. It becomes false once a restore of the Server works, or
-	// the Server is deleted. Deleting the disk backup while this is true needs
+	// as it was before a restore that has not succeeded. While this is true the
+	// copy does not expire: expires_at moves forward, and is absent once a used-up
+	// balance has deleted the Server. It becomes false once a restore of the Server
+	// works, or you delete the Server. It stays true when a used-up balance deletes
+	// the Server: the copy is then kept, and not charged, until you delete it or
+	// your account is erased. It also ends with a new Server made from the copy:
+	// once that Server is up this is false, and the copy expires seven days later.
+	// Deleting the disk backup while this is true needs
 	// DeleteServerDiskBackupRequest.discard_only_copy.
 	OnlyCopyOfDisk bool `protobuf:"varint,12,opt,name=only_copy_of_disk,json=onlyCopyOfDisk,proto3" json:"only_copy_of_disk,omitempty"`
 	unknownFields  protoimpl.UnknownFields
@@ -4154,7 +4310,7 @@ type ServerDiskBackup struct {
 
 func (x *ServerDiskBackup) Reset() {
 	*x = ServerDiskBackup{}
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[31]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4166,7 +4322,7 @@ func (x *ServerDiskBackup) String() string {
 func (*ServerDiskBackup) ProtoMessage() {}
 
 func (x *ServerDiskBackup) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[31]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4179,7 +4335,7 @@ func (x *ServerDiskBackup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerDiskBackup.ProtoReflect.Descriptor instead.
 func (*ServerDiskBackup) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{31}
+	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ServerDiskBackup) GetId() string {
@@ -4283,7 +4439,7 @@ type ServerTrafficBucket struct {
 
 func (x *ServerTrafficBucket) Reset() {
 	*x = ServerTrafficBucket{}
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[32]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4295,7 +4451,7 @@ func (x *ServerTrafficBucket) String() string {
 func (*ServerTrafficBucket) ProtoMessage() {}
 
 func (x *ServerTrafficBucket) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[32]
+	mi := &file_zonhoren_phron_v1_servers_common_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4308,7 +4464,7 @@ func (x *ServerTrafficBucket) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerTrafficBucket.ProtoReflect.Descriptor instead.
 func (*ServerTrafficBucket) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{32}
+	return file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ServerTrafficBucket) GetHourStart() *timestamppb.Timestamp {
@@ -4561,7 +4717,11 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12N\n" +
 	"\x11reverse_dns_state\x18\n" +
-	" \x01(\x0e2\".zonhoren.phron.v1.ReverseDnsStateR\x0freverseDnsState\"\xc6\x12\n" +
+	" \x01(\x0e2\".zonhoren.phron.v1.ReverseDnsStateR\x0freverseDnsState\"\xb8\x01\n" +
+	"\x13ServerFailedRestore\x125\n" +
+	"\bended_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\aendedAt\x12D\n" +
+	"\x06reason\x18\x02 \x01(\x0e2,.zonhoren.phron.v1.ServerFailedRestoreReasonR\x06reason\x12$\n" +
+	"\x0edisk_backup_id\x18\x03 \x01(\tR\fdiskBackupId\"\xce\x13\n" +
 	"\x06Server\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
@@ -4614,12 +4774,15 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x0eipv4_addresses\x180 \x03(\v2\x1e.zonhoren.phron.v1.Ipv4AddressR\ripv4Addresses\x12(\n" +
 	"\x10ipv6_reverse_dns\x181 \x01(\tR\x0eipv6ReverseDns\x12W\n" +
 	"\x16ipv6_reverse_dns_state\x182 \x01(\x0e2\".zonhoren.phron.v1.ReverseDnsStateR\x13ipv6ReverseDnsState\x12*\n" +
-	"\x11over_uplink_share\x183 \x01(\bR\x0foverUplinkShareB\r\n" +
+	"\x11over_uplink_share\x183 \x01(\bR\x0foverUplinkShare\x12&\n" +
+	"\fdisk_missing\x184 \x01(\bH\x04R\vdiskMissing\x88\x01\x01\x12M\n" +
+	"\x0efailed_restore\x185 \x01(\v2&.zonhoren.phron.v1.ServerFailedRestoreR\rfailedRestoreB\r\n" +
 	"\v_deleted_atB\x14\n" +
 	"\x12_power_observed_atB\n" +
 	"\n" +
 	"\b_lost_atB\x19\n" +
-	"\x17_commitment_term_monthsJ\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\x1b\x10\x1cJ\x04\b\x1c\x10\x1dJ\x04\b\x1d\x10\x1eJ\x04\b!\x10\"J\x04\b$\x10%J\x04\b%\x10&R\vserver_typeR\x12balance_zero_sinceR\x0fbalance_stop_atR\x11balance_review_atR\x14balance_delete_afterR\x10uplink_requestedR\x13uplink_requested_at\"\xe9\x01\n" +
+	"\x17_commitment_term_monthsB\x0f\n" +
+	"\r_disk_missingJ\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\x1b\x10\x1cJ\x04\b\x1c\x10\x1dJ\x04\b\x1d\x10\x1eJ\x04\b!\x10\"J\x04\b$\x10%J\x04\b%\x10&R\vserver_typeR\x12balance_zero_sinceR\x0fbalance_stop_atR\x11balance_review_atR\x14balance_delete_afterR\x10uplink_requestedR\x13uplink_requested_at\"\xe9\x01\n" +
 	"\fServerSeries\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12%\n" +
 	"\x0eprocessor_name\x18\x02 \x01(\tR\rprocessorName\x12)\n" +
@@ -4748,7 +4911,12 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x1dREVERSE_DNS_STATE_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bREVERSE_DNS_STATE_PUBLISHED\x10\x01\x12\x1d\n" +
 	"\x19REVERSE_DNS_STATE_PENDING\x10\x02\x12\"\n" +
-	"\x1eREVERSE_DNS_STATE_NOT_ATTACHED\x10\x03B8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
+	"\x1eREVERSE_DNS_STATE_NOT_ATTACHED\x10\x03*\xd5\x01\n" +
+	"\x19ServerFailedRestoreReason\x12,\n" +
+	"(SERVER_FAILED_RESTORE_REASON_UNSPECIFIED\x10\x00\x12,\n" +
+	"(SERVER_FAILED_RESTORE_REASON_NOT_STARTED\x10\x01\x12-\n" +
+	")SERVER_FAILED_RESTORE_REASON_DAMAGED_COPY\x10\x02\x12-\n" +
+	")SERVER_FAILED_RESTORE_REASON_NOT_FINISHED\x10\x03B8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
 
 var (
 	file_zonhoren_phron_v1_servers_common_proto_rawDescOnce sync.Once
@@ -4762,8 +4930,8 @@ func file_zonhoren_phron_v1_servers_common_proto_rawDescGZIP() []byte {
 	return file_zonhoren_phron_v1_servers_common_proto_rawDescData
 }
 
-var file_zonhoren_phron_v1_servers_common_proto_enumTypes = make([]protoimpl.EnumInfo, 16)
-var file_zonhoren_phron_v1_servers_common_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
+var file_zonhoren_phron_v1_servers_common_proto_enumTypes = make([]protoimpl.EnumInfo, 17)
+var file_zonhoren_phron_v1_servers_common_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_zonhoren_phron_v1_servers_common_proto_goTypes = []any{
 	(ServerState)(0),                              // 0: zonhoren.phron.v1.ServerState
 	(ServerPower)(0),                              // 1: zonhoren.phron.v1.ServerPower
@@ -4781,112 +4949,117 @@ var file_zonhoren_phron_v1_servers_common_proto_goTypes = []any{
 	(ServerUplink)(0),                             // 13: zonhoren.phron.v1.ServerUplink
 	(Ipv4AddressState)(0),                         // 14: zonhoren.phron.v1.Ipv4AddressState
 	(ReverseDnsState)(0),                          // 15: zonhoren.phron.v1.ReverseDnsState
-	(*PrivateNetwork)(nil),                        // 16: zonhoren.phron.v1.PrivateNetwork
-	(*PrivateNetworkMember)(nil),                  // 17: zonhoren.phron.v1.PrivateNetworkMember
-	(*ServerPrivateNetwork)(nil),                  // 18: zonhoren.phron.v1.ServerPrivateNetwork
-	(*CustomOperatingSystemDiskBackupSource)(nil), // 19: zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
-	(*CustomOperatingSystemBucketSource)(nil),     // 20: zonhoren.phron.v1.CustomOperatingSystemBucketSource
-	(*CustomOperatingSystemUrlSource)(nil),        // 21: zonhoren.phron.v1.CustomOperatingSystemUrlSource
-	(*CustomOperatingSystem)(nil),                 // 22: zonhoren.phron.v1.CustomOperatingSystem
-	(*ServerInstallMedia)(nil),                    // 23: zonhoren.phron.v1.ServerInstallMedia
-	(*ServerRescue)(nil),                          // 24: zonhoren.phron.v1.ServerRescue
-	(*ServerBmc)(nil),                             // 25: zonhoren.phron.v1.ServerBmc
-	(*ServerSize)(nil),                            // 26: zonhoren.phron.v1.ServerSize
-	(*ServerUnitRate)(nil),                        // 27: zonhoren.phron.v1.ServerUnitRate
-	(*ServerPrice)(nil),                           // 28: zonhoren.phron.v1.ServerPrice
-	(*ServerUplinkRate)(nil),                      // 29: zonhoren.phron.v1.ServerUplinkRate
-	(*ServerSeriesRate)(nil),                      // 30: zonhoren.phron.v1.ServerSeriesRate
-	(*ServerSizeRules)(nil),                       // 31: zonhoren.phron.v1.ServerSizeRules
-	(*ServerHostShape)(nil),                       // 32: zonhoren.phron.v1.ServerHostShape
-	(*ServerShapeSize)(nil),                       // 33: zonhoren.phron.v1.ServerShapeSize
-	(*ServerSeriesSizeLimits)(nil),                // 34: zonhoren.phron.v1.ServerSeriesSizeLimits
-	(*ServerSizePrice)(nil),                       // 35: zonhoren.phron.v1.ServerSizePrice
-	(*ServerSizeProblem)(nil),                     // 36: zonhoren.phron.v1.ServerSizeProblem
-	(*OperatingSystem)(nil),                       // 37: zonhoren.phron.v1.OperatingSystem
-	(*ServerPortRange)(nil),                       // 38: zonhoren.phron.v1.ServerPortRange
-	(*ServerFirewallRule)(nil),                    // 39: zonhoren.phron.v1.ServerFirewallRule
-	(*ServerFirewall)(nil),                        // 40: zonhoren.phron.v1.ServerFirewall
-	(*SshKey)(nil),                                // 41: zonhoren.phron.v1.SshKey
-	(*Ipv4Address)(nil),                           // 42: zonhoren.phron.v1.Ipv4Address
-	(*Server)(nil),                                // 43: zonhoren.phron.v1.Server
-	(*ServerSeries)(nil),                          // 44: zonhoren.phron.v1.ServerSeries
-	(*ServerDiskBackupLimits)(nil),                // 45: zonhoren.phron.v1.ServerDiskBackupLimits
-	(*ServerDiskBackupProgress)(nil),              // 46: zonhoren.phron.v1.ServerDiskBackupProgress
-	(*ServerDiskBackup)(nil),                      // 47: zonhoren.phron.v1.ServerDiskBackup
-	(*ServerTrafficBucket)(nil),                   // 48: zonhoren.phron.v1.ServerTrafficBucket
-	(*timestamppb.Timestamp)(nil),                 // 49: google.protobuf.Timestamp
-	(WorkspaceSpendState)(0),                      // 50: zonhoren.phron.v1.WorkspaceSpendState
+	(ServerFailedRestoreReason)(0),                // 16: zonhoren.phron.v1.ServerFailedRestoreReason
+	(*PrivateNetwork)(nil),                        // 17: zonhoren.phron.v1.PrivateNetwork
+	(*PrivateNetworkMember)(nil),                  // 18: zonhoren.phron.v1.PrivateNetworkMember
+	(*ServerPrivateNetwork)(nil),                  // 19: zonhoren.phron.v1.ServerPrivateNetwork
+	(*CustomOperatingSystemDiskBackupSource)(nil), // 20: zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
+	(*CustomOperatingSystemBucketSource)(nil),     // 21: zonhoren.phron.v1.CustomOperatingSystemBucketSource
+	(*CustomOperatingSystemUrlSource)(nil),        // 22: zonhoren.phron.v1.CustomOperatingSystemUrlSource
+	(*CustomOperatingSystem)(nil),                 // 23: zonhoren.phron.v1.CustomOperatingSystem
+	(*ServerInstallMedia)(nil),                    // 24: zonhoren.phron.v1.ServerInstallMedia
+	(*ServerRescue)(nil),                          // 25: zonhoren.phron.v1.ServerRescue
+	(*ServerBmc)(nil),                             // 26: zonhoren.phron.v1.ServerBmc
+	(*ServerSize)(nil),                            // 27: zonhoren.phron.v1.ServerSize
+	(*ServerUnitRate)(nil),                        // 28: zonhoren.phron.v1.ServerUnitRate
+	(*ServerPrice)(nil),                           // 29: zonhoren.phron.v1.ServerPrice
+	(*ServerUplinkRate)(nil),                      // 30: zonhoren.phron.v1.ServerUplinkRate
+	(*ServerSeriesRate)(nil),                      // 31: zonhoren.phron.v1.ServerSeriesRate
+	(*ServerSizeRules)(nil),                       // 32: zonhoren.phron.v1.ServerSizeRules
+	(*ServerHostShape)(nil),                       // 33: zonhoren.phron.v1.ServerHostShape
+	(*ServerShapeSize)(nil),                       // 34: zonhoren.phron.v1.ServerShapeSize
+	(*ServerSeriesSizeLimits)(nil),                // 35: zonhoren.phron.v1.ServerSeriesSizeLimits
+	(*ServerSizePrice)(nil),                       // 36: zonhoren.phron.v1.ServerSizePrice
+	(*ServerSizeProblem)(nil),                     // 37: zonhoren.phron.v1.ServerSizeProblem
+	(*OperatingSystem)(nil),                       // 38: zonhoren.phron.v1.OperatingSystem
+	(*ServerPortRange)(nil),                       // 39: zonhoren.phron.v1.ServerPortRange
+	(*ServerFirewallRule)(nil),                    // 40: zonhoren.phron.v1.ServerFirewallRule
+	(*ServerFirewall)(nil),                        // 41: zonhoren.phron.v1.ServerFirewall
+	(*SshKey)(nil),                                // 42: zonhoren.phron.v1.SshKey
+	(*Ipv4Address)(nil),                           // 43: zonhoren.phron.v1.Ipv4Address
+	(*ServerFailedRestore)(nil),                   // 44: zonhoren.phron.v1.ServerFailedRestore
+	(*Server)(nil),                                // 45: zonhoren.phron.v1.Server
+	(*ServerSeries)(nil),                          // 46: zonhoren.phron.v1.ServerSeries
+	(*ServerDiskBackupLimits)(nil),                // 47: zonhoren.phron.v1.ServerDiskBackupLimits
+	(*ServerDiskBackupProgress)(nil),              // 48: zonhoren.phron.v1.ServerDiskBackupProgress
+	(*ServerDiskBackup)(nil),                      // 49: zonhoren.phron.v1.ServerDiskBackup
+	(*ServerTrafficBucket)(nil),                   // 50: zonhoren.phron.v1.ServerTrafficBucket
+	(*timestamppb.Timestamp)(nil),                 // 51: google.protobuf.Timestamp
+	(WorkspaceSpendState)(0),                      // 52: zonhoren.phron.v1.WorkspaceSpendState
 }
 var file_zonhoren_phron_v1_servers_common_proto_depIdxs = []int32{
 	11, // 0: zonhoren.phron.v1.PrivateNetwork.state:type_name -> zonhoren.phron.v1.PrivateNetworkState
-	17, // 1: zonhoren.phron.v1.PrivateNetwork.members:type_name -> zonhoren.phron.v1.PrivateNetworkMember
-	49, // 2: zonhoren.phron.v1.PrivateNetwork.created_at:type_name -> google.protobuf.Timestamp
+	18, // 1: zonhoren.phron.v1.PrivateNetwork.members:type_name -> zonhoren.phron.v1.PrivateNetworkMember
+	51, // 2: zonhoren.phron.v1.PrivateNetwork.created_at:type_name -> google.protobuf.Timestamp
 	8,  // 3: zonhoren.phron.v1.CustomOperatingSystem.state:type_name -> zonhoren.phron.v1.CustomOperatingSystemState
-	19, // 4: zonhoren.phron.v1.CustomOperatingSystem.disk_backup:type_name -> zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
-	20, // 5: zonhoren.phron.v1.CustomOperatingSystem.bucket_object:type_name -> zonhoren.phron.v1.CustomOperatingSystemBucketSource
-	21, // 6: zonhoren.phron.v1.CustomOperatingSystem.url:type_name -> zonhoren.phron.v1.CustomOperatingSystemUrlSource
-	49, // 7: zonhoren.phron.v1.CustomOperatingSystem.created_at:type_name -> google.protobuf.Timestamp
+	20, // 4: zonhoren.phron.v1.CustomOperatingSystem.disk_backup:type_name -> zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
+	21, // 5: zonhoren.phron.v1.CustomOperatingSystem.bucket_object:type_name -> zonhoren.phron.v1.CustomOperatingSystemBucketSource
+	22, // 6: zonhoren.phron.v1.CustomOperatingSystem.url:type_name -> zonhoren.phron.v1.CustomOperatingSystemUrlSource
+	51, // 7: zonhoren.phron.v1.CustomOperatingSystem.created_at:type_name -> google.protobuf.Timestamp
 	9,  // 8: zonhoren.phron.v1.CustomOperatingSystem.kind:type_name -> zonhoren.phron.v1.CustomOperatingSystemKind
 	10, // 9: zonhoren.phron.v1.CustomOperatingSystem.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
-	49, // 10: zonhoren.phron.v1.ServerInstallMedia.attached_at:type_name -> google.protobuf.Timestamp
-	49, // 11: zonhoren.phron.v1.ServerRescue.enabled_at:type_name -> google.protobuf.Timestamp
+	51, // 10: zonhoren.phron.v1.ServerInstallMedia.attached_at:type_name -> google.protobuf.Timestamp
+	51, // 11: zonhoren.phron.v1.ServerRescue.enabled_at:type_name -> google.protobuf.Timestamp
 	2,  // 12: zonhoren.phron.v1.ServerSize.tier:type_name -> zonhoren.phron.v1.ServerTier
-	27, // 13: zonhoren.phron.v1.ServerPrice.memory_gib:type_name -> zonhoren.phron.v1.ServerUnitRate
-	27, // 14: zonhoren.phron.v1.ServerPrice.disk_gib:type_name -> zonhoren.phron.v1.ServerUnitRate
-	27, // 15: zonhoren.phron.v1.ServerPrice.lite_memory_gib:type_name -> zonhoren.phron.v1.ServerUnitRate
-	27, // 16: zonhoren.phron.v1.ServerPrice.scheduled_disk_backup_gib:type_name -> zonhoren.phron.v1.ServerUnitRate
-	30, // 17: zonhoren.phron.v1.ServerPrice.series_rates:type_name -> zonhoren.phron.v1.ServerSeriesRate
-	29, // 18: zonhoren.phron.v1.ServerPrice.uplink_rates:type_name -> zonhoren.phron.v1.ServerUplinkRate
+	28, // 13: zonhoren.phron.v1.ServerPrice.memory_gib:type_name -> zonhoren.phron.v1.ServerUnitRate
+	28, // 14: zonhoren.phron.v1.ServerPrice.disk_gib:type_name -> zonhoren.phron.v1.ServerUnitRate
+	28, // 15: zonhoren.phron.v1.ServerPrice.lite_memory_gib:type_name -> zonhoren.phron.v1.ServerUnitRate
+	28, // 16: zonhoren.phron.v1.ServerPrice.scheduled_disk_backup_gib:type_name -> zonhoren.phron.v1.ServerUnitRate
+	31, // 17: zonhoren.phron.v1.ServerPrice.series_rates:type_name -> zonhoren.phron.v1.ServerSeriesRate
+	30, // 18: zonhoren.phron.v1.ServerPrice.uplink_rates:type_name -> zonhoren.phron.v1.ServerUplinkRate
 	13, // 19: zonhoren.phron.v1.ServerUplinkRate.uplink:type_name -> zonhoren.phron.v1.ServerUplink
-	27, // 20: zonhoren.phron.v1.ServerSeriesRate.shared_vcpu:type_name -> zonhoren.phron.v1.ServerUnitRate
-	27, // 21: zonhoren.phron.v1.ServerSeriesRate.dedicated_vcpu:type_name -> zonhoren.phron.v1.ServerUnitRate
-	27, // 22: zonhoren.phron.v1.ServerSeriesRate.lite_vcpu:type_name -> zonhoren.phron.v1.ServerUnitRate
-	27, // 23: zonhoren.phron.v1.ServerSeriesRate.dedicated_server_fee:type_name -> zonhoren.phron.v1.ServerUnitRate
-	34, // 24: zonhoren.phron.v1.ServerSizeRules.series_limits:type_name -> zonhoren.phron.v1.ServerSeriesSizeLimits
-	32, // 25: zonhoren.phron.v1.ServerSizeRules.host_shapes:type_name -> zonhoren.phron.v1.ServerHostShape
-	33, // 26: zonhoren.phron.v1.ServerHostShape.sizes:type_name -> zonhoren.phron.v1.ServerShapeSize
+	28, // 20: zonhoren.phron.v1.ServerSeriesRate.shared_vcpu:type_name -> zonhoren.phron.v1.ServerUnitRate
+	28, // 21: zonhoren.phron.v1.ServerSeriesRate.dedicated_vcpu:type_name -> zonhoren.phron.v1.ServerUnitRate
+	28, // 22: zonhoren.phron.v1.ServerSeriesRate.lite_vcpu:type_name -> zonhoren.phron.v1.ServerUnitRate
+	28, // 23: zonhoren.phron.v1.ServerSeriesRate.dedicated_server_fee:type_name -> zonhoren.phron.v1.ServerUnitRate
+	35, // 24: zonhoren.phron.v1.ServerSizeRules.series_limits:type_name -> zonhoren.phron.v1.ServerSeriesSizeLimits
+	33, // 25: zonhoren.phron.v1.ServerSizeRules.host_shapes:type_name -> zonhoren.phron.v1.ServerHostShape
+	34, // 26: zonhoren.phron.v1.ServerHostShape.sizes:type_name -> zonhoren.phron.v1.ServerShapeSize
 	3,  // 27: zonhoren.phron.v1.ServerFirewallRule.direction:type_name -> zonhoren.phron.v1.ServerFirewallDirection
 	4,  // 28: zonhoren.phron.v1.ServerFirewallRule.action:type_name -> zonhoren.phron.v1.ServerFirewallAction
-	38, // 29: zonhoren.phron.v1.ServerFirewallRule.ports:type_name -> zonhoren.phron.v1.ServerPortRange
-	39, // 30: zonhoren.phron.v1.ServerFirewall.rules:type_name -> zonhoren.phron.v1.ServerFirewallRule
+	39, // 29: zonhoren.phron.v1.ServerFirewallRule.ports:type_name -> zonhoren.phron.v1.ServerPortRange
+	40, // 30: zonhoren.phron.v1.ServerFirewall.rules:type_name -> zonhoren.phron.v1.ServerFirewallRule
 	4,  // 31: zonhoren.phron.v1.ServerFirewall.default_inbound_action:type_name -> zonhoren.phron.v1.ServerFirewallAction
 	4,  // 32: zonhoren.phron.v1.ServerFirewall.default_outbound_action:type_name -> zonhoren.phron.v1.ServerFirewallAction
-	49, // 33: zonhoren.phron.v1.SshKey.created_at:type_name -> google.protobuf.Timestamp
+	51, // 33: zonhoren.phron.v1.SshKey.created_at:type_name -> google.protobuf.Timestamp
 	14, // 34: zonhoren.phron.v1.Ipv4Address.state:type_name -> zonhoren.phron.v1.Ipv4AddressState
-	49, // 35: zonhoren.phron.v1.Ipv4Address.created_at:type_name -> google.protobuf.Timestamp
+	51, // 35: zonhoren.phron.v1.Ipv4Address.created_at:type_name -> google.protobuf.Timestamp
 	15, // 36: zonhoren.phron.v1.Ipv4Address.reverse_dns_state:type_name -> zonhoren.phron.v1.ReverseDnsState
-	0,  // 37: zonhoren.phron.v1.Server.state:type_name -> zonhoren.phron.v1.ServerState
-	37, // 38: zonhoren.phron.v1.Server.operating_system:type_name -> zonhoren.phron.v1.OperatingSystem
-	49, // 39: zonhoren.phron.v1.Server.created_at:type_name -> google.protobuf.Timestamp
-	49, // 40: zonhoren.phron.v1.Server.deleted_at:type_name -> google.protobuf.Timestamp
-	5,  // 41: zonhoren.phron.v1.Server.mail_ports:type_name -> zonhoren.phron.v1.ServerMailPorts
-	26, // 42: zonhoren.phron.v1.Server.size:type_name -> zonhoren.phron.v1.ServerSize
-	35, // 43: zonhoren.phron.v1.Server.price:type_name -> zonhoren.phron.v1.ServerSizePrice
-	1,  // 44: zonhoren.phron.v1.Server.power:type_name -> zonhoren.phron.v1.ServerPower
-	49, // 45: zonhoren.phron.v1.Server.power_observed_at:type_name -> google.protobuf.Timestamp
-	49, // 46: zonhoren.phron.v1.Server.lost_at:type_name -> google.protobuf.Timestamp
-	18, // 47: zonhoren.phron.v1.Server.private_networks:type_name -> zonhoren.phron.v1.ServerPrivateNetwork
-	13, // 48: zonhoren.phron.v1.Server.uplink:type_name -> zonhoren.phron.v1.ServerUplink
-	10, // 49: zonhoren.phron.v1.Server.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
-	23, // 50: zonhoren.phron.v1.Server.install_media:type_name -> zonhoren.phron.v1.ServerInstallMedia
-	24, // 51: zonhoren.phron.v1.Server.rescue:type_name -> zonhoren.phron.v1.ServerRescue
-	50, // 52: zonhoren.phron.v1.Server.spend_state:type_name -> zonhoren.phron.v1.WorkspaceSpendState
-	25, // 53: zonhoren.phron.v1.Server.bmc:type_name -> zonhoren.phron.v1.ServerBmc
-	12, // 54: zonhoren.phron.v1.Server.disk_kind:type_name -> zonhoren.phron.v1.ServerDiskKind
-	42, // 55: zonhoren.phron.v1.Server.ipv4_addresses:type_name -> zonhoren.phron.v1.Ipv4Address
-	15, // 56: zonhoren.phron.v1.Server.ipv6_reverse_dns_state:type_name -> zonhoren.phron.v1.ReverseDnsState
-	12, // 57: zonhoren.phron.v1.ServerSeries.disk_kinds:type_name -> zonhoren.phron.v1.ServerDiskKind
-	6,  // 58: zonhoren.phron.v1.ServerDiskBackup.kind:type_name -> zonhoren.phron.v1.ServerDiskBackupKind
-	7,  // 59: zonhoren.phron.v1.ServerDiskBackup.state:type_name -> zonhoren.phron.v1.ServerDiskBackupState
-	49, // 60: zonhoren.phron.v1.ServerDiskBackup.created_at:type_name -> google.protobuf.Timestamp
-	49, // 61: zonhoren.phron.v1.ServerDiskBackup.expires_at:type_name -> google.protobuf.Timestamp
-	46, // 62: zonhoren.phron.v1.ServerDiskBackup.progress:type_name -> zonhoren.phron.v1.ServerDiskBackupProgress
-	49, // 63: zonhoren.phron.v1.ServerTrafficBucket.hour_start:type_name -> google.protobuf.Timestamp
-	64, // [64:64] is the sub-list for method output_type
-	64, // [64:64] is the sub-list for method input_type
-	64, // [64:64] is the sub-list for extension type_name
-	64, // [64:64] is the sub-list for extension extendee
-	0,  // [0:64] is the sub-list for field type_name
+	51, // 37: zonhoren.phron.v1.ServerFailedRestore.ended_at:type_name -> google.protobuf.Timestamp
+	16, // 38: zonhoren.phron.v1.ServerFailedRestore.reason:type_name -> zonhoren.phron.v1.ServerFailedRestoreReason
+	0,  // 39: zonhoren.phron.v1.Server.state:type_name -> zonhoren.phron.v1.ServerState
+	38, // 40: zonhoren.phron.v1.Server.operating_system:type_name -> zonhoren.phron.v1.OperatingSystem
+	51, // 41: zonhoren.phron.v1.Server.created_at:type_name -> google.protobuf.Timestamp
+	51, // 42: zonhoren.phron.v1.Server.deleted_at:type_name -> google.protobuf.Timestamp
+	5,  // 43: zonhoren.phron.v1.Server.mail_ports:type_name -> zonhoren.phron.v1.ServerMailPorts
+	27, // 44: zonhoren.phron.v1.Server.size:type_name -> zonhoren.phron.v1.ServerSize
+	36, // 45: zonhoren.phron.v1.Server.price:type_name -> zonhoren.phron.v1.ServerSizePrice
+	1,  // 46: zonhoren.phron.v1.Server.power:type_name -> zonhoren.phron.v1.ServerPower
+	51, // 47: zonhoren.phron.v1.Server.power_observed_at:type_name -> google.protobuf.Timestamp
+	51, // 48: zonhoren.phron.v1.Server.lost_at:type_name -> google.protobuf.Timestamp
+	19, // 49: zonhoren.phron.v1.Server.private_networks:type_name -> zonhoren.phron.v1.ServerPrivateNetwork
+	13, // 50: zonhoren.phron.v1.Server.uplink:type_name -> zonhoren.phron.v1.ServerUplink
+	10, // 51: zonhoren.phron.v1.Server.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
+	24, // 52: zonhoren.phron.v1.Server.install_media:type_name -> zonhoren.phron.v1.ServerInstallMedia
+	25, // 53: zonhoren.phron.v1.Server.rescue:type_name -> zonhoren.phron.v1.ServerRescue
+	52, // 54: zonhoren.phron.v1.Server.spend_state:type_name -> zonhoren.phron.v1.WorkspaceSpendState
+	26, // 55: zonhoren.phron.v1.Server.bmc:type_name -> zonhoren.phron.v1.ServerBmc
+	12, // 56: zonhoren.phron.v1.Server.disk_kind:type_name -> zonhoren.phron.v1.ServerDiskKind
+	43, // 57: zonhoren.phron.v1.Server.ipv4_addresses:type_name -> zonhoren.phron.v1.Ipv4Address
+	15, // 58: zonhoren.phron.v1.Server.ipv6_reverse_dns_state:type_name -> zonhoren.phron.v1.ReverseDnsState
+	44, // 59: zonhoren.phron.v1.Server.failed_restore:type_name -> zonhoren.phron.v1.ServerFailedRestore
+	12, // 60: zonhoren.phron.v1.ServerSeries.disk_kinds:type_name -> zonhoren.phron.v1.ServerDiskKind
+	6,  // 61: zonhoren.phron.v1.ServerDiskBackup.kind:type_name -> zonhoren.phron.v1.ServerDiskBackupKind
+	7,  // 62: zonhoren.phron.v1.ServerDiskBackup.state:type_name -> zonhoren.phron.v1.ServerDiskBackupState
+	51, // 63: zonhoren.phron.v1.ServerDiskBackup.created_at:type_name -> google.protobuf.Timestamp
+	51, // 64: zonhoren.phron.v1.ServerDiskBackup.expires_at:type_name -> google.protobuf.Timestamp
+	48, // 65: zonhoren.phron.v1.ServerDiskBackup.progress:type_name -> zonhoren.phron.v1.ServerDiskBackupProgress
+	51, // 66: zonhoren.phron.v1.ServerTrafficBucket.hour_start:type_name -> google.protobuf.Timestamp
+	67, // [67:67] is the sub-list for method output_type
+	67, // [67:67] is the sub-list for method input_type
+	67, // [67:67] is the sub-list for extension type_name
+	67, // [67:67] is the sub-list for extension extendee
+	0,  // [0:67] is the sub-list for field type_name
 }
 
 func init() { file_zonhoren_phron_v1_servers_common_proto_init() }
@@ -4905,15 +5078,15 @@ func file_zonhoren_phron_v1_servers_common_proto_init() {
 	file_zonhoren_phron_v1_servers_common_proto_msgTypes[14].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_servers_common_proto_msgTypes[18].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_servers_common_proto_msgTypes[23].OneofWrappers = []any{}
-	file_zonhoren_phron_v1_servers_common_proto_msgTypes[27].OneofWrappers = []any{}
-	file_zonhoren_phron_v1_servers_common_proto_msgTypes[31].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_servers_common_proto_msgTypes[28].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_servers_common_proto_msgTypes[32].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_zonhoren_phron_v1_servers_common_proto_rawDesc), len(file_zonhoren_phron_v1_servers_common_proto_rawDesc)),
-			NumEnums:      16,
-			NumMessages:   33,
+			NumEnums:      17,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

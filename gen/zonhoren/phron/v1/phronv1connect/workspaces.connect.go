@@ -114,7 +114,11 @@ type WorkspaceServiceClient interface {
 	ResumeWorkspace(context.Context, *connect.Request[v1.ResumeWorkspaceRequest]) (*connect.Response[v1.ResumeWorkspaceResponse], error)
 	// Deletes an empty Workspace. FAILED_PRECONDITION for the default Workspace
 	// and for one that still holds a resource (a Server not yet deleted, an Image
-	// Source, an active API Key, Object Storage).
+	// Source, an active API Key, Object Storage) or the only copy of the disk of a
+	// Server a used-up balance deleted (ServerDiskBackup.only_copy_of_disk): first
+	// delete that disk backup, or create a new Server from it in another Workspace
+	// and wait until that Server is up. UNAVAILABLE when the disk backups cannot be
+	// checked right now; nothing is deleted then.
 	DeleteWorkspace(context.Context, *connect.Request[v1.DeleteWorkspaceRequest]) (*connect.Response[v1.DeleteWorkspaceResponse], error)
 	// What one Workspace cost, per UTC day and per Service, from from_date to
 	// to_date (both included, at most 366 days), so you can invoice your own
@@ -324,7 +328,11 @@ type WorkspaceServiceHandler interface {
 	ResumeWorkspace(context.Context, *connect.Request[v1.ResumeWorkspaceRequest]) (*connect.Response[v1.ResumeWorkspaceResponse], error)
 	// Deletes an empty Workspace. FAILED_PRECONDITION for the default Workspace
 	// and for one that still holds a resource (a Server not yet deleted, an Image
-	// Source, an active API Key, Object Storage).
+	// Source, an active API Key, Object Storage) or the only copy of the disk of a
+	// Server a used-up balance deleted (ServerDiskBackup.only_copy_of_disk): first
+	// delete that disk backup, or create a new Server from it in another Workspace
+	// and wait until that Server is up. UNAVAILABLE when the disk backups cannot be
+	// checked right now; nothing is deleted then.
 	DeleteWorkspace(context.Context, *connect.Request[v1.DeleteWorkspaceRequest]) (*connect.Response[v1.DeleteWorkspaceResponse], error)
 	// What one Workspace cost, per UTC day and per Service, from from_date to
 	// to_date (both included, at most 366 days), so you can invoice your own

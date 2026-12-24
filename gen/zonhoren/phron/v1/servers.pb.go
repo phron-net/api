@@ -854,11 +854,13 @@ type CreateServerRequest struct {
 	Size *ServerSize `protobuf:"bytes,6,opt,name=size,proto3" json:"size,omitempty"`
 	// Start the new Server from a disk backup: the id of a ServerDiskBackup (of
 	// any kind) of a DELETED Server of this same Organization (ListServers with
-	// include_deleted finds it; its disk backups stay for seven days after the
-	// deletion). The new Server is built as usual (its own address, its own SSH
-	// keys, the size above) and takes the backed-up disk, so its files are the
-	// backup's and its address is new; it has the Operating System of the Server
-	// the backup came from (this request's operating_system_id is then ignored).
+	// include_deleted finds it), while that disk backup can still be restored: an
+	// on-demand one for seven days after the deletion, a scheduled one until seven
+	// days after it was taken (ListServerDiskBackups). The new Server is built as
+	// usual (its own address, its own SSH keys, the size above) and takes the
+	// backed-up disk, so its files are the backup's and its address is new; it has
+	// the Operating System of the Server the backup came from (this request's
+	// operating_system_id is then ignored).
 	// The size's disk must be at least the backup's disk_gib (INVALID_ARGUMENT
 	// otherwise). FAILED_PRECONDITION when the backup's Server still exists
 	// (restore its disk in place with RestoreServerDisk), when the backup is not
