@@ -342,10 +342,10 @@ enum SandboxStateReason {
   SANDBOX_STATE_REASON_ACCOUNT_CLOSED = 10;
   // Under review. See SANDBOX_STATE_QUARANTINED; only Phron can release it.
   SANDBOX_STATE_REASON_UNDER_REVIEW = 11;
-  // A failure on Phron's side stopped it. PAUSED: it is back at its last saved pause,
-  // and what it did since then is lost; resume it to continue. DELETED: it never had a
-  // saved pause, so there was nothing to go back to. Running time is billed until the
-  // failure, and not after it.
+  // It stopped unexpectedly. PAUSED: it is back at its last saved pause, and what it
+  // did since then is lost; resume it to continue. DELETED: it had nothing saved to go
+  // back to, or it was deleted after it stopped. Running time is billed until it
+  // stopped, and not after.
   SANDBOX_STATE_REASON_INTERRUPTED = 12;
   // A budget stops the Sandbox, or the Organization has no payer declared yet. It is
   // paused, and nothing is deleted: it resumes once billing allows.
@@ -356,8 +356,12 @@ enum SandboxStateReason {
   // Sandboxes are not available for your account at present. It is paused, nothing is deleted and its paused time is not billed;
   // its paused retention and lifetime stand still. It starts again by itself once they are available, unless you paused it again.
   SANDBOX_STATE_REASON_UNAVAILABLE = 15;
-  // PAUSED: a resume could not run. It stays paused and its files are kept; try again, and contact Phron if it keeps happening.
+  // PAUSED: a resume could not run. It stays paused; try again, and contact Phron if it keeps happening.
   SANDBOX_STATE_REASON_RESUME_FAILED = 16;
+  // PAUSED: Phron could not bring back this Sandbox's files. It does not start until
+  // you choose: start it again as it was when you created it (ResumeSandbox with
+  // start_fresh), or delete it.
+  SANDBOX_STATE_REASON_FILES_LOST = 17;
 }
 
 // What holds a Sandbox's payer from running it now, and at which level. Read it next to `state_reason`, which says who paused the
@@ -944,6 +948,11 @@ message ResumeSandboxRequest {
   // The tier to resume in, removed: a Sandbox has no tier. Reserved, never reused.
   reserved 2;
   reserved "tier";
+  // Only for a Sandbox whose state_reason is FILES_LOST: start it again as it was
+  // when you created it. What you did in it since then is lost. It keeps its id,
+  // access token and addresses.
+  // Without it, such a Sandbox is FAILED_PRECONDITION. Ignored for any other.
+  bool start_fresh = 3;
 }
 
 message ResumeSandboxResponse {
