@@ -163,9 +163,9 @@ type SandboxServiceClient interface {
 	// made from an image has no build, so its log is empty. A ready template's log
 	// is PERMISSION_DENIED.
 	GetSandboxTemplateBuildLog(context.Context, *connect.Request[v1.GetSandboxTemplateBuildLogRequest]) (*connect.Response[v1.GetSandboxTemplateBuildLogResponse], error)
-	// CreateSandbox starts a Sandbox from a Sandbox Template in a Location. It
-	// returns the Sandbox in state CREATING; it is RUNNING once it accepts commands.
-	// It starts from the template's newest PUBLISHED version unless template_version
+	// CreateSandbox starts a Sandbox from a Sandbox Template in a Location, Phron's
+	// default one unless the request names another. It returns the Sandbox in state
+	// CREATING; it is RUNNING once it accepts commands. It starts from the template's newest PUBLISHED version unless template_version
 	// names another. Its idle timeout, lifetime and paused retention are the
 	// defaults named on their fields unless the request sets them, and each value the
 	// request sets is checked as SetSandboxTimeouts checks it. A Sandbox starts with
@@ -689,9 +689,9 @@ type SandboxServiceHandler interface {
 	// made from an image has no build, so its log is empty. A ready template's log
 	// is PERMISSION_DENIED.
 	GetSandboxTemplateBuildLog(context.Context, *connect.Request[v1.GetSandboxTemplateBuildLogRequest]) (*connect.Response[v1.GetSandboxTemplateBuildLogResponse], error)
-	// CreateSandbox starts a Sandbox from a Sandbox Template in a Location. It
-	// returns the Sandbox in state CREATING; it is RUNNING once it accepts commands.
-	// It starts from the template's newest PUBLISHED version unless template_version
+	// CreateSandbox starts a Sandbox from a Sandbox Template in a Location, Phron's
+	// default one unless the request names another. It returns the Sandbox in state
+	// CREATING; it is RUNNING once it accepts commands. It starts from the template's newest PUBLISHED version unless template_version
 	// names another. Its idle timeout, lifetime and paused retention are the
 	// defaults named on their fields unless the request sets them, and each value the
 	// request sets is checked as SetSandboxTimeouts checks it. A Sandbox starts with

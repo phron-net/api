@@ -3140,7 +3140,10 @@ type CreateSandboxRequest struct {
 	// Phron, or one of the Workspace's own. INVALID_ARGUMENT when it is not readable
 	// by the Workspace.
 	TemplateId string `protobuf:"bytes,2,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
-	// The Location (Location.id) to run in. Required, for good.
+	// The Location (Location.id) to run in, for good. Empty is Phron's default
+	// Location, Falkenstein; the response names the Location in Sandbox.location.
+	// A Location that does not offer Sandboxes is INVALID_ARGUMENT, and a create is
+	// never moved to another Location.
 	Location string `protobuf:"bytes,3,opt,name=location,proto3" json:"location,omitempty"`
 	// The Workspace (its id) the new Sandbox belongs to, for good. Empty means the
 	// Organization's default Workspace. A Workspace of another Organization answers

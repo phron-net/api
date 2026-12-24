@@ -3543,8 +3543,9 @@ type Server struct {
 	// Lite Server, which is sold only with one. Unset when the Server was
 	// created without a commitment.
 	CommitmentTermMonths *int32 `protobuf:"varint,46,opt,name=commitment_term_months,json=commitmentTermMonths,proto3,oneof" json:"commitment_term_months,omitempty"`
-	// True while the Server has used more processor time over the last seven
-	// days than its share allows, so it may run slower than its size while other
+	// True while a Server that has run for at least 24 hours of the last seven
+	// days has used more processor time than its share allows, counted over the
+	// hours it ran in those days, so it may run slower than its size while other
 	// Servers on its host are busy. Lower its use, or choose a size with a larger
 	// share, to clear it. False otherwise, and always false for a Dedicated Server.
 	// Read when one Server is fetched on its own; a list of Servers leaves it false.
@@ -3558,11 +3559,12 @@ type Server struct {
 	Ipv6ReverseDns string `protobuf:"bytes,49,opt,name=ipv6_reverse_dns,json=ipv6ReverseDns,proto3" json:"ipv6_reverse_dns,omitempty"`
 	// Whether other servers find ipv6_reverse_dns yet.
 	Ipv6ReverseDnsState ReverseDnsState `protobuf:"varint,50,opt,name=ipv6_reverse_dns_state,json=ipv6ReverseDnsState,proto3,enum=zonhoren.phron.v1.ReverseDnsState" json:"ipv6_reverse_dns_state,omitempty"`
-	// True while the Server has sent more outbound traffic over the last seven
-	// days than its share allows, so it may get less network capacity than other
-	// Servers while the network is busy. Lower its traffic, or choose a size with
-	// a larger share, to clear it. False otherwise. Read when one Server is
-	// fetched on its own; a list of Servers leaves it false.
+	// True while a Server at least 24 hours old has sent more outbound traffic
+	// than its share allows, counted over the time since it was created, up to
+	// the last seven days, so it may get less network capacity than other Servers
+	// while the network is busy. Lower its traffic, or choose a size with a
+	// larger share, to clear it. False otherwise. Read when one Server is fetched
+	// on its own; a list of Servers leaves it false.
 	OverUplinkShare bool `protobuf:"varint,51,opt,name=over_uplink_share,json=overUplinkShare,proto3" json:"over_uplink_share,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
