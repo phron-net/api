@@ -2448,10 +2448,10 @@ type ServerSizeRules struct {
 	// to a field an entry leaves out. The minimums are the same in every series.
 	SeriesLimits []*ServerSeriesSizeLimits `protobuf:"bytes,14,rep,name=series_limits,json=seriesLimits,proto3" json:"series_limits,omitempty"`
 	// The memory options of each Server series and every size each one sells: a
-	// Server's memory is always the figure of one option of its series for its
-	// tier and vCPUs, never a free choice. A series can have several options (for
-	// example more or less memory per vCPU); two options may give the same figure
-	// for a size. A series with no option sells no size.
+	// Server's memory is within the range one option of its series sells for its
+	// tier and vCPUs (ServerShapeSize.memory_gib to max_memory_gib, which may be
+	// one figure). A series can have several options, and their ranges may
+	// overlap. A series with no option sells no size.
 	HostShapes    []*ServerHostShape `protobuf:"bytes,17,rep,name=host_shapes,json=hostShapes,proto3" json:"host_shapes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2592,19 +2592,30 @@ func (x *ServerHostShape) GetSizes() []*ServerShapeSize {
 	return nil
 }
 
-// One size a memory option sells: its memory for a tier and vCPU count, and
-// the disk range that goes with it.
+// One size a memory option sells: its memory range for a tier and vCPU count,
+// and the disk range that goes with it.
 type ServerShapeSize struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// "shared", "dedicated" or "lite".
 	Tier  string `protobuf:"bytes,1,opt,name=tier,proto3" json:"tier,omitempty"`
 	Vcpus int32  `protobuf:"varint,2,opt,name=vcpus,proto3" json:"vcpus,omitempty"`
-	// The memory of the size, the only one this option sells for these vCPUs.
+	// The smallest memory this option sells for these vCPUs.
 	MemoryGib int32 `protobuf:"varint,3,opt,name=memory_gib,json=memoryGib,proto3" json:"memory_gib,omitempty"`
-	// The disk range of the size, inclusive. The chosen Operating System's
-	// minimum may raise the lower end.
-	MinDiskGib    int32 `protobuf:"varint,4,opt,name=min_disk_gib,json=minDiskGib,proto3" json:"min_disk_gib,omitempty"`
-	MaxDiskGib    int32 `protobuf:"varint,5,opt,name=max_disk_gib,json=maxDiskGib,proto3" json:"max_disk_gib,omitempty"`
+	// The disk range of the size at its smallest memory, inclusive. The chosen
+	// Operating System's minimum may raise the lower end.
+	MinDiskGib int32 `protobuf:"varint,4,opt,name=min_disk_gib,json=minDiskGib,proto3" json:"min_disk_gib,omitempty"`
+	MaxDiskGib int32 `protobuf:"varint,5,opt,name=max_disk_gib,json=maxDiskGib,proto3" json:"max_disk_gib,omitempty"`
+	// The largest memory this option sells for these vCPUs; every whole GiB from
+	// memory_gib to it is sold. Equal to memory_gib when the size has one figure.
+	MaxMemoryGib int32 `protobuf:"varint,6,opt,name=max_memory_gib,json=maxMemoryGib,proto3" json:"max_memory_gib,omitempty"`
+	// How the largest disk grows with memory, as a decimal string of GiB of disk
+	// per GiB of memory; empty when it does not grow. For a memory m the largest
+	// disk is max_disk_gib, or floor(m x disk_gib_per_memory_gib) when that is
+	// more, and never above disk_gib_limit.
+	DiskGibPerMemoryGib string `protobuf:"bytes,7,opt,name=disk_gib_per_memory_gib,json=diskGibPerMemoryGib,proto3" json:"disk_gib_per_memory_gib,omitempty"`
+	// The most disk the growth above reaches; 0 when the largest disk does not
+	// grow with memory.
+	DiskGibLimit  int32 `protobuf:"varint,8,opt,name=disk_gib_limit,json=diskGibLimit,proto3" json:"disk_gib_limit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2670,6 +2681,27 @@ func (x *ServerShapeSize) GetMinDiskGib() int32 {
 func (x *ServerShapeSize) GetMaxDiskGib() int32 {
 	if x != nil {
 		return x.MaxDiskGib
+	}
+	return 0
+}
+
+func (x *ServerShapeSize) GetMaxMemoryGib() int32 {
+	if x != nil {
+		return x.MaxMemoryGib
+	}
+	return 0
+}
+
+func (x *ServerShapeSize) GetDiskGibPerMemoryGib() string {
+	if x != nil {
+		return x.DiskGibPerMemoryGib
+	}
+	return ""
+}
+
+func (x *ServerShapeSize) GetDiskGibLimit() int32 {
+	if x != nil {
+		return x.DiskGibLimit
 	}
 	return 0
 }
@@ -4136,9 +4168,17 @@ type ServerSeries struct {
 	// kind not listed is not sold in this series there, so a form defaults to
 	// the portable disk only where the series lists it. Set on the series of a
 	// QuoteServer answer; the other answers that list series leave it empty.
-	DiskKinds     []ServerDiskKind `protobuf:"varint,5,rep,packed,name=disk_kinds,json=diskKinds,proto3,enum=zonhoren.phron.v1.ServerDiskKind" json:"disk_kinds,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	DiskKinds []ServerDiskKind `protobuf:"varint,5,rep,packed,name=disk_kinds,json=diskKinds,proto3,enum=zonhoren.phron.v1.ServerDiskKind" json:"disk_kinds,omitempty"`
+	// The kinds of disk_kinds that no Standard Server can be created with in this
+	// series and Location. When it holds every kind of disk_kinds, Standard is not
+	// offered there. Set only beside disk_kinds.
+	DiskKindsNotStandard []ServerDiskKind `protobuf:"varint,6,rep,packed,name=disk_kinds_not_standard,json=diskKindsNotStandard,proto3,enum=zonhoren.phron.v1.ServerDiskKind" json:"disk_kinds_not_standard,omitempty"`
+	// The same for Dedicated: the kinds of disk_kinds that no Dedicated Server
+	// can be created with in this series and Location. Set only beside
+	// disk_kinds, and says nothing of a series that offers no Dedicated vCPUs.
+	DiskKindsNotDedicated []ServerDiskKind `protobuf:"varint,7,rep,packed,name=disk_kinds_not_dedicated,json=diskKindsNotDedicated,proto3,enum=zonhoren.phron.v1.ServerDiskKind" json:"disk_kinds_not_dedicated,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *ServerSeries) Reset() {
@@ -4202,6 +4242,20 @@ func (x *ServerSeries) GetLimitedAvailability() bool {
 func (x *ServerSeries) GetDiskKinds() []ServerDiskKind {
 	if x != nil {
 		return x.DiskKinds
+	}
+	return nil
+}
+
+func (x *ServerSeries) GetDiskKindsNotStandard() []ServerDiskKind {
+	if x != nil {
+		return x.DiskKindsNotStandard
+	}
+	return nil
+}
+
+func (x *ServerSeries) GetDiskKindsNotDedicated() []ServerDiskKind {
+	if x != nil {
+		return x.DiskKindsNotDedicated
 	}
 	return nil
 }
@@ -4710,7 +4764,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x0fServerHostShape\x12\x1f\n" +
 	"\vseries_code\x18\x02 \x01(\tR\n" +
 	"seriesCode\x128\n" +
-	"\x05sizes\x18\x06 \x03(\v2\".zonhoren.phron.v1.ServerShapeSizeR\x05sizesJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x04nameR\x0fhost_memory_gibR\x15memory_mib_per_threadR\x13disk_gib_per_thread\"\x9e\x01\n" +
+	"\x05sizes\x18\x06 \x03(\v2\".zonhoren.phron.v1.ServerShapeSizeR\x05sizesJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x04nameR\x0fhost_memory_gibR\x15memory_mib_per_threadR\x13disk_gib_per_thread\"\xa0\x02\n" +
 	"\x0fServerShapeSize\x12\x12\n" +
 	"\x04tier\x18\x01 \x01(\tR\x04tier\x12\x14\n" +
 	"\x05vcpus\x18\x02 \x01(\x05R\x05vcpus\x12\x1d\n" +
@@ -4719,7 +4773,10 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\fmin_disk_gib\x18\x04 \x01(\x05R\n" +
 	"minDiskGib\x12 \n" +
 	"\fmax_disk_gib\x18\x05 \x01(\x05R\n" +
-	"maxDiskGib\"\xbd\x02\n" +
+	"maxDiskGib\x12$\n" +
+	"\x0emax_memory_gib\x18\x06 \x01(\x05R\fmaxMemoryGib\x124\n" +
+	"\x17disk_gib_per_memory_gib\x18\a \x01(\tR\x13diskGibPerMemoryGib\x12$\n" +
+	"\x0edisk_gib_limit\x18\b \x01(\x05R\fdiskGibLimit\"\xbd\x02\n" +
 	"\x16ServerSeriesSizeLimits\x12\x1f\n" +
 	"\vseries_code\x18\x01 \x01(\tR\n" +
 	"seriesCode\x12-\n" +
@@ -4857,14 +4914,16 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x0fServerStartWait\x12\x1f\n" +
 	"\vmoving_disk\x18\x01 \x01(\bR\n" +
 	"movingDisk\x12\x18\n" +
-	"\aminutes\x18\x02 \x01(\rR\aminutes\"\xe9\x01\n" +
+	"\aminutes\x18\x02 \x01(\rR\aminutes\"\x9f\x03\n" +
 	"\fServerSeries\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12%\n" +
 	"\x0eprocessor_name\x18\x02 \x01(\tR\rprocessorName\x12)\n" +
 	"\x10allows_dedicated\x18\x03 \x01(\bR\x0fallowsDedicated\x121\n" +
 	"\x14limited_availability\x18\x04 \x01(\bR\x13limitedAvailability\x12@\n" +
 	"\n" +
-	"disk_kinds\x18\x05 \x03(\x0e2!.zonhoren.phron.v1.ServerDiskKindR\tdiskKinds\"\xcc\x01\n" +
+	"disk_kinds\x18\x05 \x03(\x0e2!.zonhoren.phron.v1.ServerDiskKindR\tdiskKinds\x12X\n" +
+	"\x17disk_kinds_not_standard\x18\x06 \x03(\x0e2!.zonhoren.phron.v1.ServerDiskKindR\x14diskKindsNotStandard\x12Z\n" +
+	"\x18disk_kinds_not_dedicated\x18\a \x03(\x0e2!.zonhoren.phron.v1.ServerDiskKindR\x15diskKindsNotDedicated\"\xcc\x01\n" +
 	"\x16ServerDiskBackupLimits\x12=\n" +
 	"\x1bscheduled_disk_backups_kept\x18\x01 \x01(\x05R\x18scheduledDiskBackupsKept\x12:\n" +
 	"\x1amax_on_demand_disk_backups\x18\x02 \x01(\x05R\x16maxOnDemandDiskBackups\x127\n" +
@@ -5126,17 +5185,19 @@ var file_zonhoren_phron_v1_servers_common_proto_depIdxs = []int32{
 	44, // 59: zonhoren.phron.v1.Server.failed_restore:type_name -> zonhoren.phron.v1.ServerFailedRestore
 	46, // 60: zonhoren.phron.v1.Server.start_wait:type_name -> zonhoren.phron.v1.ServerStartWait
 	12, // 61: zonhoren.phron.v1.ServerSeries.disk_kinds:type_name -> zonhoren.phron.v1.ServerDiskKind
-	6,  // 62: zonhoren.phron.v1.ServerDiskBackup.kind:type_name -> zonhoren.phron.v1.ServerDiskBackupKind
-	7,  // 63: zonhoren.phron.v1.ServerDiskBackup.state:type_name -> zonhoren.phron.v1.ServerDiskBackupState
-	52, // 64: zonhoren.phron.v1.ServerDiskBackup.created_at:type_name -> google.protobuf.Timestamp
-	52, // 65: zonhoren.phron.v1.ServerDiskBackup.expires_at:type_name -> google.protobuf.Timestamp
-	49, // 66: zonhoren.phron.v1.ServerDiskBackup.progress:type_name -> zonhoren.phron.v1.ServerDiskBackupProgress
-	52, // 67: zonhoren.phron.v1.ServerTrafficBucket.hour_start:type_name -> google.protobuf.Timestamp
-	68, // [68:68] is the sub-list for method output_type
-	68, // [68:68] is the sub-list for method input_type
-	68, // [68:68] is the sub-list for extension type_name
-	68, // [68:68] is the sub-list for extension extendee
-	0,  // [0:68] is the sub-list for field type_name
+	12, // 62: zonhoren.phron.v1.ServerSeries.disk_kinds_not_standard:type_name -> zonhoren.phron.v1.ServerDiskKind
+	12, // 63: zonhoren.phron.v1.ServerSeries.disk_kinds_not_dedicated:type_name -> zonhoren.phron.v1.ServerDiskKind
+	6,  // 64: zonhoren.phron.v1.ServerDiskBackup.kind:type_name -> zonhoren.phron.v1.ServerDiskBackupKind
+	7,  // 65: zonhoren.phron.v1.ServerDiskBackup.state:type_name -> zonhoren.phron.v1.ServerDiskBackupState
+	52, // 66: zonhoren.phron.v1.ServerDiskBackup.created_at:type_name -> google.protobuf.Timestamp
+	52, // 67: zonhoren.phron.v1.ServerDiskBackup.expires_at:type_name -> google.protobuf.Timestamp
+	49, // 68: zonhoren.phron.v1.ServerDiskBackup.progress:type_name -> zonhoren.phron.v1.ServerDiskBackupProgress
+	52, // 69: zonhoren.phron.v1.ServerTrafficBucket.hour_start:type_name -> google.protobuf.Timestamp
+	70, // [70:70] is the sub-list for method output_type
+	70, // [70:70] is the sub-list for method input_type
+	70, // [70:70] is the sub-list for extension type_name
+	70, // [70:70] is the sub-list for extension extendee
+	0,  // [0:70] is the sub-list for field type_name
 }
 
 func init() { file_zonhoren_phron_v1_servers_common_proto_init() }
