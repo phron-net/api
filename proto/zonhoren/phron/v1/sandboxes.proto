@@ -540,6 +540,10 @@ message Sandbox {
   string currency = 29;
   // What holds the Sandbox's payer from running it now (NONE while it may run). `state_reason` says who paused the Sandbox and why.
   SandboxStop stop = 30;
+  // Set while the Sandbox is RUNNING and the last pause of it, yours or one made for you, was refused: it could not be paused,
+  // so it keeps running and is billed as running. We have been told; try again later. Absent otherwise: a pause that works, a
+  // resume, a stop of the payer that pauses it or a delete ends it.
+  optional google.protobuf.Timestamp pause_refused_at = 32;
 }
 
 // A Sandbox's stable name: its agent server's address on the Sandbox domain.

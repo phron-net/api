@@ -207,7 +207,11 @@ service WorkspaceService {
   }
   // Deletes an empty Workspace. FAILED_PRECONDITION for the default Workspace
   // and for one that still holds a resource (a Server not yet deleted, an Image
-  // Source, an active API Key, Object Storage).
+  // Source, an active API Key, Object Storage) or the only copy of the disk of a
+  // Server a used-up balance deleted (ServerDiskBackup.only_copy_of_disk): first
+  // delete that disk backup, or create a new Server from it in another Workspace
+  // and wait until that Server is up. UNAVAILABLE when the disk backups cannot be
+  // checked right now; nothing is deleted then.
   rpc DeleteWorkspace(DeleteWorkspaceRequest) returns (DeleteWorkspaceResponse) {
     option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
   }

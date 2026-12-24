@@ -114,11 +114,11 @@ service ServerService {
     option (operation_tier) = OPERATION_TIER_READ;
   }
   // DeleteServer deletes a Server and its disk, and releases its IPv6 addresses,
-  // for good. Its disk backups stay for up to seven days and can start a new Server
-  // until then (CreateServerRequest.restore_from_disk_backup_id). Its IPv4
-  // Addresses are detached and kept, unless delete_ipv4_addresses is set: they stay
-  // with the Workspace and are billed until they are deleted. Billing for the
-  // Server stops when it is gone. Works at any balance
+  // for good. Its disk backups can still start a new Server for a while
+  // (CreateServerRequest.restore_from_disk_backup_id); ListServerDiskBackups says
+  // how long each. Its IPv4 Addresses are detached and kept, unless
+  // delete_ipv4_addresses is set: they stay with the Workspace and are billed
+  // until they are deleted. Billing for the Server stops when it is gone. Works at any balance
   // and in any state but DELETED, unless the Server is quarantined;
   // idempotent. The response carries the Server in state DELETING.
   rpc DeleteServer(DeleteServerRequest) returns (DeleteServerResponse) {
@@ -423,9 +423,15 @@ service ServerService {
   // on-demand ones and the "Before restore" copies, told apart by
   // ServerDiskBackup.kind. Newest first. Only copies that have not expired.
   // server_id may name a DELETED Server of the Organization (ListServers with
-  // include_deleted finds it): its disk backups stay listed for seven days
-  // after its deletion and can start a new Server
-  // (CreateServerRequest.restore_from_disk_backup_id).
+  // include_deleted finds it): its disk backups stay listed, and can start a new
+  // Server (CreateServerRequest.restore_from_disk_backup_id), for as long as each
+  // can be restored: an on-demand one for seven days after the deletion, a
+  // scheduled one until seven days after it was taken, and a "Before restore"
+  // copy until it expires (at least seven days after the deletion when it was the
+  // only copy of the disk). A used-up balance deletes them with the Server, except
+  // each that is marked as the only copy of its disk
+  // (ServerDiskBackup.only_copy_of_disk), which stays listed until it is deleted,
+  // or until seven days after a new Server made from it is up.
   rpc ListServerDiskBackups(ListServerDiskBackupsRequest) returns (ListServerDiskBackupsResponse) {
     option (operation_tier) = OPERATION_TIER_READ;
   }
@@ -862,11 +868,13 @@ message CreateServerRequest {
   ServerSize size = 6;
   // Start the new Server from a disk backup: the id of a ServerDiskBackup (of
   // any kind) of a DELETED Server of this same Organization (ListServers with
-  // include_deleted finds it; its disk backups stay for seven days after the
-  // deletion). The new Server is built as usual (its own address, its own SSH
-  // keys, the size above) and takes the backed-up disk, so its files are the
-  // backup's and its address is new; it has the Operating System of the Server
-  // the backup came from (this request's operating_system_id is then ignored).
+  // include_deleted finds it), while that disk backup can still be restored: an
+  // on-demand one for seven days after the deletion, a scheduled one until seven
+  // days after it was taken (ListServerDiskBackups). The new Server is built as
+  // usual (its own address, its own SSH keys, the size above) and takes the
+  // backed-up disk, so its files are the backup's and its address is new; it has
+  // the Operating System of the Server the backup came from (this request's
+  // operating_system_id is then ignored).
   // The size's disk must be at least the backup's disk_gib (INVALID_ARGUMENT
   // otherwise). FAILED_PRECONDITION when the backup's Server still exists
   // (restore its disk in place with RestoreServerDisk), when the backup is not
