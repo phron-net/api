@@ -127,10 +127,10 @@ const (
 	SandboxStateReason_SANDBOX_STATE_REASON_ACCOUNT_CLOSED SandboxStateReason = 10
 	// Under review. See SANDBOX_STATE_QUARANTINED; only Phron can release it.
 	SandboxStateReason_SANDBOX_STATE_REASON_UNDER_REVIEW SandboxStateReason = 11
-	// A failure on Phron's side stopped it. PAUSED: it is back at its last saved pause,
-	// and what it did since then is lost; resume it to continue. DELETED: it never had a
-	// saved pause, so there was nothing to go back to. Running time is billed until the
-	// failure, and not after it.
+	// It stopped unexpectedly. PAUSED: it is back at its last saved pause, and what it
+	// did since then is lost; resume it to continue. DELETED: it had nothing saved to go
+	// back to, or it was deleted after it stopped. Running time is billed until it
+	// stopped, and not after.
 	SandboxStateReason_SANDBOX_STATE_REASON_INTERRUPTED SandboxStateReason = 12
 	// A budget stops the Sandbox, or the Organization has no payer declared yet. It is
 	// paused, and nothing is deleted: it resumes once billing allows.
@@ -141,8 +141,12 @@ const (
 	// Sandboxes are not available for your account at present. It is paused, nothing is deleted and its paused time is not billed;
 	// its paused retention and lifetime stand still. It starts again by itself once they are available, unless you paused it again.
 	SandboxStateReason_SANDBOX_STATE_REASON_UNAVAILABLE SandboxStateReason = 15
-	// PAUSED: a resume could not run. It stays paused and its files are kept; try again, and contact Phron if it keeps happening.
+	// PAUSED: a resume could not run. It stays paused; try again, and contact Phron if it keeps happening.
 	SandboxStateReason_SANDBOX_STATE_REASON_RESUME_FAILED SandboxStateReason = 16
+	// PAUSED: Phron could not bring back this Sandbox's files. It does not start until
+	// you choose: start it again as it was when you created it (ResumeSandbox with
+	// start_fresh), or delete it.
+	SandboxStateReason_SANDBOX_STATE_REASON_FILES_LOST SandboxStateReason = 17
 )
 
 // Enum value maps for SandboxStateReason.
@@ -165,6 +169,7 @@ var (
 		14: "SANDBOX_STATE_REASON_SUSPENDED",
 		15: "SANDBOX_STATE_REASON_UNAVAILABLE",
 		16: "SANDBOX_STATE_REASON_RESUME_FAILED",
+		17: "SANDBOX_STATE_REASON_FILES_LOST",
 	}
 	SandboxStateReason_value = map[string]int32{
 		"SANDBOX_STATE_REASON_UNSPECIFIED":     0,
@@ -184,6 +189,7 @@ var (
 		"SANDBOX_STATE_REASON_SUSPENDED":       14,
 		"SANDBOX_STATE_REASON_UNAVAILABLE":     15,
 		"SANDBOX_STATE_REASON_RESUME_FAILED":   16,
+		"SANDBOX_STATE_REASON_FILES_LOST":      17,
 	}
 )
 
@@ -3432,8 +3438,13 @@ func (x *PauseSandboxResponse) GetSandbox() *Sandbox {
 }
 
 type ResumeSandboxRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SandboxId     string                 `protobuf:"bytes,1,opt,name=sandbox_id,json=sandboxId,proto3" json:"sandbox_id,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	SandboxId string                 `protobuf:"bytes,1,opt,name=sandbox_id,json=sandboxId,proto3" json:"sandbox_id,omitempty"`
+	// Only for a Sandbox whose state_reason is FILES_LOST: start it again as it was
+	// when you created it. What you did in it since then is lost. It keeps its id,
+	// access token and addresses.
+	// Without it, such a Sandbox is FAILED_PRECONDITION. Ignored for any other.
+	StartFresh    bool `protobuf:"varint,3,opt,name=start_fresh,json=startFresh,proto3" json:"start_fresh,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3473,6 +3484,13 @@ func (x *ResumeSandboxRequest) GetSandboxId() string {
 		return x.SandboxId
 	}
 	return ""
+}
+
+func (x *ResumeSandboxRequest) GetStartFresh() bool {
+	if x != nil {
+		return x.StartFresh
+	}
+	return false
 }
 
 type ResumeSandboxResponse struct {
@@ -5749,10 +5767,12 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\n" +
 	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\"L\n" +
 	"\x14PauseSandboxResponse\x124\n" +
-	"\asandbox\x18\x01 \x01(\v2\x1a.zonhoren.phron.v1.SandboxR\asandbox\"A\n" +
+	"\asandbox\x18\x01 \x01(\v2\x1a.zonhoren.phron.v1.SandboxR\asandbox\"b\n" +
 	"\x14ResumeSandboxRequest\x12\x1d\n" +
 	"\n" +
-	"sandbox_id\x18\x01 \x01(\tR\tsandboxIdJ\x04\b\x02\x10\x03R\x04tier\"M\n" +
+	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\x12\x1f\n" +
+	"\vstart_fresh\x18\x03 \x01(\bR\n" +
+	"startFreshJ\x04\b\x02\x10\x03R\x04tier\"M\n" +
 	"\x15ResumeSandboxResponse\x124\n" +
 	"\asandbox\x18\x01 \x01(\v2\x1a.zonhoren.phron.v1.SandboxR\asandbox\"h\n" +
 	"\x12ForkSandboxRequest\x12\x1d\n" +
@@ -5916,7 +5936,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\x14SANDBOX_STATE_PAUSED\x10\x03\x12\x1d\n" +
 	"\x19SANDBOX_STATE_QUARANTINED\x10\x04\x12\x1a\n" +
 	"\x16SANDBOX_STATE_DELETING\x10\x05\x12\x19\n" +
-	"\x15SANDBOX_STATE_DELETED\x10\x06*\xa2\x05\n" +
+	"\x15SANDBOX_STATE_DELETED\x10\x06*\xc7\x05\n" +
 	"\x12SandboxStateReason\x12$\n" +
 	" SANDBOX_STATE_REASON_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19SANDBOX_STATE_REASON_NONE\x10\x01\x12\"\n" +
@@ -5935,7 +5955,8 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"$SANDBOX_STATE_REASON_BALANCE_STOPPED\x10\r\x12\"\n" +
 	"\x1eSANDBOX_STATE_REASON_SUSPENDED\x10\x0e\x12$\n" +
 	" SANDBOX_STATE_REASON_UNAVAILABLE\x10\x0f\x12&\n" +
-	"\"SANDBOX_STATE_REASON_RESUME_FAILED\x10\x10*\x94\x02\n" +
+	"\"SANDBOX_STATE_REASON_RESUME_FAILED\x10\x10\x12#\n" +
+	"\x1fSANDBOX_STATE_REASON_FILES_LOST\x10\x11*\x94\x02\n" +
 	"\vSandboxStop\x12\x1c\n" +
 	"\x18SANDBOX_STOP_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11SANDBOX_STOP_NONE\x10\x01\x12\x1f\n" +
