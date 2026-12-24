@@ -280,7 +280,8 @@ type ServerServiceClient interface {
 	// or Lite Server gave up its vCPUs and memory, so a start needs room for them
 	// again: RESOURCE_EXHAUSTED when there is none right now, with the Server
 	// untouched and still stopped. Try again shortly, or resize it to a smaller
-	// size first.
+	// size first. While maintenance is under way where the Server runs, the start
+	// is accepted and happens by itself (Server.start_wait).
 	StartServer(context.Context, *connect.Request[v1.StartServerRequest]) (*connect.Response[v1.StartServerResponse], error)
 	// StopServer powers a Server off: gracefully by default, asking the guest to
 	// shut down, or at once when force is set (the same as pulling the power). A
@@ -1531,7 +1532,8 @@ type ServerServiceHandler interface {
 	// or Lite Server gave up its vCPUs and memory, so a start needs room for them
 	// again: RESOURCE_EXHAUSTED when there is none right now, with the Server
 	// untouched and still stopped. Try again shortly, or resize it to a smaller
-	// size first.
+	// size first. While maintenance is under way where the Server runs, the start
+	// is accepted and happens by itself (Server.start_wait).
 	StartServer(context.Context, *connect.Request[v1.StartServerRequest]) (*connect.Response[v1.StartServerResponse], error)
 	// StopServer powers a Server off: gracefully by default, asking the guest to
 	// shut down, or at once when force is set (the same as pulling the power). A
