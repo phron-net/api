@@ -950,8 +950,9 @@ message Server {
   // Lite Server, which is sold only with one. Unset when the Server was
   // created without a commitment.
   optional int32 commitment_term_months = 46;
-  // True while the Server has used more processor time over the last seven
-  // days than its share allows, so it may run slower than its size while other
+  // True while a Server that has run for at least 24 hours of the last seven
+  // days has used more processor time than its share allows, counted over the
+  // hours it ran in those days, so it may run slower than its size while other
   // Servers on its host are busy. Lower its use, or choose a size with a larger
   // share, to clear it. False otherwise, and always false for a Dedicated Server.
   // Read when one Server is fetched on its own; a list of Servers leaves it false.
@@ -965,11 +966,12 @@ message Server {
   string ipv6_reverse_dns = 49;
   // Whether other servers find ipv6_reverse_dns yet.
   ReverseDnsState ipv6_reverse_dns_state = 50;
-  // True while the Server has sent more outbound traffic over the last seven
-  // days than its share allows, so it may get less network capacity than other
-  // Servers while the network is busy. Lower its traffic, or choose a size with
-  // a larger share, to clear it. False otherwise. Read when one Server is
-  // fetched on its own; a list of Servers leaves it false.
+  // True while a Server at least 24 hours old has sent more outbound traffic
+  // than its share allows, counted over the time since it was created, up to
+  // the last seven days, so it may get less network capacity than other Servers
+  // while the network is busy. Lower its traffic, or choose a size with a
+  // larger share, to clear it. False otherwise. Read when one Server is fetched
+  // on its own; a list of Servers leaves it false.
   bool over_uplink_share = 51;
 }
 

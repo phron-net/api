@@ -116,9 +116,9 @@ service SandboxService {
     option (operation_tier) = OPERATION_TIER_READ;
   }
 
-  // CreateSandbox starts a Sandbox from a Sandbox Template in a Location. It
-  // returns the Sandbox in state CREATING; it is RUNNING once it accepts commands.
-  // It starts from the template's newest PUBLISHED version unless template_version
+  // CreateSandbox starts a Sandbox from a Sandbox Template in a Location, Phron's
+  // default one unless the request names another. It returns the Sandbox in state
+  // CREATING; it is RUNNING once it accepts commands. It starts from the template's newest PUBLISHED version unless template_version
   // names another. Its idle timeout, lifetime and paused retention are the
   // defaults named on their fields unless the request sets them, and each value the
   // request sets is checked as SetSandboxTimeouts checks it. A Sandbox starts with
@@ -881,7 +881,10 @@ message CreateSandboxRequest {
   // Phron, or one of the Workspace's own. INVALID_ARGUMENT when it is not readable
   // by the Workspace.
   string template_id = 2;
-  // The Location (Location.id) to run in. Required, for good.
+  // The Location (Location.id) to run in, for good. Empty is Phron's default
+  // Location, Falkenstein; the response names the Location in Sandbox.location.
+  // A Location that does not offer Sandboxes is INVALID_ARGUMENT, and a create is
+  // never moved to another Location.
   string location = 3;
   // The Workspace (its id) the new Sandbox belongs to, for good. Empty means the
   // Organization's default Workspace. A Workspace of another Organization answers
