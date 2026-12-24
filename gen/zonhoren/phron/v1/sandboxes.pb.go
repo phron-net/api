@@ -22,8 +22,9 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// The state of a Sandbox. The record of a deleted Sandbox is kept, so a DELETED
-// Sandbox stays visible to ListSandboxes with include_deleted.
+// The state of a Sandbox. The record of a deleted Sandbox is kept: a Sandbox in
+// state DELETING or DELETED is listed by ListSandboxes only with
+// include_deleted.
 type SandboxState int32
 
 const (
@@ -2925,7 +2926,7 @@ func (x *GetSandboxResponse) GetSandbox() *Sandbox {
 
 type ListSandboxesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Include Sandboxes in state DELETED. Off by default.
+	// Include Sandboxes in state DELETING or DELETED. Off by default.
 	IncludeDeleted bool `protobuf:"varint,1,opt,name=include_deleted,json=includeDeleted,proto3" json:"include_deleted,omitempty"`
 	// Only this Workspace's Sandboxes; empty means every Workspace of the
 	// Organization. A Workspace of another Organization answers NOT_FOUND.
@@ -5406,7 +5407,8 @@ type SandboxQuota struct {
 	RunningVcpusUsed int32 `protobuf:"varint,9,opt,name=running_vcpus_used,json=runningVcpusUsed,proto3" json:"running_vcpus_used,omitempty"`
 	// The memory of running Sandboxes now, in GiB.
 	RunningMemoryGibUsed int32 `protobuf:"varint,10,opt,name=running_memory_gib_used,json=runningMemoryGibUsed,proto3" json:"running_memory_gib_used,omitempty"`
-	// The Sandboxes that exist now, not counting deleted ones.
+	// The Sandboxes that exist now, not counting ones in state DELETING or
+	// DELETED.
 	SandboxCountUsed int32 `protobuf:"varint,11,opt,name=sandbox_count_used,json=sandboxCountUsed,proto3" json:"sandbox_count_used,omitempty"`
 	CreatesLastHour  int32 `protobuf:"varint,12,opt,name=creates_last_hour,json=createsLastHour,proto3" json:"creates_last_hour,omitempty"`
 	ResumesLastHour  int32 `protobuf:"varint,13,opt,name=resumes_last_hour,json=resumesLastHour,proto3" json:"resumes_last_hour,omitempty"`

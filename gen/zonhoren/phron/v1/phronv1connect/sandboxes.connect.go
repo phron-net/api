@@ -185,13 +185,16 @@ type SandboxServiceClient interface {
 	GetSandbox(context.Context, *connect.Request[v1.GetSandboxRequest]) (*connect.Response[v1.GetSandboxResponse], error)
 	// ListSandboxes lists the Organization's Sandboxes, newest first, one page at a
 	// time: page_size Sandboxes at most (50 when unset, 200 at most), and
-	// next_page_token continues the list until it is empty.
+	// next_page_token continues the list until it is empty. Sandboxes in state
+	// DELETING or DELETED are listed only with include_deleted.
 	ListSandboxes(context.Context, *connect.Request[v1.ListSandboxesRequest]) (*connect.Response[v1.ListSandboxesResponse], error)
 	// DeleteSandbox deletes a Sandbox and its state, for good. Billing for its
 	// running time and its kept state stops at the delete; the data it sends to
 	// the internet is still billed. The response carries the Sandbox in state DELETING; deleting
 	// a Sandbox that is already DELETING or DELETED answers the Sandbox as it is, so
-	// the call is idempotent. A quarantined Sandbox is read-only to its customer, so
+	// the call is idempotent. From the delete on, the Sandbox is no longer listed
+	// (see ListSandboxes) and no longer counts against a quota; its name stays
+	// taken until it is DELETED. A quarantined Sandbox is read-only to its customer, so
 	// its delete is FAILED_PRECONDITION until Phron releases it.
 	DeleteSandbox(context.Context, *connect.Request[v1.DeleteSandboxRequest]) (*connect.Response[v1.DeleteSandboxResponse], error)
 	// PauseSandbox pauses a running Sandbox, normally with its memory, processes and
@@ -711,13 +714,16 @@ type SandboxServiceHandler interface {
 	GetSandbox(context.Context, *connect.Request[v1.GetSandboxRequest]) (*connect.Response[v1.GetSandboxResponse], error)
 	// ListSandboxes lists the Organization's Sandboxes, newest first, one page at a
 	// time: page_size Sandboxes at most (50 when unset, 200 at most), and
-	// next_page_token continues the list until it is empty.
+	// next_page_token continues the list until it is empty. Sandboxes in state
+	// DELETING or DELETED are listed only with include_deleted.
 	ListSandboxes(context.Context, *connect.Request[v1.ListSandboxesRequest]) (*connect.Response[v1.ListSandboxesResponse], error)
 	// DeleteSandbox deletes a Sandbox and its state, for good. Billing for its
 	// running time and its kept state stops at the delete; the data it sends to
 	// the internet is still billed. The response carries the Sandbox in state DELETING; deleting
 	// a Sandbox that is already DELETING or DELETED answers the Sandbox as it is, so
-	// the call is idempotent. A quarantined Sandbox is read-only to its customer, so
+	// the call is idempotent. From the delete on, the Sandbox is no longer listed
+	// (see ListSandboxes) and no longer counts against a quota; its name stays
+	// taken until it is DELETED. A quarantined Sandbox is read-only to its customer, so
 	// its delete is FAILED_PRECONDITION until Phron releases it.
 	DeleteSandbox(context.Context, *connect.Request[v1.DeleteSandboxRequest]) (*connect.Response[v1.DeleteSandboxResponse], error)
 	// PauseSandbox pauses a running Sandbox, normally with its memory, processes and
