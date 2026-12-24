@@ -5235,6 +5235,8 @@ type SandboxRates struct {
 	// calendar month, in whole decimal GB ("25000" is 25 TB). Empty while there is no
 	// free amount.
 	TrafficFreeGb string `protobuf:"bytes,5,opt,name=traffic_free_gb,json=trafficFreeGb,proto3" json:"traffic_free_gb,omitempty"`
+	// True while outbound traffic costs nothing.
+	TrafficFree   bool `protobuf:"varint,6,opt,name=traffic_free,json=trafficFree,proto3" json:"traffic_free,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5302,6 +5304,13 @@ func (x *SandboxRates) GetTrafficFreeGb() string {
 		return x.TrafficFreeGb
 	}
 	return ""
+}
+
+func (x *SandboxRates) GetTrafficFree() bool {
+	if x != nil {
+		return x.TrafficFree
+	}
+	return false
 }
 
 // What the Organization can run at once in one Location, over all its
@@ -5922,13 +5931,14 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"\x87\x01\n" +
 	"\x17GetSandboxQuotaResponse\x125\n" +
 	"\x05quota\x18\x01 \x01(\v2\x1f.zonhoren.phron.v1.SandboxQuotaR\x05quota\x125\n" +
-	"\x05rates\x18\x02 \x01(\v2\x1f.zonhoren.phron.v1.SandboxRatesR\x05rates\"\xbb\x01\n" +
+	"\x05rates\x18\x02 \x01(\v2\x1f.zonhoren.phron.v1.SandboxRatesR\x05rates\"\xde\x01\n" +
 	"\fSandboxRates\x12\x1a\n" +
 	"\bcurrency\x18\x01 \x01(\tR\bcurrency\x12\x1b\n" +
 	"\tvcpu_hour\x18\x02 \x01(\tR\bvcpuHour\x12&\n" +
 	"\x0fmemory_gib_hour\x18\x03 \x01(\tR\rmemoryGibHour\x12\"\n" +
 	"\rdisk_gib_hour\x18\x04 \x01(\tR\vdiskGibHour\x12&\n" +
-	"\x0ftraffic_free_gb\x18\x05 \x01(\tR\rtrafficFreeGb\"\xbd\x02\n" +
+	"\x0ftraffic_free_gb\x18\x05 \x01(\tR\rtrafficFreeGb\x12!\n" +
+	"\ftraffic_free\x18\x06 \x01(\bR\vtrafficFree\"\xbd\x02\n" +
 	"\x14SandboxLocationQuota\x12\x1a\n" +
 	"\blocation\x18\x01 \x01(\tR\blocation\x12.\n" +
 	"\x13running_vcpus_limit\x18\x02 \x01(\x05R\x11runningVcpusLimit\x127\n" +
