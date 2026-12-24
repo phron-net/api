@@ -1178,15 +1178,22 @@ message GetSandboxQuotaResponse {
 }
 
 // The rates of a running Sandbox, before tax, per hour: a Sandbox is billed by the
-// second for each of its vCPUs and each GiB of its memory.
+// second for each of its vCPUs, each GiB of its memory and each GiB of its disk size.
 message SandboxRates {
-  // The ISO 4217 code of both rates: the currency of the Wallet that pays for the
+  // The ISO 4217 code of the rates: the currency of the Wallet that pays for the
   // Workspace (USD while no Wallet pays).
   string currency = 1;
   // Per vCPU an hour, a decimal string.
   string vcpu_hour = 2;
   // Per GiB of memory an hour, a decimal string.
   string memory_gib_hour = 3;
+  // Per GiB of disk size an hour, a decimal string: the whole disk size of the
+  // Sandbox, while it runs. Empty while the disk is not billed.
+  string disk_gib_hour = 4;
+  // The outbound traffic of all the billing account's Sandboxes that is free each
+  // calendar month, in whole decimal GB ("25000" is 25 TB). Empty while there is no
+  // free amount.
+  string traffic_free_gb = 5;
 }
 
 // What the Organization can run at once in one Location, over all its
