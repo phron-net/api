@@ -535,8 +535,8 @@ message ServerSizeRules {
   int32 max_shared_vcpus = 2;
   int32 min_dedicated_vcpus = 3;
   int32 max_dedicated_vcpus = 4;
-  // Memory is not a range: each size has one memory figure per memory option
-  // (host_shapes), so the memory bounds and the largest disk are gone.
+  // Memory and the largest disk are each size's own (host_shapes), so the
+  // version-wide memory bounds and largest disk are gone.
   reserved 5, 6, 7, 8, 10;
   reserved "min_memory_gib_per_vcpu", "max_memory_gib_per_vcpu", "min_memory_gib", "max_memory_gib", "max_disk_gib";
   // The smallest disk of every size; each Operating System can ask for more
@@ -554,10 +554,10 @@ message ServerSizeRules {
   // to a field an entry leaves out. The minimums are the same in every series.
   repeated ServerSeriesSizeLimits series_limits = 14;
   // The memory options of each Server series and every size each one sells: a
-  // Server's memory is always the figure of one option of its series for its
-  // tier and vCPUs, never a free choice. A series can have several options (for
-  // example more or less memory per vCPU); two options may give the same figure
-  // for a size. A series with no option sells no size.
+  // Server's memory is within the range one option of its series sells for its
+  // tier and vCPUs (ServerShapeSize.memory_gib to max_memory_gib, which may be
+  // one figure). A series can have several options, and their ranges may
+  // overlap. A series with no option sells no size.
   repeated ServerHostShape host_shapes = 17;
 }
 
@@ -572,18 +572,29 @@ message ServerHostShape {
   repeated ServerShapeSize sizes = 6;
 }
 
-// One size a memory option sells: its memory for a tier and vCPU count, and
-// the disk range that goes with it.
+// One size a memory option sells: its memory range for a tier and vCPU count,
+// and the disk range that goes with it.
 message ServerShapeSize {
   // "shared", "dedicated" or "lite".
   string tier = 1;
   int32 vcpus = 2;
-  // The memory of the size, the only one this option sells for these vCPUs.
+  // The smallest memory this option sells for these vCPUs.
   int32 memory_gib = 3;
-  // The disk range of the size, inclusive. The chosen Operating System's
-  // minimum may raise the lower end.
+  // The disk range of the size at its smallest memory, inclusive. The chosen
+  // Operating System's minimum may raise the lower end.
   int32 min_disk_gib = 4;
   int32 max_disk_gib = 5;
+  // The largest memory this option sells for these vCPUs; every whole GiB from
+  // memory_gib to it is sold. Equal to memory_gib when the size has one figure.
+  int32 max_memory_gib = 6;
+  // How the largest disk grows with memory, as a decimal string of GiB of disk
+  // per GiB of memory; empty when it does not grow. For a memory m the largest
+  // disk is max_disk_gib, or floor(m x disk_gib_per_memory_gib) when that is
+  // more, and never above disk_gib_limit.
+  string disk_gib_per_memory_gib = 7;
+  // The most disk the growth above reaches; 0 when the largest disk does not
+  // grow with memory.
+  int32 disk_gib_limit = 8;
 }
 
 // The vCPU limits of one Server series. A size above them is refused in that
@@ -1043,6 +1054,14 @@ message ServerSeries {
   // the portable disk only where the series lists it. Set on the series of a
   // QuoteServer answer; the other answers that list series leave it empty.
   repeated ServerDiskKind disk_kinds = 5;
+  // The kinds of disk_kinds that no Standard Server can be created with in this
+  // series and Location. When it holds every kind of disk_kinds, Standard is not
+  // offered there. Set only beside disk_kinds.
+  repeated ServerDiskKind disk_kinds_not_standard = 6;
+  // The same for Dedicated: the kinds of disk_kinds that no Dedicated Server
+  // can be created with in this series and Location. Set only beside
+  // disk_kinds, and says nothing of a series that offers no Dedicated vCPUs.
+  repeated ServerDiskKind disk_kinds_not_dedicated = 7;
 }
 
 // The limits on a Server's disk backups.
