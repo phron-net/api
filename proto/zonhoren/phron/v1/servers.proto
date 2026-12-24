@@ -133,7 +133,8 @@ service ServerService {
   // or Lite Server gave up its vCPUs and memory, so a start needs room for them
   // again: RESOURCE_EXHAUSTED when there is none right now, with the Server
   // untouched and still stopped. Try again shortly, or resize it to a smaller
-  // size first.
+  // size first. While maintenance is under way where the Server runs, the start
+  // is accepted and happens by itself (Server.start_wait).
   rpc StartServer(StartServerRequest) returns (StartServerResponse) {
     option (operation_tier) = OPERATION_TIER_CHANGE;
   }

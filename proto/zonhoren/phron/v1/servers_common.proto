@@ -1006,6 +1006,20 @@ message Server {
   // when a later restore succeeds, and is absent while one is under way. Read
   // when the Server is fetched on its own; a list of Servers leaves it absent.
   ServerFailedRestore failed_restore = 53;
+  // Set while an accepted start waits because of maintenance where the Server
+  // runs. Absent otherwise, and once the Server runs.
+  ServerStartWait start_wait = 54;
+}
+
+// An accepted start that waits for maintenance. The Server starts by itself;
+// nothing needs doing.
+message ServerStartWait {
+  // True when the Server's disk is moved before it starts, false when the start
+  // waits for the maintenance to end.
+  bool moving_disk = 1;
+  // About how many minutes are left, while the disk is moved and the time can
+  // be estimated. 0 when it cannot, and once that time has passed.
+  uint32 minutes = 2;
 }
 
 // A Server series: a group of the platform's hosts with the same processor
