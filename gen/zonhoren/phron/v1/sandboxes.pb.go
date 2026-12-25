@@ -862,8 +862,11 @@ type Sandbox struct {
 	// Set while `state_reason` is SAVED_STATE_TOO_OLD: state saved before this time is
 	// not restored.
 	SavedStateRefusedBefore *timestamppb.Timestamp `protobuf:"bytes,33,opt,name=saved_state_refused_before,json=savedStateRefusedBefore,proto3,oneof" json:"saved_state_refused_before,omitempty"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
+	// True while `stop` is BALANCE_STOPPED because a card payment is disputed. False
+	// for a spending limit or a missing paying account.
+	CardPaymentDisputed bool `protobuf:"varint,35,opt,name=card_payment_disputed,json=cardPaymentDisputed,proto3" json:"card_payment_disputed,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *Sandbox) Reset() {
@@ -1097,6 +1100,13 @@ func (x *Sandbox) GetSavedStateRefusedBefore() *timestamppb.Timestamp {
 		return x.SavedStateRefusedBefore
 	}
 	return nil
+}
+
+func (x *Sandbox) GetCardPaymentDisputed() bool {
+	if x != nil {
+		return x.CardPaymentDisputed
+	}
+	return false
 }
 
 // A Sandbox's stable name: its agent server's address on the Sandbox domain.
@@ -5590,7 +5600,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\vSandboxSize\x12\x14\n" +
 	"\x05vcpus\x18\x01 \x01(\x05R\x05vcpus\x12\x1d\n" +
 	"\n" +
-	"memory_gib\x18\x02 \x01(\x05R\tmemoryGib\"\xfb\r\n" +
+	"memory_gib\x18\x02 \x01(\x05R\tmemoryGib\"\xaf\x0e\n" +
 	"\aSandbox\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
@@ -5625,7 +5635,8 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\bcurrency\x18\x1d \x01(\tR\bcurrency\x122\n" +
 	"\x04stop\x18\x1e \x01(\x0e2\x1e.zonhoren.phron.v1.SandboxStopR\x04stop\x12I\n" +
 	"\x10pause_refused_at\x18  \x01(\v2\x1a.google.protobuf.TimestampH\x06R\x0epauseRefusedAt\x88\x01\x01\x12\\\n" +
-	"\x1asaved_state_refused_before\x18! \x01(\v2\x1a.google.protobuf.TimestampH\aR\x17savedStateRefusedBefore\x88\x01\x01B\r\n" +
+	"\x1asaved_state_refused_before\x18! \x01(\v2\x1a.google.protobuf.TimestampH\aR\x17savedStateRefusedBefore\x88\x01\x01\x122\n" +
+	"\x15card_payment_disputed\x18# \x01(\bR\x13cardPaymentDisputedB\r\n" +
 	"\v_deleted_atB\x17\n" +
 	"\x15_max_lifetime_secondsB\x13\n" +
 	"\x11_lifetime_ends_atB\f\n" +

@@ -760,8 +760,11 @@ type GetStorageOverviewResponse struct {
 	// usage, location, provisioning) are then that storage's, and
 	// `cells` is empty.
 	DedicatedHiveId string `protobuf:"bytes,16,opt,name=dedicated_hive_id,json=dedicatedHiveId,proto3" json:"dedicated_hive_id,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// True while `spend_state` is STOPPED because a card payment is disputed. False
+	// for a spending limit.
+	CardPaymentDisputed bool `protobuf:"varint,18,opt,name=card_payment_disputed,json=cardPaymentDisputed,proto3" json:"card_payment_disputed,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *GetStorageOverviewResponse) Reset() {
@@ -883,6 +886,13 @@ func (x *GetStorageOverviewResponse) GetDedicatedHiveId() string {
 		return x.DedicatedHiveId
 	}
 	return ""
+}
+
+func (x *GetStorageOverviewResponse) GetCardPaymentDisputed() bool {
+	if x != nil {
+		return x.CardPaymentDisputed
+	}
+	return false
 }
 
 // One shared storage of the Workspace as the customer sees it.
@@ -4023,7 +4033,7 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x11price_per_gb_hour\x18\x06 \x01(\tR\x0epricePerGbHour\x12>\n" +
 	"\x1cprice_per_tb_egress_internet\x18\a \x01(\tR\x18pricePerTbEgressInternet\x125\n" +
 	"\x17egress_internet_free_gb\x18\b \x01(\x05R\x14egressInternetFreeGb\x12H\n" +
-	"!egress_internet_free_stored_ratio\x18\t \x01(\tR\x1degressInternetFreeStoredRatioJ\x04\b\x02\x10\x03R\x13monthly_minimum_usd\"\x9a\x06\n" +
+	"!egress_internet_free_stored_ratio\x18\t \x01(\tR\x1degressInternetFreeStoredRatioJ\x04\b\x02\x10\x03R\x13monthly_minimum_usd\"\xce\x06\n" +
 	"\x1aGetStorageOverviewResponse\x125\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x1f.zonhoren.phron.v1.StorageStateR\x05state\x12!\n" +
 	"\fendpoint_url\x18\x02 \x01(\tR\vendpointUrl\x12\x16\n" +
@@ -4039,7 +4049,8 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x05cells\x18\x0e \x03(\v2%.zonhoren.phron.v1.StorageCellSummaryR\x05cells\x12G\n" +
 	"\vspend_state\x18\x0f \x01(\x0e2&.zonhoren.phron.v1.WorkspaceSpendStateR\n" +
 	"spendState\x12*\n" +
-	"\x11dedicated_hive_id\x18\x10 \x01(\tR\x0fdedicatedHiveIdB\x0f\n" +
+	"\x11dedicated_hive_id\x18\x10 \x01(\tR\x0fdedicatedHiveId\x122\n" +
+	"\x15card_payment_disputed\x18\x12 \x01(\bR\x13cardPaymentDisputedB\x0f\n" +
 	"\r_provisioningJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"R\vdelinquencyR\x1aself_service_ceiling_bytesR\x17latest_capacity_request\"\xa3\x04\n" +
 	"\x12StorageCellSummary\x12\x0e\n" +

@@ -3732,9 +3732,12 @@ type Server struct {
 	FailedRestore *ServerFailedRestore `protobuf:"bytes,53,opt,name=failed_restore,json=failedRestore,proto3" json:"failed_restore,omitempty"`
 	// Set while an accepted start waits because of maintenance where the Server
 	// runs. Absent otherwise, and once the Server runs.
-	StartWait     *ServerStartWait `protobuf:"bytes,54,opt,name=start_wait,json=startWait,proto3" json:"start_wait,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	StartWait *ServerStartWait `protobuf:"bytes,54,opt,name=start_wait,json=startWait,proto3" json:"start_wait,omitempty"`
+	// True while `spend_state` is STOPPED because a card payment is disputed. False
+	// for a spending limit.
+	CardPaymentDisputed bool `protobuf:"varint,55,opt,name=card_payment_disputed,json=cardPaymentDisputed,proto3" json:"card_payment_disputed,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *Server) Reset() {
@@ -4087,6 +4090,13 @@ func (x *Server) GetStartWait() *ServerStartWait {
 		return x.StartWait
 	}
 	return nil
+}
+
+func (x *Server) GetCardPaymentDisputed() bool {
+	if x != nil {
+		return x.CardPaymentDisputed
+	}
+	return false
 }
 
 // An accepted start that waits for maintenance. The Server starts by itself;
@@ -4870,7 +4880,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x13ServerFailedRestore\x125\n" +
 	"\bended_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\aendedAt\x12D\n" +
 	"\x06reason\x18\x02 \x01(\x0e2,.zonhoren.phron.v1.ServerFailedRestoreReasonR\x06reason\x12$\n" +
-	"\x0edisk_backup_id\x18\x03 \x01(\tR\fdiskBackupId\"\x91\x14\n" +
+	"\x0edisk_backup_id\x18\x03 \x01(\tR\fdiskBackupId\"\xc5\x14\n" +
 	"\x06Server\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
@@ -4927,7 +4937,8 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\fdisk_missing\x184 \x01(\bH\x04R\vdiskMissing\x88\x01\x01\x12M\n" +
 	"\x0efailed_restore\x185 \x01(\v2&.zonhoren.phron.v1.ServerFailedRestoreR\rfailedRestore\x12A\n" +
 	"\n" +
-	"start_wait\x186 \x01(\v2\".zonhoren.phron.v1.ServerStartWaitR\tstartWaitB\r\n" +
+	"start_wait\x186 \x01(\v2\".zonhoren.phron.v1.ServerStartWaitR\tstartWait\x122\n" +
+	"\x15card_payment_disputed\x187 \x01(\bR\x13cardPaymentDisputedB\r\n" +
 	"\v_deleted_atB\x14\n" +
 	"\x12_power_observed_atB\n" +
 	"\n" +
