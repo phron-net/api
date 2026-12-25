@@ -4584,7 +4584,12 @@ type CreateServerDiskBackupRequest struct {
 	// The customer's name for the disk backup, at most 63 characters. Empty: the
 	// platform names it by the time it is taken ("Disk backup 2026-11-19 15:04
 	// UTC").
-	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// A UUID the caller makes up for this attempt and sends again unchanged on a
+	// retry. Required. Repeating a call with the same request_id for the same
+	// Server and the same name returns the same disk backup and takes no second
+	// one; the same request_id with a different name is ALREADY_EXISTS.
+	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4629,6 +4634,13 @@ func (x *CreateServerDiskBackupRequest) GetServerId() string {
 func (x *CreateServerDiskBackupRequest) GetName() string {
 	if x != nil {
 		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateServerDiskBackupRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
 	}
 	return ""
 }
@@ -7486,10 +7498,12 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\"\xaa\x01\n" +
 	"\x1dListServerDiskBackupsResponse\x12F\n" +
 	"\fdisk_backups\x18\x01 \x03(\v2#.zonhoren.phron.v1.ServerDiskBackupR\vdiskBackups\x12A\n" +
-	"\x06limits\x18\x02 \x01(\v2).zonhoren.phron.v1.ServerDiskBackupLimitsR\x06limits\"P\n" +
+	"\x06limits\x18\x02 \x01(\v2).zonhoren.phron.v1.ServerDiskBackupLimitsR\x06limits\"o\n" +
 	"\x1dCreateServerDiskBackupRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"f\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId\"f\n" +
 	"\x1eCreateServerDiskBackupResponse\x12D\n" +
 	"\vdisk_backup\x18\x01 \x01(\v2#.zonhoren.phron.v1.ServerDiskBackupR\n" +
 	"diskBackup\"\x8e\x01\n" +
