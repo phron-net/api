@@ -4427,6 +4427,11 @@ type ServerDiskBackup struct {
 	// Deleting the disk backup while this is true needs
 	// DeleteServerDiskBackupRequest.discard_only_copy.
 	OnlyCopyOfDisk bool `protobuf:"varint,12,opt,name=only_copy_of_disk,json=onlyCopyOfDisk,proto3" json:"only_copy_of_disk,omitempty"`
+	// Set only when state is FAILED: why the disk backup failed, as a sentence to
+	// show a person. It names a cause where one is known (not enough memory, not
+	// enough space, out of time, interrupted) or says only that it failed. Do not
+	// parse it. Empty in every other state.
+	FailureReason string `protobuf:"bytes,14,opt,name=failure_reason,json=failureReason,proto3" json:"failure_reason,omitempty"`
 	// True when the data this disk backup holds was found to be damaged. It
 	// cannot be restored, and no new Server or Custom Operating System can be made
 	// from it. It can still be deleted.
@@ -4547,6 +4552,13 @@ func (x *ServerDiskBackup) GetOnlyCopyOfDisk() bool {
 		return x.OnlyCopyOfDisk
 	}
 	return false
+}
+
+func (x *ServerDiskBackup) GetFailureReason() string {
+	if x != nil {
+		return x.FailureReason
+	}
+	return ""
 }
 
 func (x *ServerDiskBackup) GetDamaged() bool {
@@ -4943,7 +4955,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\n" +
 	"bytes_done\x18\x01 \x01(\x03R\tbytesDone\x12\x1f\n" +
 	"\vbytes_total\x18\x02 \x01(\x03R\n" +
-	"bytesTotal\"\xfb\x04\n" +
+	"bytesTotal\"\xa2\x05\n" +
 	"\x10ServerDiskBackup\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tserver_id\x18\x02 \x01(\tR\bserverId\x12;\n" +
@@ -4961,7 +4973,8 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	" \x01(\v2+.zonhoren.phron.v1.ServerDiskBackupProgressH\x02R\bprogress\x88\x01\x01\x12\"\n" +
 	"\n" +
 	"data_bytes\x18\v \x01(\x03H\x03R\tdataBytes\x88\x01\x01\x12)\n" +
-	"\x11only_copy_of_disk\x18\f \x01(\bR\x0eonlyCopyOfDisk\x12\x18\n" +
+	"\x11only_copy_of_disk\x18\f \x01(\bR\x0eonlyCopyOfDisk\x12%\n" +
+	"\x0efailure_reason\x18\x0e \x01(\tR\rfailureReason\x12\x18\n" +
 	"\adamaged\x18\r \x01(\bR\adamagedB\r\n" +
 	"\v_size_bytesB\r\n" +
 	"\v_expires_atB\v\n" +
