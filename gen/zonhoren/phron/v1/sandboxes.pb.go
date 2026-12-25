@@ -684,9 +684,9 @@ type LogStream int32
 
 const (
 	LogStream_LOG_STREAM_UNSPECIFIED LogStream = 0
-	// The main process's standard output.
+	// The start command's standard output.
 	LogStream_LOG_STREAM_STDOUT LogStream = 1
-	// The main process's standard error.
+	// The start command's standard error.
 	LogStream_LOG_STREAM_STDERR LogStream = 2
 	// What Phron wrote about the Sandbox.
 	LogStream_LOG_STREAM_PLATFORM LogStream = 3

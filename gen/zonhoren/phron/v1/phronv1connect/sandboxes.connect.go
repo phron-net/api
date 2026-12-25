@@ -128,6 +128,19 @@ type SandboxServiceClient interface {
 	// attempt made. The same request_id with other fields is ALREADY_EXISTS, and so
 	// is a name the Workspace already uses for a template that is not deleted.
 	// INVALID_ARGUMENT when the size is outside the rules.
+	//
+	// Each Sandbox of the template runs the image's start command, its ENTRYPOINT
+	// and CMD, when it first runs, with the image's ENV and WORKDIR and no input. It
+	// runs as the image's USER; when that is root, as the account "user" if the
+	// image has one. A new Sandbox does not come with the command already running,
+	// and commands, files and terminals do not wait for it. It runs once each time
+	// the Sandbox starts: not again after a pause, and again if the Sandbox has to
+	// boot fresh. It is not restarted: the Sandbox keeps running when it exits or
+	// fails, and a line in the logs says how it ended. Its output is in the
+	// Sandbox's logs (GetSandboxLogs). Port 80 is taken by the Sandbox itself. A
+	// start command of more than 64 arguments or 8 KiB is not run.
+	// The same holds for a Dockerfile (BuildSandboxTemplate) and for a later version
+	// (PublishSandboxTemplateVersion).
 	CreateSandboxTemplate(context.Context, *connect.Request[v1.CreateSandboxTemplateRequest]) (*connect.Response[v1.CreateSandboxTemplateResponse], error)
 	// BuildSandboxTemplate creates a Sandbox Template from a Dockerfile: the image
 	// is built into the Workspace's own image registry, and the build becomes the
@@ -270,10 +283,13 @@ type SandboxServiceClient interface {
 	// are set with SetSandboxPortAccess.
 	SetSandboxStableName(context.Context, *connect.Request[v1.SetSandboxStableNameRequest]) (*connect.Response[v1.SetSandboxStableNameResponse], error)
 	// GetSandboxLogs reads a Sandbox's output, oldest line first, one page at a time.
-	// The stream filters the lines: STDOUT and STDERR come from the Sandbox's main
-	// process, and PLATFORM holds what Phron wrote about the Sandbox, such as a
-	// blocked connection. A line is kept for 14 days after it was written. A deleted
-	// Sandbox's lines are kept for the same 14 days.
+	// The stream filters the lines: STDOUT and STDERR come from the start command of
+	// the Sandbox's template image, its ENTRYPOINT and CMD, and PLATFORM holds what
+	// Phron wrote about the Sandbox, such as a blocked connection. A ready-made
+	// template, and an image with no ENTRYPOINT or CMD, has no start command. What
+	// commands, terminals and SSH sessions print goes to their caller and is not in
+	// the logs. A line is kept for 14 days after it was written. A deleted Sandbox's
+	// lines are kept for the same 14 days.
 	GetSandboxLogs(context.Context, *connect.Request[v1.GetSandboxLogsRequest]) (*connect.Response[v1.GetSandboxLogsResponse], error)
 	// GetSandboxMetrics reads a Sandbox's CPU and memory use, one point per
 	// minute, from start up to end. Without a start it covers the last hour. The
@@ -657,6 +673,19 @@ type SandboxServiceHandler interface {
 	// attempt made. The same request_id with other fields is ALREADY_EXISTS, and so
 	// is a name the Workspace already uses for a template that is not deleted.
 	// INVALID_ARGUMENT when the size is outside the rules.
+	//
+	// Each Sandbox of the template runs the image's start command, its ENTRYPOINT
+	// and CMD, when it first runs, with the image's ENV and WORKDIR and no input. It
+	// runs as the image's USER; when that is root, as the account "user" if the
+	// image has one. A new Sandbox does not come with the command already running,
+	// and commands, files and terminals do not wait for it. It runs once each time
+	// the Sandbox starts: not again after a pause, and again if the Sandbox has to
+	// boot fresh. It is not restarted: the Sandbox keeps running when it exits or
+	// fails, and a line in the logs says how it ended. Its output is in the
+	// Sandbox's logs (GetSandboxLogs). Port 80 is taken by the Sandbox itself. A
+	// start command of more than 64 arguments or 8 KiB is not run.
+	// The same holds for a Dockerfile (BuildSandboxTemplate) and for a later version
+	// (PublishSandboxTemplateVersion).
 	CreateSandboxTemplate(context.Context, *connect.Request[v1.CreateSandboxTemplateRequest]) (*connect.Response[v1.CreateSandboxTemplateResponse], error)
 	// BuildSandboxTemplate creates a Sandbox Template from a Dockerfile: the image
 	// is built into the Workspace's own image registry, and the build becomes the
@@ -799,10 +828,13 @@ type SandboxServiceHandler interface {
 	// are set with SetSandboxPortAccess.
 	SetSandboxStableName(context.Context, *connect.Request[v1.SetSandboxStableNameRequest]) (*connect.Response[v1.SetSandboxStableNameResponse], error)
 	// GetSandboxLogs reads a Sandbox's output, oldest line first, one page at a time.
-	// The stream filters the lines: STDOUT and STDERR come from the Sandbox's main
-	// process, and PLATFORM holds what Phron wrote about the Sandbox, such as a
-	// blocked connection. A line is kept for 14 days after it was written. A deleted
-	// Sandbox's lines are kept for the same 14 days.
+	// The stream filters the lines: STDOUT and STDERR come from the start command of
+	// the Sandbox's template image, its ENTRYPOINT and CMD, and PLATFORM holds what
+	// Phron wrote about the Sandbox, such as a blocked connection. A ready-made
+	// template, and an image with no ENTRYPOINT or CMD, has no start command. What
+	// commands, terminals and SSH sessions print goes to their caller and is not in
+	// the logs. A line is kept for 14 days after it was written. A deleted Sandbox's
+	// lines are kept for the same 14 days.
 	GetSandboxLogs(context.Context, *connect.Request[v1.GetSandboxLogsRequest]) (*connect.Response[v1.GetSandboxLogsResponse], error)
 	// GetSandboxMetrics reads a Sandbox's CPU and memory use, one point per
 	// minute, from start up to end. Without a start it covers the last hour. The
