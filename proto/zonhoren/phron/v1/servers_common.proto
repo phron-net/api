@@ -1129,6 +1129,11 @@ message ServerDiskBackup {
   // Deleting the disk backup while this is true needs
   // DeleteServerDiskBackupRequest.discard_only_copy.
   bool only_copy_of_disk = 12;
+  // Set only when state is FAILED: why the disk backup failed, as a sentence to
+  // show a person. It names a cause where one is known (not enough memory, not
+  // enough space, out of time, interrupted) or says only that it failed. Do not
+  // parse it. Empty in every other state.
+  string failure_reason = 14;
   // True when the data this disk backup holds was found to be damaged. It
   // cannot be restored, and no new Server or Custom Operating System can be made
   // from it. It can still be deleted.
