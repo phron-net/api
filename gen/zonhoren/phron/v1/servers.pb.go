@@ -4586,9 +4586,11 @@ type CreateServerDiskBackupRequest struct {
 	// UTC").
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// A UUID the caller makes up for this attempt and sends again unchanged on a
-	// retry. Required. Repeating a call with the same request_id for the same
-	// Server and the same name returns the same disk backup and takes no second
-	// one; the same request_id with a different name is ALREADY_EXISTS.
+	// retry. Optional: without it every call takes a new disk backup. Repeating a
+	// call with the same request_id for the same Server and the same name returns
+	// the same disk backup and takes no second one; the same request_id with a
+	// different name is ALREADY_EXISTS. After that disk backup is deleted, the
+	// same request_id takes a new one.
 	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
