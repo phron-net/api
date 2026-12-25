@@ -1040,9 +1040,13 @@ type GetStorageAvailabilityRequest struct {
 	Placement StoragePlacement `protobuf:"varint,2,opt,name=placement,proto3,enum=zonhoren.phron.v1.StoragePlacement" json:"placement,omitempty"`
 	// The Workspace (its id) the storage would belong to. Empty means the
 	// Organization's default Workspace; another Organization's answers NOT_FOUND.
-	WorkspaceId   string `protobuf:"bytes,3,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	WorkspaceId string `protobuf:"bytes,3,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	// For DEDICATED, the dedicated storage (DedicatedHive.id) that blocks would be
+	// added to: the answer then lists only the block sizes that can be added to
+	// it. Empty lists the sizes a new dedicated storage can be created with.
+	DedicatedHiveId string `protobuf:"bytes,5,opt,name=dedicated_hive_id,json=dedicatedHiveId,proto3" json:"dedicated_hive_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *GetStorageAvailabilityRequest) Reset() {
@@ -1092,6 +1096,13 @@ func (x *GetStorageAvailabilityRequest) GetPlacement() StoragePlacement {
 func (x *GetStorageAvailabilityRequest) GetWorkspaceId() string {
 	if x != nil {
 		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *GetStorageAvailabilityRequest) GetDedicatedHiveId() string {
+	if x != nil {
+		return x.DedicatedHiveId
 	}
 	return ""
 }
@@ -4081,11 +4092,12 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"dataLostAt\x88\x01\x01B\x0f\n" +
 	"\r_provisioningB\x0f\n" +
 	"\r_data_lost_atJ\x04\b\t\x10\n" +
-	"R\vdelinquency\"\xa1\x01\n" +
+	"R\vdelinquency\"\xcd\x01\n" +
 	"\x1dGetStorageAvailabilityRequest\x12\x1a\n" +
 	"\blocation\x18\x01 \x01(\tR\blocation\x12A\n" +
 	"\tplacement\x18\x02 \x01(\x0e2#.zonhoren.phron.v1.StoragePlacementR\tplacement\x12!\n" +
-	"\fworkspace_id\x18\x03 \x01(\tR\vworkspaceId\"\xdc\x02\n" +
+	"\fworkspace_id\x18\x03 \x01(\tR\vworkspaceId\x12*\n" +
+	"\x11dedicated_hive_id\x18\x05 \x01(\tR\x0fdedicatedHiveId\"\xdc\x02\n" +
 	"\x1eGetStorageAvailabilityResponse\x12\x1a\n" +
 	"\blocation\x18\x01 \x01(\tR\blocation\x12A\n" +
 	"\tplacement\x18\x02 \x01(\x0e2#.zonhoren.phron.v1.StoragePlacementR\tplacement\x12\x1c\n" +
