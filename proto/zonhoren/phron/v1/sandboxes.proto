@@ -578,6 +578,9 @@ message Sandbox {
   // Set while `state_reason` is SAVED_STATE_TOO_OLD: state saved before this time is
   // not restored.
   optional google.protobuf.Timestamp saved_state_refused_before = 33;
+  // True while `stop` is BALANCE_STOPPED because a card payment is disputed. False
+  // for a spending limit or a missing paying account.
+  bool card_payment_disputed = 35;
 }
 
 // A Sandbox's stable name: its agent server's address on the Sandbox domain.

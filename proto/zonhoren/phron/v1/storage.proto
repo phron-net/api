@@ -436,6 +436,9 @@ message GetStorageOverviewResponse {
   // usage, location, provisioning) are then that storage's, and
   // `cells` is empty.
   string dedicated_hive_id = 16;
+  // True while `spend_state` is STOPPED because a card payment is disputed. False
+  // for a spending limit.
+  bool card_payment_disputed = 18;
 }
 
 // One shared storage of the Workspace as the customer sees it.

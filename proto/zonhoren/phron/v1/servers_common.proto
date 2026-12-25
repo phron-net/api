@@ -1020,6 +1020,9 @@ message Server {
   // Set while an accepted start waits because of maintenance where the Server
   // runs. Absent otherwise, and once the Server runs.
   ServerStartWait start_wait = 54;
+  // True while `spend_state` is STOPPED because a card payment is disputed. False
+  // for a spending limit.
+  bool card_payment_disputed = 55;
 }
 
 // An accepted start that waits for maintenance. The Server starts by itself;
