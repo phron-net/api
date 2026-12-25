@@ -487,6 +487,10 @@ message GetStorageAvailabilityRequest {
   // The Workspace (its id) the storage would belong to. Empty means the
   // Organization's default Workspace; another Organization's answers NOT_FOUND.
   string workspace_id = 3;
+  // For DEDICATED, the dedicated storage (DedicatedHive.id) that blocks would be
+  // added to: the answer then lists only the block sizes that can be added to
+  // it. Empty lists the sizes a new dedicated storage can be created with.
+  string dedicated_hive_id = 5;
 }
 
 message GetStorageAvailabilityResponse {
