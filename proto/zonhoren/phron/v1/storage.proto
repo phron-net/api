@@ -439,6 +439,10 @@ message GetStorageOverviewResponse {
   // True while `spend_state` is STOPPED because a card payment is disputed. False
   // for a spending limit.
   bool card_payment_disputed = 18;
+  // Set only while state is DELETING, when everything in the storage is already
+  // deleted and only a clean-up is left. Nothing is charged for it, and storage
+  // can be created there again once the clean-up has finished.
+  bool cleanup_pending = 19;
 }
 
 // One shared storage of the Workspace as the customer sees it.
