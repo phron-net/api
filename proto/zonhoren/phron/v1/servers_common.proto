@@ -1023,6 +1023,11 @@ message Server {
   // True while `spend_state` is STOPPED because a card payment is disputed. False
   // for a spending limit.
   bool card_payment_disputed = 55;
+  // Set when the last resize of this Server did not complete and it runs on with
+  // the size it had before: when that resize was given up. Absent once another
+  // resize is accepted, and after 7 days. Read when the Server is fetched on its
+  // own; a list of Servers leaves it absent.
+  google.protobuf.Timestamp resize_given_up_at = 56;
 }
 
 // An accepted start that waits for maintenance. The Server starts by itself;
