@@ -190,6 +190,8 @@ type SandboxServiceClient interface {
 	// complete, or when the Workspace is suspended (the message says which), and
 	// when the template has no PUBLISHED version yet.
 	//
+	// UNAVAILABLE while nothing can start in the Location for a few minutes: try again, or name another Location.
+	//
 	// A retry with the same request_id, Workspace and fields returns the Sandbox the
 	// first attempt made, and creates nothing new. The same request_id with other
 	// fields, or in another Workspace of the Organization, is ALREADY_EXISTS.
@@ -225,7 +227,8 @@ type SandboxServiceClient interface {
 	//
 	// RESOURCE_EXHAUSTED when the Location has no room for the Sandbox, or when the
 	// Workspace's quota would be passed, and the message names which. The Sandbox stays
-	// paused. FAILED_PRECONDITION while the balance is not positive (the message says to
+	// paused. UNAVAILABLE while nothing can start in the Location for a few minutes:
+	// try again. FAILED_PRECONDITION while the balance is not positive (the message says to
 	// add credit), and while the Sandbox is quarantined or deleted. INVALID_ARGUMENT
 	// when its idle timeout is outside the range SetSandboxTimeouts allows. When the room
 	// is taken between this answer and the start, the Sandbox stays PAUSED with the
@@ -241,7 +244,8 @@ type SandboxServiceClient interface {
 	//
 	// The copies are admitted against the Workspace's quota together: if they do not
 	// all fit, none is created, and the call is RESOURCE_EXHAUSTED with the quota
-	// named. FAILED_PRECONDITION while the source is creating, deleting, quarantined
+	// named. UNAVAILABLE while nothing can start in the Location for a few minutes:
+	// try again. FAILED_PRECONDITION while the source is creating, deleting, quarantined
 	// or deleted. A repeat with the same request_id, source and count returns the
 	// same Sandboxes; the same request_id with another source or count is
 	// ALREADY_EXISTS.
@@ -737,6 +741,8 @@ type SandboxServiceHandler interface {
 	// complete, or when the Workspace is suspended (the message says which), and
 	// when the template has no PUBLISHED version yet.
 	//
+	// UNAVAILABLE while nothing can start in the Location for a few minutes: try again, or name another Location.
+	//
 	// A retry with the same request_id, Workspace and fields returns the Sandbox the
 	// first attempt made, and creates nothing new. The same request_id with other
 	// fields, or in another Workspace of the Organization, is ALREADY_EXISTS.
@@ -772,7 +778,8 @@ type SandboxServiceHandler interface {
 	//
 	// RESOURCE_EXHAUSTED when the Location has no room for the Sandbox, or when the
 	// Workspace's quota would be passed, and the message names which. The Sandbox stays
-	// paused. FAILED_PRECONDITION while the balance is not positive (the message says to
+	// paused. UNAVAILABLE while nothing can start in the Location for a few minutes:
+	// try again. FAILED_PRECONDITION while the balance is not positive (the message says to
 	// add credit), and while the Sandbox is quarantined or deleted. INVALID_ARGUMENT
 	// when its idle timeout is outside the range SetSandboxTimeouts allows. When the room
 	// is taken between this answer and the start, the Sandbox stays PAUSED with the
@@ -788,7 +795,8 @@ type SandboxServiceHandler interface {
 	//
 	// The copies are admitted against the Workspace's quota together: if they do not
 	// all fit, none is created, and the call is RESOURCE_EXHAUSTED with the quota
-	// named. FAILED_PRECONDITION while the source is creating, deleting, quarantined
+	// named. UNAVAILABLE while nothing can start in the Location for a few minutes:
+	// try again. FAILED_PRECONDITION while the source is creating, deleting, quarantined
 	// or deleted. A repeat with the same request_id, source and count returns the
 	// same Sandboxes; the same request_id with another source or count is
 	// ALREADY_EXISTS.
