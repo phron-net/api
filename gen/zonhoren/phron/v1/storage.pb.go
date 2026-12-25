@@ -763,8 +763,12 @@ type GetStorageOverviewResponse struct {
 	// True while `spend_state` is STOPPED because a card payment is disputed. False
 	// for a spending limit.
 	CardPaymentDisputed bool `protobuf:"varint,18,opt,name=card_payment_disputed,json=cardPaymentDisputed,proto3" json:"card_payment_disputed,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Set only while state is DELETING, when everything in the storage is already
+	// deleted and only a clean-up is left. Nothing is charged for it, and storage
+	// can be created there again once the clean-up has finished.
+	CleanupPending bool `protobuf:"varint,19,opt,name=cleanup_pending,json=cleanupPending,proto3" json:"cleanup_pending,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *GetStorageOverviewResponse) Reset() {
@@ -891,6 +895,13 @@ func (x *GetStorageOverviewResponse) GetDedicatedHiveId() string {
 func (x *GetStorageOverviewResponse) GetCardPaymentDisputed() bool {
 	if x != nil {
 		return x.CardPaymentDisputed
+	}
+	return false
+}
+
+func (x *GetStorageOverviewResponse) GetCleanupPending() bool {
+	if x != nil {
+		return x.CleanupPending
 	}
 	return false
 }
@@ -4033,7 +4044,7 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x11price_per_gb_hour\x18\x06 \x01(\tR\x0epricePerGbHour\x12>\n" +
 	"\x1cprice_per_tb_egress_internet\x18\a \x01(\tR\x18pricePerTbEgressInternet\x125\n" +
 	"\x17egress_internet_free_gb\x18\b \x01(\x05R\x14egressInternetFreeGb\x12H\n" +
-	"!egress_internet_free_stored_ratio\x18\t \x01(\tR\x1degressInternetFreeStoredRatioJ\x04\b\x02\x10\x03R\x13monthly_minimum_usd\"\xce\x06\n" +
+	"!egress_internet_free_stored_ratio\x18\t \x01(\tR\x1degressInternetFreeStoredRatioJ\x04\b\x02\x10\x03R\x13monthly_minimum_usd\"\xf7\x06\n" +
 	"\x1aGetStorageOverviewResponse\x125\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x1f.zonhoren.phron.v1.StorageStateR\x05state\x12!\n" +
 	"\fendpoint_url\x18\x02 \x01(\tR\vendpointUrl\x12\x16\n" +
@@ -4050,7 +4061,8 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\vspend_state\x18\x0f \x01(\x0e2&.zonhoren.phron.v1.WorkspaceSpendStateR\n" +
 	"spendState\x12*\n" +
 	"\x11dedicated_hive_id\x18\x10 \x01(\tR\x0fdedicatedHiveId\x122\n" +
-	"\x15card_payment_disputed\x18\x12 \x01(\bR\x13cardPaymentDisputedB\x0f\n" +
+	"\x15card_payment_disputed\x18\x12 \x01(\bR\x13cardPaymentDisputed\x12'\n" +
+	"\x0fcleanup_pending\x18\x13 \x01(\bR\x0ecleanupPendingB\x0f\n" +
 	"\r_provisioningJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"R\vdelinquencyR\x1aself_service_ceiling_bytesR\x17latest_capacity_request\"\xa3\x04\n" +
 	"\x12StorageCellSummary\x12\x0e\n" +
