@@ -366,6 +366,11 @@ enum SandboxStateReason {
   // you choose: start it again as it was when you created it (ResumeSandbox with
   // start_fresh), or delete it.
   SANDBOX_STATE_REASON_FILES_LOST = 17;
+  // Its saved state is from before a time Phron no longer restores from, so it does
+  // not resume and cannot be forked. Delete it and create a new one.
+  SANDBOX_STATE_REASON_SAVED_STATE_TOO_OLD = 18;
+  // PAUSED: it cannot be resumed or forked at the moment. Contact support.
+  SANDBOX_STATE_REASON_SAVED_STATE_UNCHECKED = 19;
 }
 
 // What holds a Sandbox's payer from running it now, and at which level. Read it next to `state_reason`, which says who paused the
@@ -552,6 +557,9 @@ message Sandbox {
   // so it keeps running and is billed as running. We have been told; try again later. Absent otherwise: a pause that works, a
   // resume, a stop of the payer that pauses it or a delete ends it.
   optional google.protobuf.Timestamp pause_refused_at = 32;
+  // Set while `state_reason` is SAVED_STATE_TOO_OLD: state saved before this time is
+  // not restored.
+  optional google.protobuf.Timestamp saved_state_refused_before = 33;
 }
 
 // A Sandbox's stable name: its agent server's address on the Sandbox domain.
