@@ -3736,8 +3736,13 @@ type Server struct {
 	// True while `spend_state` is STOPPED because a card payment is disputed. False
 	// for a spending limit.
 	CardPaymentDisputed bool `protobuf:"varint,55,opt,name=card_payment_disputed,json=cardPaymentDisputed,proto3" json:"card_payment_disputed,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Set when the last resize of this Server did not complete and it runs on with
+	// the size it had before: when that resize was given up. Absent once another
+	// resize is accepted, and after 7 days. Read when the Server is fetched on its
+	// own; a list of Servers leaves it absent.
+	ResizeGivenUpAt *timestamppb.Timestamp `protobuf:"bytes,56,opt,name=resize_given_up_at,json=resizeGivenUpAt,proto3" json:"resize_given_up_at,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Server) Reset() {
@@ -4097,6 +4102,13 @@ func (x *Server) GetCardPaymentDisputed() bool {
 		return x.CardPaymentDisputed
 	}
 	return false
+}
+
+func (x *Server) GetResizeGivenUpAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ResizeGivenUpAt
+	}
+	return nil
 }
 
 // An accepted start that waits for maintenance. The Server starts by itself;
@@ -4880,7 +4892,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x13ServerFailedRestore\x125\n" +
 	"\bended_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\aendedAt\x12D\n" +
 	"\x06reason\x18\x02 \x01(\x0e2,.zonhoren.phron.v1.ServerFailedRestoreReasonR\x06reason\x12$\n" +
-	"\x0edisk_backup_id\x18\x03 \x01(\tR\fdiskBackupId\"\xc5\x14\n" +
+	"\x0edisk_backup_id\x18\x03 \x01(\tR\fdiskBackupId\"\x8e\x15\n" +
 	"\x06Server\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
@@ -4938,7 +4950,8 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x0efailed_restore\x185 \x01(\v2&.zonhoren.phron.v1.ServerFailedRestoreR\rfailedRestore\x12A\n" +
 	"\n" +
 	"start_wait\x186 \x01(\v2\".zonhoren.phron.v1.ServerStartWaitR\tstartWait\x122\n" +
-	"\x15card_payment_disputed\x187 \x01(\bR\x13cardPaymentDisputedB\r\n" +
+	"\x15card_payment_disputed\x187 \x01(\bR\x13cardPaymentDisputed\x12G\n" +
+	"\x12resize_given_up_at\x188 \x01(\v2\x1a.google.protobuf.TimestampR\x0fresizeGivenUpAtB\r\n" +
 	"\v_deleted_atB\x14\n" +
 	"\x12_power_observed_atB\n" +
 	"\n" +
@@ -5220,20 +5233,21 @@ var file_zonhoren_phron_v1_servers_common_proto_depIdxs = []int32{
 	15, // 58: zonhoren.phron.v1.Server.ipv6_reverse_dns_state:type_name -> zonhoren.phron.v1.ReverseDnsState
 	44, // 59: zonhoren.phron.v1.Server.failed_restore:type_name -> zonhoren.phron.v1.ServerFailedRestore
 	46, // 60: zonhoren.phron.v1.Server.start_wait:type_name -> zonhoren.phron.v1.ServerStartWait
-	12, // 61: zonhoren.phron.v1.ServerSeries.disk_kinds:type_name -> zonhoren.phron.v1.ServerDiskKind
-	12, // 62: zonhoren.phron.v1.ServerSeries.disk_kinds_not_standard:type_name -> zonhoren.phron.v1.ServerDiskKind
-	12, // 63: zonhoren.phron.v1.ServerSeries.disk_kinds_not_dedicated:type_name -> zonhoren.phron.v1.ServerDiskKind
-	6,  // 64: zonhoren.phron.v1.ServerDiskBackup.kind:type_name -> zonhoren.phron.v1.ServerDiskBackupKind
-	7,  // 65: zonhoren.phron.v1.ServerDiskBackup.state:type_name -> zonhoren.phron.v1.ServerDiskBackupState
-	52, // 66: zonhoren.phron.v1.ServerDiskBackup.created_at:type_name -> google.protobuf.Timestamp
-	52, // 67: zonhoren.phron.v1.ServerDiskBackup.expires_at:type_name -> google.protobuf.Timestamp
-	49, // 68: zonhoren.phron.v1.ServerDiskBackup.progress:type_name -> zonhoren.phron.v1.ServerDiskBackupProgress
-	52, // 69: zonhoren.phron.v1.ServerTrafficBucket.hour_start:type_name -> google.protobuf.Timestamp
-	70, // [70:70] is the sub-list for method output_type
-	70, // [70:70] is the sub-list for method input_type
-	70, // [70:70] is the sub-list for extension type_name
-	70, // [70:70] is the sub-list for extension extendee
-	0,  // [0:70] is the sub-list for field type_name
+	52, // 61: zonhoren.phron.v1.Server.resize_given_up_at:type_name -> google.protobuf.Timestamp
+	12, // 62: zonhoren.phron.v1.ServerSeries.disk_kinds:type_name -> zonhoren.phron.v1.ServerDiskKind
+	12, // 63: zonhoren.phron.v1.ServerSeries.disk_kinds_not_standard:type_name -> zonhoren.phron.v1.ServerDiskKind
+	12, // 64: zonhoren.phron.v1.ServerSeries.disk_kinds_not_dedicated:type_name -> zonhoren.phron.v1.ServerDiskKind
+	6,  // 65: zonhoren.phron.v1.ServerDiskBackup.kind:type_name -> zonhoren.phron.v1.ServerDiskBackupKind
+	7,  // 66: zonhoren.phron.v1.ServerDiskBackup.state:type_name -> zonhoren.phron.v1.ServerDiskBackupState
+	52, // 67: zonhoren.phron.v1.ServerDiskBackup.created_at:type_name -> google.protobuf.Timestamp
+	52, // 68: zonhoren.phron.v1.ServerDiskBackup.expires_at:type_name -> google.protobuf.Timestamp
+	49, // 69: zonhoren.phron.v1.ServerDiskBackup.progress:type_name -> zonhoren.phron.v1.ServerDiskBackupProgress
+	52, // 70: zonhoren.phron.v1.ServerTrafficBucket.hour_start:type_name -> google.protobuf.Timestamp
+	71, // [71:71] is the sub-list for method output_type
+	71, // [71:71] is the sub-list for method input_type
+	71, // [71:71] is the sub-list for extension type_name
+	71, // [71:71] is the sub-list for extension extendee
+	0,  // [0:71] is the sub-list for field type_name
 }
 
 func init() { file_zonhoren_phron_v1_servers_common_proto_init() }
