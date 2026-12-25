@@ -1590,6 +1590,11 @@ message CreateServerDiskBackupRequest {
   // platform names it by the time it is taken ("Disk backup 2026-11-19 15:04
   // UTC").
   string name = 2;
+  // A UUID the caller makes up for this attempt and sends again unchanged on a
+  // retry. Required. Repeating a call with the same request_id for the same
+  // Server and the same name returns the same disk backup and takes no second
+  // one; the same request_id with a different name is ALREADY_EXISTS.
+  string request_id = 3;
 }
 
 message CreateServerDiskBackupResponse {
