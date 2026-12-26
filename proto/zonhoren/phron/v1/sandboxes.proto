@@ -585,6 +585,10 @@ message Sandbox {
   // True while `stop` is BALANCE_STOPPED because a card payment is disputed. False
   // for a spending limit or a missing paying account.
   bool card_payment_disputed = 35;
+  // Set with pause_refused_at when the cause is the disk: the Sandbox's files claim
+  // more than its disk size, with empty parts of sparse files counted at their full
+  // size. Delete large files, then pause again. Computer Sandboxes only.
+  bool pause_refused_over_disk = 38;
 }
 
 // A Sandbox's stable name: its agent server's address on the Sandbox domain.
@@ -1233,6 +1237,12 @@ message SandboxRates {
   string traffic_free_gb = 5;
   // True while outbound traffic costs nothing.
   bool traffic_free = 6;
+  // Per vCPU an hour of a Computer Sandbox, a decimal string. Empty while Computer
+  // Sandboxes are not offered; vcpu_hour is the rate of the other classes.
+  string computer_vcpu_hour = 7;
+  // Per GiB of memory an hour of a Computer Sandbox, a decimal string. Empty as
+  // computer_vcpu_hour is.
+  string computer_memory_gib_hour = 8;
 }
 
 // What the Organization can run at once in one Location, over all its
