@@ -828,6 +828,10 @@ enum ServerFailedRestoreReason {
   SERVER_FAILED_RESTORE_REASON_DAMAGED_COPY = 2;
   // The restore could not be finished.
   SERVER_FAILED_RESTORE_REASON_NOT_FINISHED = 3;
+  // The restore could not be finished, and the Server is left on the restored
+  // disk. The disk as it was before the restore is kept: contact support to
+  // get it back.
+  SERVER_FAILED_RESTORE_REASON_ON_RESTORED_DISK = 4;
 }
 
 // A Server.
