@@ -737,15 +737,27 @@ func (LogStream) EnumDescriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{10}
 }
 
-// The size of a Sandbox. It must stay within the size rules in effect for its class;
-// a size outside them is INVALID_ARGUMENT. A Computer Sandbox comes only in the
-// sizes GetSandboxQuota lists.
+// The size of a Sandbox: its vCPUs, memory and disk. A size outside the rules of
+// its class is INVALID_ARGUMENT, and the message names them.
+//
+// A new Sandbox of the code class has 1, 2, 4 or 8 vCPUs with 2, 3 or 4 GiB of
+// memory for each, and a disk of 4 GiB to 22 GiB for each vCPU. A template saved
+// with another size can still be used with its own size. A Computer Sandbox comes
+// only in the sizes GetSandboxQuota lists, each with a fixed disk.
 type SandboxSize struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Virtual CPUs, whole cores.
 	Vcpus int32 `protobuf:"varint,1,opt,name=vcpus,proto3" json:"vcpus,omitempty"`
 	// Memory in GiB.
-	MemoryGib     int32 `protobuf:"varint,2,opt,name=memory_gib,json=memoryGib,proto3" json:"memory_gib,omitempty"`
+	MemoryGib int32 `protobuf:"varint,2,opt,name=memory_gib,json=memoryGib,proto3" json:"memory_gib,omitempty"`
+	// Disk in whole GiB: what the Sandbox may write. Set in every answer.
+	// For the code class: from 4 to 22 GiB for each vCPU. Absent in a template's
+	// default size it is 4; absent in CreateSandbox it is the template's, or the most
+	// the requested vCPUs allow when that is less. A fork and a resume keep the disk
+	// the Sandbox has.
+	// For a Computer Sandbox the size fixes the disk: leave it out, or send that
+	// figure.
+	DiskGib       *int32 `protobuf:"varint,3,opt,name=disk_gib,json=diskGib,proto3,oneof" json:"disk_gib,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -790,6 +802,13 @@ func (x *SandboxSize) GetVcpus() int32 {
 func (x *SandboxSize) GetMemoryGib() int32 {
 	if x != nil {
 		return x.MemoryGib
+	}
+	return 0
+}
+
+func (x *SandboxSize) GetDiskGib() int32 {
+	if x != nil && x.DiskGib != nil {
+		return *x.DiskGib
 	}
 	return 0
 }
@@ -3315,8 +3334,10 @@ type CreateSandboxRequest struct {
 	// Organization's default Workspace. A Workspace of another Organization answers
 	// NOT_FOUND.
 	WorkspaceId string `protobuf:"bytes,4,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	// The size, for good. Empty uses the default size of the Sandbox Template. A size outside
-	// the size rules in effect is INVALID_ARGUMENT, naming the rule.
+	// The size, for good. Empty uses the default size of the Sandbox Template; a size
+	// without disk_gib takes the template's disk, or the most its vCPUs allow when that
+	// is less. A size outside the size rules in effect is INVALID_ARGUMENT, naming the
+	// rule.
 	Size *SandboxSize `protobuf:"bytes,6,opt,name=size,proto3,oneof" json:"size,omitempty"`
 	// A UUID the caller makes up for this attempt and sends again unchanged on a
 	// retry, so a retry cannot create a second Sandbox. Required. Unique per
@@ -5806,11 +5827,13 @@ var File_zonhoren_phron_v1_sandboxes_proto protoreflect.FileDescriptor
 
 const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\n" +
-	"!zonhoren/phron/v1/sandboxes.proto\x12\x11zonhoren.phron.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!zonhoren/phron/v1/operation.proto\"B\n" +
+	"!zonhoren/phron/v1/sandboxes.proto\x12\x11zonhoren.phron.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!zonhoren/phron/v1/operation.proto\"o\n" +
 	"\vSandboxSize\x12\x14\n" +
 	"\x05vcpus\x18\x01 \x01(\x05R\x05vcpus\x12\x1d\n" +
 	"\n" +
-	"memory_gib\x18\x02 \x01(\x05R\tmemoryGib\"\x91\x0f\n" +
+	"memory_gib\x18\x02 \x01(\x05R\tmemoryGib\x12\x1e\n" +
+	"\bdisk_gib\x18\x03 \x01(\x05H\x00R\adiskGib\x88\x01\x01B\v\n" +
+	"\t_disk_gib\"\x91\x0f\n" +
 	"\aSandbox\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
@@ -6587,6 +6610,7 @@ func file_zonhoren_phron_v1_sandboxes_proto_init() {
 		return
 	}
 	file_zonhoren_phron_v1_operation_proto_init()
+	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[0].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[1].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[5].OneofWrappers = []any{
 		(*EgressRule_Domain)(nil),

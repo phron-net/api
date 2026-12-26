@@ -531,7 +531,10 @@ type ServerServiceClient interface {
 	// stopped Server. The response carries it in state CREATING.
 	// FAILED_PRECONDITION when the Server already holds
 	// ServerDiskBackupLimits.max_on_demand_disk_backups (delete one first), is not
-	// running or stopped, or its Workspace has no credit left.
+	// running or stopped, its Workspace has no credit left, or the disk of the
+	// running Server is busy being read (try again in a few minutes): so of two
+	// calls made in parallel for one running Server the second is refused. A
+	// repeat with the same request_id still returns its disk backup.
 	CreateServerDiskBackup(context.Context, *connect.Request[v1.CreateServerDiskBackupRequest]) (*connect.Response[v1.CreateServerDiskBackupResponse], error)
 	// DeleteServerDiskBackup deletes an on-demand disk backup or a "Before
 	// restore" copy, and takes a failed one of any kind off the list.
@@ -1784,7 +1787,10 @@ type ServerServiceHandler interface {
 	// stopped Server. The response carries it in state CREATING.
 	// FAILED_PRECONDITION when the Server already holds
 	// ServerDiskBackupLimits.max_on_demand_disk_backups (delete one first), is not
-	// running or stopped, or its Workspace has no credit left.
+	// running or stopped, its Workspace has no credit left, or the disk of the
+	// running Server is busy being read (try again in a few minutes): so of two
+	// calls made in parallel for one running Server the second is refused. A
+	// repeat with the same request_id still returns its disk backup.
 	CreateServerDiskBackup(context.Context, *connect.Request[v1.CreateServerDiskBackupRequest]) (*connect.Response[v1.CreateServerDiskBackupResponse], error)
 	// DeleteServerDiskBackup deletes an on-demand disk backup or a "Before
 	// restore" copy, and takes a failed one of any kind off the list.
