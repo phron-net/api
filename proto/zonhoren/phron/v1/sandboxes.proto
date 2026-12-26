@@ -60,6 +60,13 @@ service SandboxService {
   // image that cannot be pulled leaves the version FAILED, with the reason.
   // Pull credentials are stored encrypted and never returned.
   //
+  // The image can also be a file in a bucket of the template's Workspace
+  // (`archive`). NOT_FOUND when the Workspace has no such bucket or the bucket
+  // no such file; PERMISSION_DENIED when the caller may not read the Workspace's
+  // Object Storage; INVALID_ARGUMENT when the file is not an image archive or is
+  // over 10 GiB. A file that turns out not to be usable leaves the version
+  // FAILED, with the reason.
+  //
   // A repeat with the same request_id and fields returns the template the first
   // attempt made. The same request_id with other fields is ALREADY_EXISTS, and so
   // is a name the Workspace already uses for a template that is not deleted.
@@ -753,6 +760,18 @@ message SandboxTemplateDockerfile {
   string dockerfile = 1;
 }
 
+// A container image kept as a file in an Object Storage bucket: the tar file
+// `docker save` writes, or an OCI image layout as a tar file. Not compressed,
+// at most 10 GiB, and the image must have a linux/amd64 version of at most 4 GiB
+// compressed. An image with several names or platforms is read for linux/amd64.
+message SandboxTemplateBucketObject {
+  // The name of a bucket in the template's Workspace. The caller needs the
+  // permission to read that Workspace's Object Storage.
+  string bucket = 1;
+  // The object's key in the bucket.
+  string object_key = 2;
+}
+
 // One version of a Sandbox Template.
 message SandboxTemplateVersion {
   string id = 1;
@@ -760,22 +779,24 @@ message SandboxTemplateVersion {
   int32 number = 2;
   SandboxTemplateVersionState state = 3;
   // The image the version boots from, by reference. Empty while a Dockerfile is
-  // still being built.
+  // still being built or a file is still being read.
   string image = 4;
   // The digest of the booted image. Empty until it is pinned.
   string image_digest = 5;
-  // The build of a version made from a Dockerfile; empty for an image.
+  // The build of a version made from a Dockerfile; empty for every other source.
   string build_id = 6;
   google.protobuf.Timestamp created_at = 7;
   // Set once the version is PUBLISHED.
   optional google.protobuf.Timestamp published_at = 8;
   // Set when the version is FAILED: what went wrong, in words for the customer.
   string failure_message = 9;
+  // The file a version was made from; unset for every other source.
+  SandboxTemplateBucketObject archive = 10;
 }
 
 message CreateSandboxTemplateRequest {
   SandboxTemplateSettings settings = 1;
-  // Required.
+  // Set exactly one of `image` and `archive`.
   SandboxTemplateImage image = 2;
   // The Workspace that will own the template. Empty means the Organization's
   // default Workspace.
@@ -783,6 +804,8 @@ message CreateSandboxTemplateRequest {
   // A UUID the caller makes up for this attempt and sends again unchanged on a
   // retry. Required.
   string request_id = 4;
+  // An image file in a bucket, in place of `image`.
+  SandboxTemplateBucketObject archive = 5;
 }
 
 message CreateSandboxTemplateResponse {
@@ -813,6 +836,7 @@ message PublishSandboxTemplateVersionRequest {
   oneof source {
     SandboxTemplateImage image = 2;
     SandboxTemplateDockerfile dockerfile = 3;
+    SandboxTemplateBucketObject archive = 5;
   }
   // A UUID the caller makes up for this attempt and sends again unchanged on a
   // retry. Required.
