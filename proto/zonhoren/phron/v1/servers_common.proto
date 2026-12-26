@@ -1032,6 +1032,10 @@ message Server {
   // resize is accepted, and after 7 days. Read when the Server is fetched on its
   // own; a list of Servers leaves it absent.
   google.protobuf.Timestamp resize_given_up_at = 56;
+  // True while a restore of this Server's disk waits for other restores ahead of
+  // it: nothing needs doing. Read when the Server is fetched on its own; a list
+  // of Servers leaves it false.
+  bool restore_waiting = 57;
 }
 
 // An accepted start that waits for maintenance. The Server starts by itself;
