@@ -124,6 +124,13 @@ type SandboxServiceClient interface {
 	// image that cannot be pulled leaves the version FAILED, with the reason.
 	// Pull credentials are stored encrypted and never returned.
 	//
+	// The image can also be a file in a bucket of the template's Workspace
+	// (`archive`). NOT_FOUND when the Workspace has no such bucket or the bucket
+	// no such file; PERMISSION_DENIED when the caller may not read the Workspace's
+	// Object Storage; INVALID_ARGUMENT when the file is not an image archive or is
+	// over 10 GiB. A file that turns out not to be usable leaves the version
+	// FAILED, with the reason.
+	//
 	// A repeat with the same request_id and fields returns the template the first
 	// attempt made. The same request_id with other fields is ALREADY_EXISTS, and so
 	// is a name the Workspace already uses for a template that is not deleted.
@@ -674,6 +681,13 @@ type SandboxServiceHandler interface {
 	// Sandboxes start from it; the version is PUBLISHED when they can start. An
 	// image that cannot be pulled leaves the version FAILED, with the reason.
 	// Pull credentials are stored encrypted and never returned.
+	//
+	// The image can also be a file in a bucket of the template's Workspace
+	// (`archive`). NOT_FOUND when the Workspace has no such bucket or the bucket
+	// no such file; PERMISSION_DENIED when the caller may not read the Workspace's
+	// Object Storage; INVALID_ARGUMENT when the file is not an image archive or is
+	// over 10 GiB. A file that turns out not to be usable leaves the version
+	// FAILED, with the reason.
 	//
 	// A repeat with the same request_id and fields returns the template the first
 	// attempt made. The same request_id with other fields is ALREADY_EXISTS, and so
