@@ -3747,8 +3747,12 @@ type Server struct {
 	// resize is accepted, and after 7 days. Read when the Server is fetched on its
 	// own; a list of Servers leaves it absent.
 	ResizeGivenUpAt *timestamppb.Timestamp `protobuf:"bytes,56,opt,name=resize_given_up_at,json=resizeGivenUpAt,proto3" json:"resize_given_up_at,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// True while a restore of this Server's disk waits for other restores ahead of
+	// it: nothing needs doing. Read when the Server is fetched on its own; a list
+	// of Servers leaves it false.
+	RestoreWaiting bool `protobuf:"varint,57,opt,name=restore_waiting,json=restoreWaiting,proto3" json:"restore_waiting,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Server) Reset() {
@@ -4115,6 +4119,13 @@ func (x *Server) GetResizeGivenUpAt() *timestamppb.Timestamp {
 		return x.ResizeGivenUpAt
 	}
 	return nil
+}
+
+func (x *Server) GetRestoreWaiting() bool {
+	if x != nil {
+		return x.RestoreWaiting
+	}
+	return false
 }
 
 // An accepted start that waits for maintenance. The Server starts by itself;
@@ -4975,7 +4986,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x13ServerFailedRestore\x125\n" +
 	"\bended_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\aendedAt\x12D\n" +
 	"\x06reason\x18\x02 \x01(\x0e2,.zonhoren.phron.v1.ServerFailedRestoreReasonR\x06reason\x12$\n" +
-	"\x0edisk_backup_id\x18\x03 \x01(\tR\fdiskBackupId\"\x8e\x15\n" +
+	"\x0edisk_backup_id\x18\x03 \x01(\tR\fdiskBackupId\"\xb7\x15\n" +
 	"\x06Server\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
@@ -5034,7 +5045,8 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\n" +
 	"start_wait\x186 \x01(\v2\".zonhoren.phron.v1.ServerStartWaitR\tstartWait\x122\n" +
 	"\x15card_payment_disputed\x187 \x01(\bR\x13cardPaymentDisputed\x12G\n" +
-	"\x12resize_given_up_at\x188 \x01(\v2\x1a.google.protobuf.TimestampR\x0fresizeGivenUpAtB\r\n" +
+	"\x12resize_given_up_at\x188 \x01(\v2\x1a.google.protobuf.TimestampR\x0fresizeGivenUpAt\x12'\n" +
+	"\x0frestore_waiting\x189 \x01(\bR\x0erestoreWaitingB\r\n" +
 	"\v_deleted_atB\x14\n" +
 	"\x12_power_observed_atB\n" +
 	"\n" +
