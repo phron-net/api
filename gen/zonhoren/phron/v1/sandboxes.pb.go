@@ -311,8 +311,10 @@ const (
 	// A user-space kernel isolates the Sandbox. Light and dense; the default for
 	// code, agent servers and tools.
 	SandboxClass_SANDBOX_CLASS_CODE SandboxClass = 1
-	// A virtual machine with its own kernel isolates the Sandbox. Not available yet: a
-	// template with this class is refused.
+	// A virtual machine with its own kernel isolates the Sandbox. A Sandbox of this
+	// class starts from Phron's ready `computer` template, comes in the sizes
+	// GetSandboxQuota lists in computer_sizes, and takes no File System. A template of
+	// a Workspace's own cannot be of this class.
 	SandboxClass_SANDBOX_CLASS_COMPUTER SandboxClass = 2
 )
 
