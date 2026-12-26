@@ -869,8 +869,12 @@ type Sandbox struct {
 	// more than its disk size, with empty parts of sparse files counted at their full
 	// size. Delete large files, then pause again. Computer Sandboxes only.
 	PauseRefusedOverDisk bool `protobuf:"varint,38,opt,name=pause_refused_over_disk,json=pauseRefusedOverDisk,proto3" json:"pause_refused_over_disk,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// True while a RUNNING or PAUSED Sandbox cannot be reached because of a
+	// problem on our side: requests to it fail, and a PAUSED one cannot be resumed.
+	// Try again later. Set by GetSandbox only.
+	HostUnreachable bool `protobuf:"varint,39,opt,name=host_unreachable,json=hostUnreachable,proto3" json:"host_unreachable,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Sandbox) Reset() {
@@ -1116,6 +1120,13 @@ func (x *Sandbox) GetCardPaymentDisputed() bool {
 func (x *Sandbox) GetPauseRefusedOverDisk() bool {
 	if x != nil {
 		return x.PauseRefusedOverDisk
+	}
+	return false
+}
+
+func (x *Sandbox) GetHostUnreachable() bool {
+	if x != nil {
+		return x.HostUnreachable
 	}
 	return false
 }
@@ -5725,7 +5736,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\vSandboxSize\x12\x14\n" +
 	"\x05vcpus\x18\x01 \x01(\x05R\x05vcpus\x12\x1d\n" +
 	"\n" +
-	"memory_gib\x18\x02 \x01(\x05R\tmemoryGib\"\xe6\x0e\n" +
+	"memory_gib\x18\x02 \x01(\x05R\tmemoryGib\"\x91\x0f\n" +
 	"\aSandbox\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
@@ -5762,7 +5773,8 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\x10pause_refused_at\x18  \x01(\v2\x1a.google.protobuf.TimestampH\x06R\x0epauseRefusedAt\x88\x01\x01\x12\\\n" +
 	"\x1asaved_state_refused_before\x18! \x01(\v2\x1a.google.protobuf.TimestampH\aR\x17savedStateRefusedBefore\x88\x01\x01\x122\n" +
 	"\x15card_payment_disputed\x18# \x01(\bR\x13cardPaymentDisputed\x125\n" +
-	"\x17pause_refused_over_disk\x18& \x01(\bR\x14pauseRefusedOverDiskB\r\n" +
+	"\x17pause_refused_over_disk\x18& \x01(\bR\x14pauseRefusedOverDisk\x12)\n" +
+	"\x10host_unreachable\x18' \x01(\bR\x0fhostUnreachableB\r\n" +
 	"\v_deleted_atB\x17\n" +
 	"\x15_max_lifetime_secondsB\x13\n" +
 	"\x11_lifetime_ends_atB\f\n" +
