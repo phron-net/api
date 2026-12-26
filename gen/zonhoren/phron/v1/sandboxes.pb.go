@@ -865,8 +865,12 @@ type Sandbox struct {
 	// True while `stop` is BALANCE_STOPPED because a card payment is disputed. False
 	// for a spending limit or a missing paying account.
 	CardPaymentDisputed bool `protobuf:"varint,35,opt,name=card_payment_disputed,json=cardPaymentDisputed,proto3" json:"card_payment_disputed,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Set with pause_refused_at when the cause is the disk: the Sandbox's files claim
+	// more than its disk size, with empty parts of sparse files counted at their full
+	// size. Delete large files, then pause again. Computer Sandboxes only.
+	PauseRefusedOverDisk bool `protobuf:"varint,38,opt,name=pause_refused_over_disk,json=pauseRefusedOverDisk,proto3" json:"pause_refused_over_disk,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *Sandbox) Reset() {
@@ -1105,6 +1109,13 @@ func (x *Sandbox) GetSavedStateRefusedBefore() *timestamppb.Timestamp {
 func (x *Sandbox) GetCardPaymentDisputed() bool {
 	if x != nil {
 		return x.CardPaymentDisputed
+	}
+	return false
+}
+
+func (x *Sandbox) GetPauseRefusedOverDisk() bool {
+	if x != nil {
+		return x.PauseRefusedOverDisk
 	}
 	return false
 }
@@ -5265,9 +5276,15 @@ type SandboxRates struct {
 	// free amount.
 	TrafficFreeGb string `protobuf:"bytes,5,opt,name=traffic_free_gb,json=trafficFreeGb,proto3" json:"traffic_free_gb,omitempty"`
 	// True while outbound traffic costs nothing.
-	TrafficFree   bool `protobuf:"varint,6,opt,name=traffic_free,json=trafficFree,proto3" json:"traffic_free,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	TrafficFree bool `protobuf:"varint,6,opt,name=traffic_free,json=trafficFree,proto3" json:"traffic_free,omitempty"`
+	// Per vCPU an hour of a Computer Sandbox, a decimal string. Empty while Computer
+	// Sandboxes are not offered; vcpu_hour is the rate of the other classes.
+	ComputerVcpuHour string `protobuf:"bytes,7,opt,name=computer_vcpu_hour,json=computerVcpuHour,proto3" json:"computer_vcpu_hour,omitempty"`
+	// Per GiB of memory an hour of a Computer Sandbox, a decimal string. Empty as
+	// computer_vcpu_hour is.
+	ComputerMemoryGibHour string `protobuf:"bytes,8,opt,name=computer_memory_gib_hour,json=computerMemoryGibHour,proto3" json:"computer_memory_gib_hour,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *SandboxRates) Reset() {
@@ -5340,6 +5357,20 @@ func (x *SandboxRates) GetTrafficFree() bool {
 		return x.TrafficFree
 	}
 	return false
+}
+
+func (x *SandboxRates) GetComputerVcpuHour() string {
+	if x != nil {
+		return x.ComputerVcpuHour
+	}
+	return ""
+}
+
+func (x *SandboxRates) GetComputerMemoryGibHour() string {
+	if x != nil {
+		return x.ComputerMemoryGibHour
+	}
+	return ""
 }
 
 // What the Organization can run at once in one Location, over all its
@@ -5600,7 +5631,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\vSandboxSize\x12\x14\n" +
 	"\x05vcpus\x18\x01 \x01(\x05R\x05vcpus\x12\x1d\n" +
 	"\n" +
-	"memory_gib\x18\x02 \x01(\x05R\tmemoryGib\"\xaf\x0e\n" +
+	"memory_gib\x18\x02 \x01(\x05R\tmemoryGib\"\xe6\x0e\n" +
 	"\aSandbox\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
@@ -5636,7 +5667,8 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\x04stop\x18\x1e \x01(\x0e2\x1e.zonhoren.phron.v1.SandboxStopR\x04stop\x12I\n" +
 	"\x10pause_refused_at\x18  \x01(\v2\x1a.google.protobuf.TimestampH\x06R\x0epauseRefusedAt\x88\x01\x01\x12\\\n" +
 	"\x1asaved_state_refused_before\x18! \x01(\v2\x1a.google.protobuf.TimestampH\aR\x17savedStateRefusedBefore\x88\x01\x01\x122\n" +
-	"\x15card_payment_disputed\x18# \x01(\bR\x13cardPaymentDisputedB\r\n" +
+	"\x15card_payment_disputed\x18# \x01(\bR\x13cardPaymentDisputed\x125\n" +
+	"\x17pause_refused_over_disk\x18& \x01(\bR\x14pauseRefusedOverDiskB\r\n" +
 	"\v_deleted_atB\x17\n" +
 	"\x15_max_lifetime_secondsB\x13\n" +
 	"\x11_lifetime_ends_atB\f\n" +
@@ -5963,14 +5995,16 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"\x87\x01\n" +
 	"\x17GetSandboxQuotaResponse\x125\n" +
 	"\x05quota\x18\x01 \x01(\v2\x1f.zonhoren.phron.v1.SandboxQuotaR\x05quota\x125\n" +
-	"\x05rates\x18\x02 \x01(\v2\x1f.zonhoren.phron.v1.SandboxRatesR\x05rates\"\xde\x01\n" +
+	"\x05rates\x18\x02 \x01(\v2\x1f.zonhoren.phron.v1.SandboxRatesR\x05rates\"\xc5\x02\n" +
 	"\fSandboxRates\x12\x1a\n" +
 	"\bcurrency\x18\x01 \x01(\tR\bcurrency\x12\x1b\n" +
 	"\tvcpu_hour\x18\x02 \x01(\tR\bvcpuHour\x12&\n" +
 	"\x0fmemory_gib_hour\x18\x03 \x01(\tR\rmemoryGibHour\x12\"\n" +
 	"\rdisk_gib_hour\x18\x04 \x01(\tR\vdiskGibHour\x12&\n" +
 	"\x0ftraffic_free_gb\x18\x05 \x01(\tR\rtrafficFreeGb\x12!\n" +
-	"\ftraffic_free\x18\x06 \x01(\bR\vtrafficFree\"\xbd\x02\n" +
+	"\ftraffic_free\x18\x06 \x01(\bR\vtrafficFree\x12,\n" +
+	"\x12computer_vcpu_hour\x18\a \x01(\tR\x10computerVcpuHour\x127\n" +
+	"\x18computer_memory_gib_hour\x18\b \x01(\tR\x15computerMemoryGibHour\"\xbd\x02\n" +
 	"\x14SandboxLocationQuota\x12\x1a\n" +
 	"\blocation\x18\x01 \x01(\tR\blocation\x12.\n" +
 	"\x13running_vcpus_limit\x18\x02 \x01(\x05R\x11runningVcpusLimit\x127\n" +
