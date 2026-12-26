@@ -505,7 +505,8 @@ enum LogStream {
 }
 
 // The size of a Sandbox. It must stay within the size rules in effect for its class;
-// a size outside them is INVALID_ARGUMENT.
+// a size outside them is INVALID_ARGUMENT. A Computer Sandbox comes only in the
+// sizes GetSandboxQuota lists.
 message SandboxSize {
   // Virtual CPUs, whole cores.
   int32 vcpus = 1;
@@ -1242,12 +1243,35 @@ message GetSandboxQuotaRequest {
 message GetSandboxQuotaResponse {
   SandboxQuota quota = 1;
   // What a running Sandbox of this Workspace is billed now. Absent while no rate is
-  // set in the currency of the Wallet that pays for the Workspace.
+  // set in the currency of the Wallet that pays for the Workspace. These rates are
+  // not those of Computer Sandboxes: see computer_sizes.
   SandboxRates rates = 2;
+  // The sizes a Computer Sandbox comes in, with the disk and the price of each. A
+  // size that is not listed is refused. Empty while Computer Sandboxes are not
+  // offered.
+  repeated ComputerSandboxSize computer_sizes = 3;
 }
 
-// The rates of a running Sandbox, before tax, per hour: a Sandbox is billed by the
-// second for each of its vCPUs, each GiB of its memory and each GiB of its disk size.
+// One size of a Computer Sandbox. Its price covers its vCPUs, its memory and its
+// disk: a running Computer Sandbox is billed by the second at this price, and
+// neither its memory nor its disk is billed on top. The kept state of a paused one
+// and its outbound traffic are billed as those of any Sandbox.
+message ComputerSandboxSize {
+  SandboxSize size = 1;
+  // The disk of a Sandbox of this size, in GiB, included in the price. It cannot be
+  // chosen.
+  int32 disk_gib = 2;
+  // The price of one running hour, before tax, a decimal string, in the currency of
+  // the Wallet that pays for the Workspace (USD while no Wallet pays). Empty while no
+  // price is set in that currency.
+  string hourly_rate = 3;
+  // The ISO 4217 code of hourly_rate. Empty while hourly_rate is.
+  string currency = 4;
+}
+
+// The rates of a running Sandbox of every class but computer, before tax, per hour:
+// such a Sandbox is billed by the second for each of its vCPUs, each GiB of its
+// memory and each GiB of its disk size.
 message SandboxRates {
   // The ISO 4217 code of the rates: the currency of the Wallet that pays for the
   // Workspace (USD while no Wallet pays).
@@ -1265,12 +1289,8 @@ message SandboxRates {
   string traffic_free_gb = 5;
   // True while outbound traffic costs nothing.
   bool traffic_free = 6;
-  // Per vCPU an hour of a Computer Sandbox, a decimal string. Empty while Computer
-  // Sandboxes are not offered; vcpu_hour is the rate of the other classes.
-  string computer_vcpu_hour = 7;
-  // Per GiB of memory an hour of a Computer Sandbox, a decimal string. Empty as
-  // computer_vcpu_hour is.
-  string computer_memory_gib_hour = 8;
+  reserved 7, 8;
+  reserved "computer_vcpu_hour", "computer_memory_gib_hour";
 }
 
 // What the Organization can run at once in one Location, over all its
