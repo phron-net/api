@@ -102,7 +102,7 @@ type FileSystemServiceClient interface {
 	// billed from the hour the change is complete. FAILED_PRECONDITION when the
 	// File System is not ACTIVE, when a shrink would leave less cache than the
 	// files not yet copied to the bucket need (the export in the File System says
-	// how many changes wait; try again once they are copied), when the Workspace's Spend state
+	// how many files wait; try again once they are copied), when the Workspace's Spend state
 	// does not allow new spending (for a grow), and when accepted_hourly_price
 	// or accepted_currency differs from what QuoteFileSystem answers now.
 	// INVALID_ARGUMENT for a size that is not allowed. Idempotent on request_id,
@@ -113,7 +113,7 @@ type FileSystemServiceClient interface {
 	// made for the File System is removed with it.
 	// FAILED_PRECONDITION while the File System still has Mounts (detach them
 	// first), and while files not yet copied to the bucket would be lost, unless
-	// discard_unexported_files is set; the reason names how many changes wait. Idempotent for
+	// discard_unexported_files is set; the reason names how many files wait. Idempotent for
 	// a File System that is already being deleted or gone.
 	DeleteFileSystem(context.Context, *connect.Request[v1.DeleteFileSystemRequest]) (*connect.Response[v1.DeleteFileSystemResponse], error)
 	// AttachMount mounts the File System on a Server at a path. The Server must
@@ -319,7 +319,7 @@ type FileSystemServiceHandler interface {
 	// billed from the hour the change is complete. FAILED_PRECONDITION when the
 	// File System is not ACTIVE, when a shrink would leave less cache than the
 	// files not yet copied to the bucket need (the export in the File System says
-	// how many changes wait; try again once they are copied), when the Workspace's Spend state
+	// how many files wait; try again once they are copied), when the Workspace's Spend state
 	// does not allow new spending (for a grow), and when accepted_hourly_price
 	// or accepted_currency differs from what QuoteFileSystem answers now.
 	// INVALID_ARGUMENT for a size that is not allowed. Idempotent on request_id,
@@ -330,7 +330,7 @@ type FileSystemServiceHandler interface {
 	// made for the File System is removed with it.
 	// FAILED_PRECONDITION while the File System still has Mounts (detach them
 	// first), and while files not yet copied to the bucket would be lost, unless
-	// discard_unexported_files is set; the reason names how many changes wait. Idempotent for
+	// discard_unexported_files is set; the reason names how many files wait. Idempotent for
 	// a File System that is already being deleted or gone.
 	DeleteFileSystem(context.Context, *connect.Request[v1.DeleteFileSystemRequest]) (*connect.Response[v1.DeleteFileSystemResponse], error)
 	// AttachMount mounts the File System on a Server at a path. The Server must

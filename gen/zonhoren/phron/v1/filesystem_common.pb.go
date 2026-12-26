@@ -155,25 +155,24 @@ func (MountState) EnumDescriptor() ([]byte, []int) {
 }
 
 // How far the changes made on the Mounts have got into the bucket. Every closed
-// file is copied to the bucket as a plain object a moment later; this is the
-// queue of those copies. The queue counts changes, not files: creating a file
-// takes several (the file, its size, its directory), so the figures run several
-// times the number of files.
+// file is copied to the bucket as a plain object a moment later; this says how
+// many files still wait for that. It is unset when the files cannot be counted
+// just now, which does not mean that none wait.
 type FileSystemExport struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Changes made but not yet in the bucket. A count of changes, not of files
-	// (the field name says files; the figure counts changes).
+	// Files with a change that is not in the bucket yet. A file changed several
+	// times counts once, and a file open for writing counts until it is closed.
+	// When stalled is true, 0 can also mean that the files could not be counted.
 	PendingFiles int64 `protobuf:"varint,1,opt,name=pending_files,json=pendingFiles,proto3" json:"pending_files,omitempty"`
 	// Their size in bytes.
 	PendingBytes int64 `protobuf:"varint,2,opt,name=pending_bytes,json=pendingBytes,proto3" json:"pending_bytes,omitempty"`
-	// Changes whose copy failed and is being retried. A count of changes, not of
-	// files.
+	// Files whose copy failed and is being retried.
 	FailedFiles int64 `protobuf:"varint,3,opt,name=failed_files,json=failedFiles,proto3" json:"failed_files,omitempty"`
-	// True when the copies have stopped moving although changes are waiting (for
+	// True when the copies have stopped moving although files are waiting (for
 	// example the bucket refuses writes). A File System with a stalled export
 	// still serves its Mounts.
 	Stalled bool `protobuf:"varint,4,opt,name=stalled,proto3" json:"stalled,omitempty"`
-	// When the oldest waiting change was made; unset when nothing waits.
+	// When the oldest waiting file was changed; unset when nothing waits.
 	OldestPendingAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=oldest_pending_at,json=oldestPendingAt,proto3" json:"oldest_pending_at,omitempty"`
 	// When a file last reached the bucket; unset before the first.
 	LastExportedAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=last_exported_at,json=lastExportedAt,proto3" json:"last_exported_at,omitempty"`
