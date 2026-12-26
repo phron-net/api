@@ -596,6 +596,10 @@ message Sandbox {
   // more than its disk size, with empty parts of sparse files counted at their full
   // size. Delete large files, then pause again. Computer Sandboxes only.
   bool pause_refused_over_disk = 38;
+  // True while a RUNNING or PAUSED Sandbox cannot be reached because of a
+  // problem on our side: requests to it fail, and a PAUSED one cannot be resumed.
+  // Try again later. Set by GetSandbox only.
+  bool host_unreachable = 39;
 }
 
 // A Sandbox's stable name: its agent server's address on the Sandbox domain.
