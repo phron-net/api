@@ -487,8 +487,12 @@ type QuoteServerResponse struct {
 	// switch gives up the /64 a plain purchase would take back and costs this, in
 	// `currency`. Empty while the platform prices no switch for the currency.
 	OwnPrefixSwitchPrice string `protobuf:"bytes,12,opt,name=own_prefix_switch_price,json=ownPrefixSwitchPrice,proto3" json:"own_prefix_switch_price,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// True when the size with this disk is not offered in the series and
+	// Location asked for, so no wait changes the answer; available is then
+	// false. False when it is offered, whether or not there is room now.
+	NotOffered    bool `protobuf:"varint,13,opt,name=not_offered,json=notOffered,proto3" json:"not_offered,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *QuoteServerResponse) Reset() {
@@ -603,6 +607,13 @@ func (x *QuoteServerResponse) GetOwnPrefixSwitchPrice() string {
 		return x.OwnPrefixSwitchPrice
 	}
 	return ""
+}
+
+func (x *QuoteServerResponse) GetNotOffered() bool {
+	if x != nil {
+		return x.NotOffered
+	}
+	return false
 }
 
 // An own IPv6 /64 that comes back to its Organization for its next purchase in
@@ -7222,7 +7233,7 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x14_operating_system_idB\x1d\n" +
 	"\x1b_custom_operating_system_idB\x1e\n" +
 	"\x1c_restore_from_disk_backup_idB\x06\n" +
-	"\x04_tpm\"\x90\x05\n" +
+	"\x04_tpm\"\xb1\x05\n" +
 	"\x13QuoteServerResponse\x12=\n" +
 	"\x05price\x18\x01 \x01(\v2\".zonhoren.phron.v1.ServerSizePriceH\x00R\x05price\x88\x01\x01\x12@\n" +
 	"\bproblems\x18\x02 \x03(\v2$.zonhoren.phron.v1.ServerSizeProblemR\bproblems\x12\x1d\n" +
@@ -7237,7 +7248,9 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x14uplink_10g_available\x18\n" +
 	" \x01(\bR\x12uplink10gAvailable\x12[\n" +
 	"\x16own_prefix_coming_back\x18\v \x01(\v2&.zonhoren.phron.v1.OwnPrefixComingBackR\x13ownPrefixComingBack\x125\n" +
-	"\x17own_prefix_switch_price\x18\f \x01(\tR\x14ownPrefixSwitchPriceB\b\n" +
+	"\x17own_prefix_switch_price\x18\f \x01(\tR\x14ownPrefixSwitchPrice\x12\x1f\n" +
+	"\vnot_offered\x18\r \x01(\bR\n" +
+	"notOfferedB\b\n" +
 	"\x06_price\"s\n" +
 	"\x13OwnPrefixComingBack\x12\x16\n" +
 	"\x06prefix\x18\x01 \x01(\tR\x06prefix\x12D\n" +
