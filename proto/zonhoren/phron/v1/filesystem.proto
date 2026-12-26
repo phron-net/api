@@ -65,7 +65,7 @@ service FileSystemService {
   // billed from the hour the change is complete. FAILED_PRECONDITION when the
   // File System is not ACTIVE, when a shrink would leave less cache than the
   // files not yet copied to the bucket need (the export in the File System says
-  // how many changes wait; try again once they are copied), when the Workspace's Spend state
+  // how many files wait; try again once they are copied), when the Workspace's Spend state
   // does not allow new spending (for a grow), and when accepted_hourly_price
   // or accepted_currency differs from what QuoteFileSystem answers now.
   // INVALID_ARGUMENT for a size that is not allowed. Idempotent on request_id,
@@ -79,7 +79,7 @@ service FileSystemService {
   // made for the File System is removed with it.
   // FAILED_PRECONDITION while the File System still has Mounts (detach them
   // first), and while files not yet copied to the bucket would be lost, unless
-  // discard_unexported_files is set; the reason names how many changes wait. Idempotent for
+  // discard_unexported_files is set; the reason names how many files wait. Idempotent for
   // a File System that is already being deleted or gone.
   rpc DeleteFileSystem(DeleteFileSystemRequest) returns (DeleteFileSystemResponse) {
     option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
