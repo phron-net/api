@@ -506,14 +506,26 @@ enum LogStream {
   LOG_STREAM_PLATFORM = 3;
 }
 
-// The size of a Sandbox. It must stay within the size rules in effect for its class;
-// a size outside them is INVALID_ARGUMENT. A Computer Sandbox comes only in the
-// sizes GetSandboxQuota lists.
+// The size of a Sandbox: its vCPUs, memory and disk. A size outside the rules of
+// its class is INVALID_ARGUMENT, and the message names them.
+//
+// A new Sandbox of the code class has 1, 2, 4 or 8 vCPUs with 2, 3 or 4 GiB of
+// memory for each, and a disk of 4 GiB to 22 GiB for each vCPU. A template saved
+// with another size can still be used with its own size. A Computer Sandbox comes
+// only in the sizes GetSandboxQuota lists, each with a fixed disk.
 message SandboxSize {
   // Virtual CPUs, whole cores.
   int32 vcpus = 1;
   // Memory in GiB.
   int32 memory_gib = 2;
+  // Disk in whole GiB: what the Sandbox may write. Set in every answer.
+  // For the code class: from 4 to 22 GiB for each vCPU. Absent in a template's
+  // default size it is 4; absent in CreateSandbox it is the template's, or the most
+  // the requested vCPUs allow when that is less. A fork and a resume keep the disk
+  // the Sandbox has.
+  // For a Computer Sandbox the size fixes the disk: leave it out, or send that
+  // figure.
+  optional int32 disk_gib = 3;
 }
 
 message Sandbox {
@@ -973,8 +985,10 @@ message CreateSandboxRequest {
   // The tier, removed: a Sandbox has no tier. Reserved, never reused.
   reserved 5;
   reserved "tier";
-  // The size, for good. Empty uses the default size of the Sandbox Template. A size outside
-  // the size rules in effect is INVALID_ARGUMENT, naming the rule.
+  // The size, for good. Empty uses the default size of the Sandbox Template; a size
+  // without disk_gib takes the template's disk, or the most its vCPUs allow when that
+  // is less. A size outside the size rules in effect is INVALID_ARGUMENT, naming the
+  // rule.
   optional SandboxSize size = 6;
   // A UUID the caller makes up for this attempt and sends again unchanged on a
   // retry, so a retry cannot create a second Sandbox. Required. Unique per
