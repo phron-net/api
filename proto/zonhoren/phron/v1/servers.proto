@@ -820,6 +820,10 @@ message QuoteServerResponse {
   // switch gives up the /64 a plain purchase would take back and costs this, in
   // `currency`. Empty while the platform prices no switch for the currency.
   string own_prefix_switch_price = 12;
+  // True when the size with this disk is not offered in the series and
+  // Location asked for, so no wait changes the answer; available is then
+  // false. False when it is offered, whether or not there is room now.
+  bool not_offered = 13;
 }
 
 // An own IPv6 /64 that comes back to its Organization for its next purchase in

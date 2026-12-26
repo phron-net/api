@@ -1074,6 +1074,22 @@ message ServerSeries {
   // can be created with in this series and Location. Set only beside
   // disk_kinds, and says nothing of a series that offers no Dedicated vCPUs.
   repeated ServerDiskKind disk_kinds_not_dedicated = 7;
+  // The largest size this series takes in the Location asked for, one entry
+  // for each kind of disk_kinds. A form stops its vCPU choices there: a larger
+  // size is not offered in that series and Location with that disk kind,
+  // however long one waits. It says nothing about what is free now. Set only
+  // beside disk_kinds; empty means no limit is told, not that nothing is sold.
+  repeated ServerSeriesLargestSize largest_sizes = 8;
+}
+
+// The most vCPUs a Server with one kind of disk can have in a series and
+// Location (see ServerSeries.largest_sizes). 0 means no size of that vCPU type
+// is offered with that disk kind there.
+message ServerSeriesLargestSize {
+  ServerDiskKind disk_kind = 1;
+  // For Standard vCPUs (SERVER_TIER_SHARED).
+  int32 max_shared_vcpus = 2;
+  int32 max_dedicated_vcpus = 3;
 }
 
 // The limits on a Server's disk backups.
