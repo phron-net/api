@@ -993,6 +993,10 @@ const (
 	ServerFailedRestoreReason_SERVER_FAILED_RESTORE_REASON_DAMAGED_COPY ServerFailedRestoreReason = 2
 	// The restore could not be finished.
 	ServerFailedRestoreReason_SERVER_FAILED_RESTORE_REASON_NOT_FINISHED ServerFailedRestoreReason = 3
+	// The restore could not be finished, and the Server is left on the restored
+	// disk. The disk as it was before the restore is kept: contact support to
+	// get it back.
+	ServerFailedRestoreReason_SERVER_FAILED_RESTORE_REASON_ON_RESTORED_DISK ServerFailedRestoreReason = 4
 )
 
 // Enum value maps for ServerFailedRestoreReason.
@@ -1002,12 +1006,14 @@ var (
 		1: "SERVER_FAILED_RESTORE_REASON_NOT_STARTED",
 		2: "SERVER_FAILED_RESTORE_REASON_DAMAGED_COPY",
 		3: "SERVER_FAILED_RESTORE_REASON_NOT_FINISHED",
+		4: "SERVER_FAILED_RESTORE_REASON_ON_RESTORED_DISK",
 	}
 	ServerFailedRestoreReason_value = map[string]int32{
-		"SERVER_FAILED_RESTORE_REASON_UNSPECIFIED":  0,
-		"SERVER_FAILED_RESTORE_REASON_NOT_STARTED":  1,
-		"SERVER_FAILED_RESTORE_REASON_DAMAGED_COPY": 2,
-		"SERVER_FAILED_RESTORE_REASON_NOT_FINISHED": 3,
+		"SERVER_FAILED_RESTORE_REASON_UNSPECIFIED":      0,
+		"SERVER_FAILED_RESTORE_REASON_NOT_STARTED":      1,
+		"SERVER_FAILED_RESTORE_REASON_DAMAGED_COPY":     2,
+		"SERVER_FAILED_RESTORE_REASON_NOT_FINISHED":     3,
+		"SERVER_FAILED_RESTORE_REASON_ON_RESTORED_DISK": 4,
 	}
 )
 
@@ -5094,12 +5100,13 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x1dREVERSE_DNS_STATE_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bREVERSE_DNS_STATE_PUBLISHED\x10\x01\x12\x1d\n" +
 	"\x19REVERSE_DNS_STATE_PENDING\x10\x02\x12\"\n" +
-	"\x1eREVERSE_DNS_STATE_NOT_ATTACHED\x10\x03*\xd5\x01\n" +
+	"\x1eREVERSE_DNS_STATE_NOT_ATTACHED\x10\x03*\x88\x02\n" +
 	"\x19ServerFailedRestoreReason\x12,\n" +
 	"(SERVER_FAILED_RESTORE_REASON_UNSPECIFIED\x10\x00\x12,\n" +
 	"(SERVER_FAILED_RESTORE_REASON_NOT_STARTED\x10\x01\x12-\n" +
 	")SERVER_FAILED_RESTORE_REASON_DAMAGED_COPY\x10\x02\x12-\n" +
-	")SERVER_FAILED_RESTORE_REASON_NOT_FINISHED\x10\x03B8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
+	")SERVER_FAILED_RESTORE_REASON_NOT_FINISHED\x10\x03\x121\n" +
+	"-SERVER_FAILED_RESTORE_REASON_ON_RESTORED_DISK\x10\x04B8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
 
 var (
 	file_zonhoren_phron_v1_servers_common_proto_rawDescOnce sync.Once
