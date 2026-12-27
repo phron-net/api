@@ -403,6 +403,10 @@ enum SandboxStateReason {
   SANDBOX_STATE_REASON_SAVED_STATE_TOO_OLD = 18;
   // PAUSED: it cannot be resumed or forked at the moment. Contact support.
   SANDBOX_STATE_REASON_SAVED_STATE_UNCHECKED = 19;
+  // PAUSED: it stopped unexpectedly. Files saved to disk are kept; unsaved changes and
+  // what ran in memory are gone. Resume it to continue. Running time is billed until it
+  // stopped, and not after.
+  SANDBOX_STATE_REASON_STOPPED = 20;
 }
 
 // What holds a Sandbox's payer from running it now, and at which level. Read it next to `state_reason`, which says who paused the
