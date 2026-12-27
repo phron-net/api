@@ -2813,9 +2813,16 @@ type PublishSandboxTemplateVersionRequest struct {
 	Source isPublishSandboxTemplateVersionRequest_Source `protobuf_oneof:"source"`
 	// A UUID the caller makes up for this attempt and sends again unchanged on a
 	// retry. Required.
-	RequestId     string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	RequestId string `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// What happens when the template already keeps 20 versions. Off by default: the
+	// publish is refused. On: the oldest version that nothing uses is removed first,
+	// and its stored image is no longer billed. A version is in use while a Sandbox
+	// made from it exists or a template saved from such a Sandbox holds it, and the
+	// newest published version is never removed. When no version can be removed,
+	// the publish is refused.
+	ReplaceOldestUnused bool `protobuf:"varint,7,opt,name=replace_oldest_unused,json=replaceOldestUnused,proto3" json:"replace_oldest_unused,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *PublishSandboxTemplateVersionRequest) Reset() {
@@ -2903,6 +2910,13 @@ func (x *PublishSandboxTemplateVersionRequest) GetRequestId() string {
 		return x.RequestId
 	}
 	return ""
+}
+
+func (x *PublishSandboxTemplateVersionRequest) GetReplaceOldestUnused() bool {
+	if x != nil {
+		return x.ReplaceOldestUnused
+	}
+	return false
 }
 
 type isPublishSandboxTemplateVersionRequest_Source interface {
@@ -6664,7 +6678,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"request_id\x18\x04 \x01(\tR\trequestId\"\xa3\x01\n" +
 	"\x1cBuildSandboxTemplateResponse\x12>\n" +
 	"\btemplate\x18\x01 \x01(\v2\".zonhoren.phron.v1.SandboxTemplateR\btemplate\x12C\n" +
-	"\aversion\x18\x02 \x01(\v2).zonhoren.phron.v1.SandboxTemplateVersionR\aversion\"\x94\x03\n" +
+	"\aversion\x18\x02 \x01(\v2).zonhoren.phron.v1.SandboxTemplateVersionR\aversion\"\xc8\x03\n" +
 	"$PublishSandboxTemplateVersionRequest\x12\x1f\n" +
 	"\vtemplate_id\x18\x01 \x01(\tR\n" +
 	"templateId\x12?\n" +
@@ -6675,7 +6689,8 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\aarchive\x18\x05 \x01(\v2..zonhoren.phron.v1.SandboxTemplateBucketObjectH\x00R\aarchive\x12E\n" +
 	"\asandbox\x18\x06 \x01(\v2).zonhoren.phron.v1.SandboxTemplateSandboxH\x00R\asandbox\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x04 \x01(\tR\trequestIdB\b\n" +
+	"request_id\x18\x04 \x01(\tR\trequestId\x122\n" +
+	"\x15replace_oldest_unused\x18\a \x01(\bR\x13replaceOldestUnusedB\b\n" +
 	"\x06source\"l\n" +
 	"%PublishSandboxTemplateVersionResponse\x12C\n" +
 	"\aversion\x18\x01 \x01(\v2).zonhoren.phron.v1.SandboxTemplateVersionR\aversion\"<\n" +
