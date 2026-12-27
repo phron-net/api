@@ -399,12 +399,15 @@ enum SandboxStateReason {
   // start_fresh), or delete it.
   SANDBOX_STATE_REASON_FILES_LOST = 17;
   // Its saved state is from before a time Phron no longer restores from, so it does
-  // not resume and cannot be forked. Delete it and create a new one.
+  // not resume and cannot be forked. Where `resume_from_disk_available` is true it
+  // can start from its files alone (ResumeSandbox with from_disk). Otherwise delete
+  // it and create a new one.
   SANDBOX_STATE_REASON_SAVED_STATE_TOO_OLD = 18;
   // PAUSED: it cannot be resumed or forked at the moment. Contact support.
   SANDBOX_STATE_REASON_SAVED_STATE_UNCHECKED = 19;
-  // PAUSED: it stopped unexpectedly. Files saved to disk are kept; unsaved changes and
-  // what ran in memory are gone. Resume it to continue. Running time is billed until it
+  // PAUSED: it stopped unexpectedly. Files saved to disk are kept, up to
+  // Sandbox.files_saved_at where that is set; unsaved changes and what ran in memory
+  // are gone. Resume it to continue. Running time is billed until it
   // stopped, and not after.
   SANDBOX_STATE_REASON_STOPPED = 20;
 }
@@ -436,9 +439,11 @@ enum SandboxClass {
   // code, agent servers and tools.
   SANDBOX_CLASS_CODE = 1;
   // A virtual machine with its own kernel isolates the Sandbox. A Sandbox of this
-  // class starts from Phron's ready `computer` template, comes in the sizes
-  // GetSandboxQuota lists in computer_sizes, and takes no File System. A template of
-  // a Workspace's own cannot be of this class.
+  // class comes in the sizes GetSandboxQuota lists in computer_sizes, and takes no
+  // File System. Its template is Phron's ready `computer` template, one saved from
+  // such a Sandbox, or one of a Workspace's own image. An image of your own runs
+  // as root without an init system: its ENTRYPOINT and CMD run as the start
+  // command, no system services start by themselves, and it needs /bin/sh.
   SANDBOX_CLASS_COMPUTER = 2;
 }
 
@@ -535,6 +540,9 @@ message SandboxSize {
   // vCPU, at most 160, and never less than the included one. Absent, it is the
   // included one. Only the GiB above the included disk are billed, per GiB-hour
   // while it runs (SandboxRates.disk_gib_hour).
+  // A version saved from a Sandbox has that Sandbox's disk and no other: absent in
+  // a template saved from a Sandbox, or in a create from such a version, it is the
+  // saved disk.
   optional int32 disk_gib = 3;
 }
 
@@ -639,6 +647,18 @@ message Sandbox {
   // far the copy has come. It starts again once the copy is done. Absent when there
   // is nothing to wait for, and for a small Sandbox. Set by GetSandbox only.
   optional SandboxFileCopy file_copy = 42;
+  // True while `state_reason` is SAVED_STATE_TOO_OLD and the Sandbox can still start
+  // from its files alone. Computer Sandboxes only.
+  bool resume_from_disk_available = 43;
+  // Set once the Sandbox was started from its files alone, and on a Sandbox made from
+  // the files of such a one (a fork, or a template version saved from it): Phron does
+  // not vouch for files saved before this time. Check them before you rely on them.
+  // Set by GetSandbox and ResumeSandbox only.
+  optional google.protobuf.Timestamp files_unverified_before = 44;
+  // Set while the Sandbox is paused after stopping unexpectedly: its next resume has
+  // the files as they were at this time, and what was written later is lost. Set by
+  // GetSandbox only.
+  optional google.protobuf.Timestamp files_saved_at = 45;
 }
 
 // How far the copy of a paused Sandbox's files has come.
@@ -771,6 +791,9 @@ message SandboxTemplate {
   google.protobuf.Timestamp created_at = 11;
   // Set once the template is deleted.
   optional google.protobuf.Timestamp deleted_at = 12;
+  // Set when the published version was saved from a Sandbox's disk: a Sandbox of
+  // it has a disk of this many GiB and no other. Zero when the disk is chosen.
+  int32 saved_disk_gib = 14;
 }
 
 // The settings every new template carries.
@@ -858,8 +881,12 @@ message SandboxTemplateSavedSandbox {
   // The Sandbox it was saved from, which may be deleted since.
   string sandbox_id = 1;
   // The size of that Sandbox's disk. A Sandbox made from the version has a disk
-  // at least as large. Output only.
+  // of exactly this size. Output only.
   int32 disk_gib = 2;
+  // Set when that Sandbox held files that were not vouched for when it was saved
+  // (see Sandbox.files_unverified_before): the version holds the same files.
+  // Check them before you rely on them. Output only.
+  optional google.protobuf.Timestamp files_unverified_before = 3;
 }
 
 // Saves a Sandbox's disk as a version. The Sandbox is of the computer class,
@@ -1099,6 +1126,12 @@ message ResumeSandboxRequest {
   // access token and addresses.
   // Without it, such a Sandbox is FAILED_PRECONDITION. Ignored for any other.
   bool start_fresh = 3;
+  // Only for a Sandbox with `resume_from_disk_available`: start it from its files
+  // alone. What ran in memory is gone for good: it boots anew. Phron does not vouch
+  // for files saved before `saved_state_refused_before`, so check them. Without it,
+  // such a Sandbox is FAILED_PRECONDITION. Ignored for any other. Nothing starts a
+  // Sandbox this way but this request.
+  bool from_disk = 4;
 }
 
 message ResumeSandboxResponse {
