@@ -2449,10 +2449,11 @@ type SandboxTemplateVersion struct {
 	// dev container tools.
 	NotApplied []string `protobuf:"bytes,13,rep,name=not_applied,json=notApplied,proto3" json:"not_applied,omitempty"`
 	// The commands of the devcontainer.json's onCreateCommand, updateContentCommand
-	// and postCreateCommand, in that order, as lines for a shell. They did not run:
-	// run them yourself in the Devbox. They come from the repository or the image
-	// and are not checked by Phron. At most 20 lines and 4 KiB; a last line says
-	// when more were left out.
+	// and postCreateCommand, in that order, as lines for a shell. A version built
+	// from a repository runs them once, at a Devbox's first start, unless
+	// not_applied names them; for every other version run them yourself. They come
+	// from the repository or the image and are not checked by Phron. At most 20
+	// lines and 4 KiB; a last line says when more were left out.
 	SetupCommands []string `protobuf:"bytes,14,rep,name=setup_commands,json=setupCommands,proto3" json:"setup_commands,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
