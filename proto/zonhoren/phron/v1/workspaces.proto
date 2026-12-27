@@ -147,6 +147,9 @@ message ListAuditLogResponse {
 // calling Organization. The Organization is always the verified caller's,
 // never a request field; a Workspace id of another Organization answers
 // NOT_FOUND, never PERMISSION_DENIED, so ids cannot be probed.
+//
+// An API client that holds its Role in one Workspace may leave a call's
+// workspace_id empty: the call means that Workspace.
 service WorkspaceService {
   // Lists the Organization's Workspaces, the default one first, then by
   // creation time. With external_ref set, only the Workspaces with exactly that

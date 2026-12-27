@@ -53,6 +53,9 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // affected.
 //
 // Memory is in GiB. Money is a decimal string, in the currency the message names.
+//
+// An API client that holds its Role in one Workspace may leave a call's
+// workspace_id empty: the call means that Workspace.
 service SandboxService {
   // CreateSandboxTemplate creates a Sandbox Template from an OCI image and
   // publishes its first version. The version boots once into a snapshot, and

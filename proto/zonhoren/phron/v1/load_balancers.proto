@@ -18,6 +18,9 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 //
 // Calls return as soon as the request is accepted; the load balancer reaches
 // the new configuration later, so callers read it again with GetLoadBalancer.
+//
+// An API client that holds its Role in one Workspace may leave a call's
+// workspace_id empty: the call means that Workspace.
 service LoadBalancerService {
   // CreateLoadBalancer makes a load balancer and gives it its address.
   // INVALID_ARGUMENT for a request that breaks a rule (the message says which),

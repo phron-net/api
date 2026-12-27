@@ -16,6 +16,9 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // /120 block, or an own /64 the customer buys) and is billed hourly from the
 // Organization's balance.
 //
+// An API client that holds its Role in one Workspace may leave a call's
+// workspace_id empty: the call means that Workspace.
+//
 // Every call acts on the caller's own Organization (resolved from the verified
 // sign-in, never from a request field). A Server, SSH key or disk backup of
 // another Organization is NOT_FOUND, never PERMISSION_DENIED, so ids cannot be

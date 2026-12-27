@@ -19,6 +19,9 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // File System return at once; its state moves later, so read it again with
 // GetFileSystem. Money is a decimal string in the currency the message
 // names; sizes are GiB (2^30 bytes) unless a field says bytes.
+//
+// An API client that holds its Role in one Workspace may leave a call's
+// workspace_id empty: the call means that Workspace.
 service FileSystemService {
   // QuoteFileSystem prices a cache size before the customer confirms, in the
   // currency of the Wallet that pays for the Workspace, and says whether a

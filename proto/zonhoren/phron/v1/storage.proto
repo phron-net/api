@@ -12,6 +12,9 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // StorageService defines the customer-facing operations of Phron Object
 // Storage, an S3-compatible Service billed from the Organization's balance.
 //
+// An API client that holds its Role in one Workspace may leave a call's
+// workspace_id empty: the call means that Workspace.
+//
 // Every call acts on the caller's own Organization (resolved from the
 // caller's verified sign-in, never from a request field). The control plane is
 // never on the data path: objects are read and written over the storage's own
