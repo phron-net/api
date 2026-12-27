@@ -513,7 +513,7 @@ enum LogStream {
 // its class is INVALID_ARGUMENT, and the message names them.
 //
 // A new Sandbox of the code class has 1, 2, 4, 8 or 16 vCPUs with 2, 3 or 4 GiB of
-// memory for each, and a disk of 4 GiB to 22 GiB for each vCPU, at most 176 GiB. A
+// memory for each, and a disk of 4 GiB to 40 GiB for each vCPU, at most 320 GiB. A
 // template saved with another size can still be used with its own size. A Computer
 // Sandbox comes only in the sizes GetSandboxQuota lists, each with a disk included;
 // a larger disk can be chosen.
@@ -523,7 +523,7 @@ message SandboxSize {
   // Memory in GiB.
   int32 memory_gib = 2;
   // Disk in whole GiB: what the Sandbox may write. Set in every answer.
-  // For the code class: from 4 to 22 GiB for each vCPU, at most 176. Absent in a
+  // For the code class: from 4 to 40 GiB for each vCPU, at most 320. Absent in a
   // template's default size it is 4; absent in CreateSandbox it is the template's, or the most
   // the requested vCPUs allow when that is less. A fork and a resume keep the disk
   // the Sandbox has.
@@ -621,6 +621,10 @@ message Sandbox {
   // problem on our side: requests to it fail, and a PAUSED one cannot be resumed.
   // Try again later. Set by GetSandbox only.
   bool host_unreachable = 39;
+  // Set while a RUNNING Sandbox is being paused: when the pause began. A pause takes
+  // seconds with little on the disk and can take several minutes with a lot. Requests
+  // to the Sandbox are not served until it ends. Absent otherwise.
+  optional google.protobuf.Timestamp pause_started_at = 40;
 }
 
 // A Sandbox's stable name: its agent server's address on the Sandbox domain.
