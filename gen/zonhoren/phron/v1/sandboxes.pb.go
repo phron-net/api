@@ -153,6 +153,10 @@ const (
 	SandboxStateReason_SANDBOX_STATE_REASON_SAVED_STATE_TOO_OLD SandboxStateReason = 18
 	// PAUSED: it cannot be resumed or forked at the moment. Contact support.
 	SandboxStateReason_SANDBOX_STATE_REASON_SAVED_STATE_UNCHECKED SandboxStateReason = 19
+	// PAUSED: it stopped unexpectedly. Files saved to disk are kept; unsaved changes and
+	// what ran in memory are gone. Resume it to continue. Running time is billed until it
+	// stopped, and not after.
+	SandboxStateReason_SANDBOX_STATE_REASON_STOPPED SandboxStateReason = 20
 )
 
 // Enum value maps for SandboxStateReason.
@@ -178,6 +182,7 @@ var (
 		17: "SANDBOX_STATE_REASON_FILES_LOST",
 		18: "SANDBOX_STATE_REASON_SAVED_STATE_TOO_OLD",
 		19: "SANDBOX_STATE_REASON_SAVED_STATE_UNCHECKED",
+		20: "SANDBOX_STATE_REASON_STOPPED",
 	}
 	SandboxStateReason_value = map[string]int32{
 		"SANDBOX_STATE_REASON_UNSPECIFIED":           0,
@@ -200,6 +205,7 @@ var (
 		"SANDBOX_STATE_REASON_FILES_LOST":            17,
 		"SANDBOX_STATE_REASON_SAVED_STATE_TOO_OLD":   18,
 		"SANDBOX_STATE_REASON_SAVED_STATE_UNCHECKED": 19,
+		"SANDBOX_STATE_REASON_STOPPED":               20,
 	}
 )
 
@@ -6360,7 +6366,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\x14SANDBOX_STATE_PAUSED\x10\x03\x12\x1d\n" +
 	"\x19SANDBOX_STATE_QUARANTINED\x10\x04\x12\x1a\n" +
 	"\x16SANDBOX_STATE_DELETING\x10\x05\x12\x19\n" +
-	"\x15SANDBOX_STATE_DELETED\x10\x06*\xa5\x06\n" +
+	"\x15SANDBOX_STATE_DELETED\x10\x06*\xc7\x06\n" +
 	"\x12SandboxStateReason\x12$\n" +
 	" SANDBOX_STATE_REASON_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19SANDBOX_STATE_REASON_NONE\x10\x01\x12\"\n" +
@@ -6382,7 +6388,8 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\"SANDBOX_STATE_REASON_RESUME_FAILED\x10\x10\x12#\n" +
 	"\x1fSANDBOX_STATE_REASON_FILES_LOST\x10\x11\x12,\n" +
 	"(SANDBOX_STATE_REASON_SAVED_STATE_TOO_OLD\x10\x12\x12.\n" +
-	"*SANDBOX_STATE_REASON_SAVED_STATE_UNCHECKED\x10\x13*\x94\x02\n" +
+	"*SANDBOX_STATE_REASON_SAVED_STATE_UNCHECKED\x10\x13\x12 \n" +
+	"\x1cSANDBOX_STATE_REASON_STOPPED\x10\x14*\x94\x02\n" +
 	"\vSandboxStop\x12\x1c\n" +
 	"\x18SANDBOX_STOP_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11SANDBOX_STOP_NONE\x10\x01\x12\x1f\n" +
