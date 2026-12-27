@@ -941,6 +941,32 @@ message SandboxTemplateBucketObject {
 }
 
 // One version of a Sandbox Template.
+// A public Git repository whose devcontainer.json Phron builds into a template's
+// image. The repository is cloned once for a version, without its submodules and
+// without the files of Git LFS.
+message SandboxTemplateRepository {
+  // The https:// clone URL of a public repository on a public host, with no user,
+  // password, query or fragment. Required.
+  string url = 1;
+  // A branch, a tag or a full commit hash. Empty means the repository's default
+  // branch. It is resolved to one commit, which the version records.
+  string ref = 2;
+  // The devcontainer.json to build, as a relative path inside the repository.
+  // Empty means .devcontainer/devcontainer.json, else .devcontainer.json.
+  string devcontainer_path = 3;
+}
+
+// The repository a version was built from.
+message SandboxTemplateRepositorySource {
+  string url = 1;
+  // As asked. Empty when the default branch was.
+  string ref = 2;
+  // The devcontainer.json that was built. Empty until it is found.
+  string devcontainer_path = 3;
+  // The commit that was built. Empty until the repository is cloned.
+  string commit = 4;
+}
+
 message SandboxTemplateVersion {
   string id = 1;
   // The version's number within its template: 1, 2, and so on.
@@ -962,6 +988,18 @@ message SandboxTemplateVersion {
   SandboxTemplateBucketObject archive = 10;
   // What a version saved from a Sandbox holds; unset for every other source.
   SandboxTemplateSavedSandbox sandbox = 11;
+  // The repository a version was built from; unset for every other source.
+  SandboxTemplateRepositorySource repository = 12;
+  // The properties of the version's devcontainer.json that are not applied, by
+  // name, for a version built from a repository or from an image made with the
+  // dev container tools.
+  repeated string not_applied = 13;
+  // The commands of the devcontainer.json's onCreateCommand, updateContentCommand
+  // and postCreateCommand, in that order, as lines for a shell. They did not run:
+  // run them yourself in the Devbox. They come from the repository or the image
+  // and are not checked by Phron. At most 20 lines and 4 KiB; a last line says
+  // when more were left out.
+  repeated string setup_commands = 14;
 }
 
 // A version saved from a Sandbox holds that Sandbox's disk, not its memory: a
@@ -993,7 +1031,7 @@ message SandboxTemplateSandbox {
 
 message CreateSandboxTemplateRequest {
   SandboxTemplateSettings settings = 1;
-  // Set exactly one of `image`, `archive` and `sandbox`.
+  // Set exactly one of `image`, `archive`, `sandbox` and `repository`.
   SandboxTemplateImage image = 2;
   // The Workspace that will own the template. Empty means the Organization's
   // default Workspace.
@@ -1005,6 +1043,9 @@ message CreateSandboxTemplateRequest {
   SandboxTemplateBucketObject archive = 5;
   // A Sandbox's disk, in place of `image`.
   SandboxTemplateSandbox sandbox = 6;
+  // A repository's devcontainer.json, in place of `image`, for a computer class
+  // template.
+  SandboxTemplateRepository repository = 7;
 }
 
 message CreateSandboxTemplateResponse {
@@ -1037,6 +1078,8 @@ message PublishSandboxTemplateVersionRequest {
     SandboxTemplateDockerfile dockerfile = 3;
     SandboxTemplateBucketObject archive = 5;
     SandboxTemplateSandbox sandbox = 6;
+    // For a computer class template.
+    SandboxTemplateRepository repository = 8;
   }
   // A UUID the caller makes up for this attempt and sends again unchanged on a
   // retry. Required.
