@@ -321,11 +321,11 @@ const (
 	// code, agent servers and tools.
 	SandboxClass_SANDBOX_CLASS_CODE SandboxClass = 1
 	// A virtual machine with its own kernel isolates the Sandbox. A Sandbox of this
-	// class comes in the sizes GetSandboxQuota lists in computer_sizes, and takes no
-	// File System. Its template is Phron's ready `computer` template, one saved from
-	// such a Sandbox, or one of a Workspace's own image. An image of your own runs
-	// as root without an init system: its ENTRYPOINT and CMD run as the start
-	// command, no system services start by themselves, and it needs /bin/sh.
+	// class comes in the sizes GetSandboxQuota lists in computer_sizes. Its template
+	// is Phron's ready `computer` template, one saved from such a Sandbox, or one of a
+	// Workspace's own image. An image of your own runs as root without an init
+	// system: its ENTRYPOINT and CMD run as the start command, no system services
+	// start by themselves, and it needs /bin/sh.
 	SandboxClass_SANDBOX_CLASS_COMPUTER SandboxClass = 2
 )
 
@@ -1397,8 +1397,9 @@ func (x *SandboxFileCopy) GetCopiedBytes() int64 {
 // A list of them holds at most 4, and each File System once. A list that breaks a
 // rule is INVALID_ARGUMENT, and the message names the rule.
 //
-// Only a Sandbox of class code has File Systems: a create or a template of class
-// computer that names one is refused with FAILED_PRECONDITION.
+// A Sandbox of either class can have File Systems. In one of class computer, at
+// most 64 programs of one Sandbox can wait for file locks at a time: with more,
+// one of them gets "No locks available".
 type SandboxFileSystem struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The File System. It is in the Sandbox's Workspace and Location, and ACTIVE or
