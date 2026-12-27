@@ -559,7 +559,8 @@ type ServerServiceClient interface {
 	// kept). A deleted Server is not restored in place: its disk backups start a
 	// new Server (CreateServerRequest.restore_from_disk_backup_id).
 	// FAILED_PRECONDITION unless the disk backup is READY and the Server is
-	// running or stopped.
+	// running or stopped, and while the disk of the running Server is busy being
+	// read (try again in a few minutes).
 	RestoreServerDisk(context.Context, *connect.Request[v1.RestoreServerDiskRequest]) (*connect.Response[v1.RestoreServerDiskResponse], error)
 	// CreateCustomOperatingSystem starts saving a disk as a Custom Operating
 	// System of a Workspace and returns it in state IMPORTING; read it again with
@@ -1815,7 +1816,8 @@ type ServerServiceHandler interface {
 	// kept). A deleted Server is not restored in place: its disk backups start a
 	// new Server (CreateServerRequest.restore_from_disk_backup_id).
 	// FAILED_PRECONDITION unless the disk backup is READY and the Server is
-	// running or stopped.
+	// running or stopped, and while the disk of the running Server is busy being
+	// read (try again in a few minutes).
 	RestoreServerDisk(context.Context, *connect.Request[v1.RestoreServerDiskRequest]) (*connect.Response[v1.RestoreServerDiskResponse], error)
 	// CreateCustomOperatingSystem starts saving a disk as a Custom Operating
 	// System of a Workspace and returns it in state IMPORTING; read it again with
