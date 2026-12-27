@@ -1025,10 +1025,11 @@ message SandboxTemplateVersion {
   // dev container tools.
   repeated string not_applied = 13;
   // The commands of the devcontainer.json's onCreateCommand, updateContentCommand
-  // and postCreateCommand, in that order, as lines for a shell. They did not run:
-  // run them yourself in the Devbox. They come from the repository or the image
-  // and are not checked by Phron. At most 20 lines and 4 KiB; a last line says
-  // when more were left out.
+  // and postCreateCommand, in that order, as lines for a shell. A version built
+  // from a repository runs them once, at a Devbox's first start, unless
+  // not_applied names them; for every other version run them yourself. They come
+  // from the repository or the image and are not checked by Phron. At most 20
+  // lines and 4 KiB; a last line says when more were left out.
   repeated string setup_commands = 14;
 }
 
