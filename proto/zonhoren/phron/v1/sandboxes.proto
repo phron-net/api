@@ -631,6 +631,18 @@ message Sandbox {
   // billed as running. Remove the file to let it pause. Its maximum lifetime, a
   // stop of the payer and a pause by hand are not held back. Absent otherwise.
   optional google.protobuf.Timestamp kept_awake_at = 41;
+  // Set while the files of a Sandbox that Phron paused are still being copied: how
+  // far the copy has come. It starts again once the copy is done. Absent when there
+  // is nothing to wait for, and for a small Sandbox. Set by GetSandbox only.
+  optional SandboxFileCopy file_copy = 42;
+}
+
+// How far the copy of a paused Sandbox's files has come.
+message SandboxFileCopy {
+  // What has to be copied, in bytes.
+  int64 total_bytes = 1;
+  // How much of it is copied, in bytes. It can go back when a copy starts over.
+  int64 copied_bytes = 2;
 }
 
 // A Sandbox's stable name: its agent server's address on the Sandbox domain.
