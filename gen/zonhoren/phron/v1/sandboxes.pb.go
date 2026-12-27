@@ -742,8 +742,9 @@ func (LogStream) EnumDescriptor() ([]byte, []int) {
 //
 // A new Sandbox of the code class has 1, 2, 4, 8 or 16 vCPUs with 2, 3 or 4 GiB of
 // memory for each, and a disk of 4 GiB to 22 GiB for each vCPU, at most 176 GiB. A
-// template saved with another size can still be used with its own size. A Computer Sandbox comes
-// only in the sizes GetSandboxQuota lists, each with a fixed disk.
+// template saved with another size can still be used with its own size. A Computer
+// Sandbox comes only in the sizes GetSandboxQuota lists, each with a disk included;
+// a larger disk can be chosen.
 type SandboxSize struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Virtual CPUs, whole cores.
@@ -755,8 +756,10 @@ type SandboxSize struct {
 	// template's default size it is 4; absent in CreateSandbox it is the template's, or the most
 	// the requested vCPUs allow when that is less. A fork and a resume keep the disk
 	// the Sandbox has.
-	// For a Computer Sandbox the size fixes the disk: leave it out, or send that
-	// figure.
+	// For a Computer Sandbox: from the disk its size includes up to 33 GiB for each
+	// vCPU, at most 160, and never less than the included one. Absent, it is the
+	// included one. Only the GiB above the included disk are billed, per GiB-hour
+	// while it runs (SandboxRates.disk_gib_hour).
 	DiskGib       *int32 `protobuf:"varint,3,opt,name=disk_gib,json=diskGib,proto3,oneof" json:"disk_gib,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -5337,7 +5340,8 @@ type GetSandboxQuotaResponse struct {
 	Quota *SandboxQuota          `protobuf:"bytes,1,opt,name=quota,proto3" json:"quota,omitempty"`
 	// What a running Sandbox of this Workspace is billed now. Absent while no rate is
 	// set in the currency of the Wallet that pays for the Workspace. These rates are
-	// not those of Computer Sandboxes: see computer_sizes.
+	// not those of Computer Sandboxes (see computer_sizes), but for disk_gib_hour,
+	// which also prices a Computer Sandbox's disk above the included one.
 	Rates *SandboxRates `protobuf:"bytes,2,opt,name=rates,proto3" json:"rates,omitempty"`
 	// The sizes a Computer Sandbox comes in, with the disk and the price of each. A
 	// size that is not listed is refused. Empty while Computer Sandboxes are not
@@ -5398,15 +5402,16 @@ func (x *GetSandboxQuotaResponse) GetComputerSizes() []*ComputerSandboxSize {
 	return nil
 }
 
-// One size of a Computer Sandbox. Its price covers its vCPUs, its memory and its
-// disk: a running Computer Sandbox is billed by the second at this price, and
-// neither its memory nor its disk is billed on top. The kept state of a paused one
-// and its outbound traffic are billed as those of any Sandbox.
+// One size of a Computer Sandbox. Its price covers its vCPUs, its memory and the
+// disk it includes: a running Computer Sandbox is billed by the second at this
+// price, and neither its memory nor that disk is billed on top. A larger disk adds
+// the GiB above the included one at SandboxRates.disk_gib_hour. The kept state of a
+// paused one and its outbound traffic are billed as those of any Sandbox.
 type ComputerSandboxSize struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Size  *SandboxSize           `protobuf:"bytes,1,opt,name=size,proto3" json:"size,omitempty"`
-	// The disk of a Sandbox of this size, in GiB, included in the price. It cannot be
-	// chosen.
+	// The disk a Sandbox of this size includes, in GiB, in the price. A larger one can
+	// be chosen (SandboxSize.disk_gib).
 	DiskGib int32 `protobuf:"varint,2,opt,name=disk_gib,json=diskGib,proto3" json:"disk_gib,omitempty"`
 	// The price of one running hour, before tax, a decimal string, in the currency of
 	// the Wallet that pays for the Workspace (USD while no Wallet pays). Empty while no
