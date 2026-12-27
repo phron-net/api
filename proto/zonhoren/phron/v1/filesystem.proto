@@ -12,7 +12,9 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // locks and in-place writes, that several Servers of one Workspace and
 // Location mount at a path they choose. Every file is copied to the
 // customer's bucket as a plain object shortly after it is closed, so it can
-// also be read over S3, even while the File System is down.
+// also be read over S3, even while the File System is down. Sandboxes of the
+// same Workspace and Location can attach it too (see SandboxFileSystem in
+// sandboxes.proto).
 //
 // Every call acts on the caller's own Organization (resolved from the
 // caller's verified sign-in, never from a request field). Calls that change a
@@ -84,6 +86,9 @@ service FileSystemService {
   // first), and while files not yet copied to the bucket would be lost, unless
   // discard_unexported_files is set; the reason names how many files wait. Idempotent for
   // a File System that is already being deleted or gone.
+  //
+  // FAILED_PRECONDITION also while a Sandbox has it attached, a paused one
+  // included (delete the Sandbox or detach the File System from it).
   rpc DeleteFileSystem(DeleteFileSystemRequest) returns (DeleteFileSystemResponse) {
     option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
   }
