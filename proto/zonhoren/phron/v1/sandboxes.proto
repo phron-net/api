@@ -625,6 +625,12 @@ message Sandbox {
   // seconds with little on the disk and can take several minutes with a lot. Requests
   // to the Sandbox are not served until it ends. Absent otherwise.
   optional google.protobuf.Timestamp pause_started_at = 40;
+  // Set while a RUNNING Sandbox is held awake by a file in /run/phron/keep-awake:
+  // when the last check for an idle pause found one. While such a file was changed
+  // within the last 24 hours the Sandbox is not paused as idle: it runs and is
+  // billed as running. Remove the file to let it pause. Its maximum lifetime, a
+  // stop of the payer and a pause by hand are not held back. Absent otherwise.
+  optional google.protobuf.Timestamp kept_awake_at = 41;
 }
 
 // A Sandbox's stable name: its agent server's address on the Sandbox domain.
