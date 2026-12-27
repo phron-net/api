@@ -740,9 +740,9 @@ func (LogStream) EnumDescriptor() ([]byte, []int) {
 // The size of a Sandbox: its vCPUs, memory and disk. A size outside the rules of
 // its class is INVALID_ARGUMENT, and the message names them.
 //
-// A new Sandbox of the code class has 1, 2, 4 or 8 vCPUs with 2, 3 or 4 GiB of
-// memory for each, and a disk of 4 GiB to 22 GiB for each vCPU. A template saved
-// with another size can still be used with its own size. A Computer Sandbox comes
+// A new Sandbox of the code class has 1, 2, 4, 8 or 16 vCPUs with 2, 3 or 4 GiB of
+// memory for each, and a disk of 4 GiB to 22 GiB for each vCPU, at most 176 GiB. A
+// template saved with another size can still be used with its own size. A Computer Sandbox comes
 // only in the sizes GetSandboxQuota lists, each with a fixed disk.
 type SandboxSize struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -751,8 +751,8 @@ type SandboxSize struct {
 	// Memory in GiB.
 	MemoryGib int32 `protobuf:"varint,2,opt,name=memory_gib,json=memoryGib,proto3" json:"memory_gib,omitempty"`
 	// Disk in whole GiB: what the Sandbox may write. Set in every answer.
-	// For the code class: from 4 to 22 GiB for each vCPU. Absent in a template's
-	// default size it is 4; absent in CreateSandbox it is the template's, or the most
+	// For the code class: from 4 to 22 GiB for each vCPU, at most 176. Absent in a
+	// template's default size it is 4; absent in CreateSandbox it is the template's, or the most
 	// the requested vCPUs allow when that is less. A fork and a resume keep the disk
 	// the Sandbox has.
 	// For a Computer Sandbox the size fixes the disk: leave it out, or send that
