@@ -84,6 +84,9 @@ const (
 	// SandboxServiceSetSandboxEgressPolicyProcedure is the fully-qualified name of the SandboxService's
 	// SetSandboxEgressPolicy RPC.
 	SandboxServiceSetSandboxEgressPolicyProcedure = "/zonhoren.phron.v1.SandboxService/SetSandboxEgressPolicy"
+	// SandboxServiceSetSandboxFileSystemsProcedure is the fully-qualified name of the SandboxService's
+	// SetSandboxFileSystems RPC.
+	SandboxServiceSetSandboxFileSystemsProcedure = "/zonhoren.phron.v1.SandboxService/SetSandboxFileSystems"
 	// SandboxServiceListSandboxPortsProcedure is the fully-qualified name of the SandboxService's
 	// ListSandboxPorts RPC.
 	SandboxServiceListSandboxPortsProcedure = "/zonhoren.phron.v1.SandboxService/ListSandboxPorts"
@@ -148,6 +151,9 @@ type SandboxServiceClient interface {
 	// start command of more than 64 arguments or 8 KiB is not run.
 	// The same holds for a Dockerfile (BuildSandboxTemplate) and for a later version
 	// (PublishSandboxTemplateVersion).
+	//
+	// INVALID_ARGUMENT also when the list of File Systems breaks a rule of
+	// SandboxFileSystem. NOT_FOUND for a File System the Workspace does not have.
 	CreateSandboxTemplate(context.Context, *connect.Request[v1.CreateSandboxTemplateRequest]) (*connect.Response[v1.CreateSandboxTemplateResponse], error)
 	// BuildSandboxTemplate creates a Sandbox Template from a Dockerfile: the image
 	// is built into the Workspace's own image registry, and the build becomes the
@@ -202,6 +208,16 @@ type SandboxServiceClient interface {
 	// A retry with the same request_id, Workspace and fields returns the Sandbox the
 	// first attempt made, and creates nothing new. The same request_id with other
 	// fields, or in another Workspace of the Organization, is ALREADY_EXISTS.
+	//
+	// A Sandbox starts with the template's File Systems attached unless the request
+	// says otherwise (see file_systems on the request). A Sandbox with a File System
+	// starts from the template's disk without its saved memory: the programs start
+	// anew, so the start takes longer. A create that attaches a File System is
+	// refused with NOT_FOUND for a File System that the Sandbox's Workspace does not
+	// have, with INVALID_ARGUMENT for a list that breaks a rule of SandboxFileSystem
+	// or comes with without_file_systems, and with FAILED_PRECONDITION for a File
+	// System in another Location or not ACTIVE or DEGRADED. The message names the
+	// rule.
 	CreateSandbox(context.Context, *connect.Request[v1.CreateSandboxRequest]) (*connect.Response[v1.CreateSandboxResponse], error)
 	// GetSandbox reads one Sandbox.
 	GetSandbox(context.Context, *connect.Request[v1.GetSandboxRequest]) (*connect.Response[v1.GetSandboxResponse], error)
@@ -240,6 +256,9 @@ type SandboxServiceClient interface {
 	// when its idle timeout is outside the range SetSandboxTimeouts allows. When the room
 	// is taken between this answer and the start, the Sandbox stays PAUSED with the
 	// reason LOCATION_FULL. Idempotent for a Sandbox that is RUNNING.
+	//
+	// FAILED_PRECONDITION also while an attached File System cannot be used (the
+	// message names it).
 	ResumeSandbox(context.Context, *connect.Request[v1.ResumeSandboxRequest]) (*connect.Response[v1.ResumeSandboxResponse], error)
 	// ForkSandbox copies a Sandbox into count new Sandboxes, from 1 to 20, that each
 	// normally continue from the source's memory, processes and files; after an
@@ -256,6 +275,13 @@ type SandboxServiceClient interface {
 	// or deleted. A repeat with the same request_id, source and count returns the
 	// same Sandboxes; the same request_id with another source or count is
 	// ALREADY_EXISTS.
+	//
+	// A copy also starts with the source's attached File Systems. A File System is
+	// shared, never copied: the copies and the source see the same files. A copy that
+	// only reads a File System its source writes (read_only_file_system_ids) keeps
+	// the source's files but not its memory: its programs start again.
+	// FAILED_PRECONDITION also when an attached File System cannot be used now.
+	// read_only_file_system_ids counts among the fields a repeat must send unchanged.
 	ForkSandbox(context.Context, *connect.Request[v1.ForkSandboxRequest]) (*connect.Response[v1.ForkSandboxResponse], error)
 	// SetSandboxTimeouts sets a Sandbox's idle timeout, maximum lifetime and paused
 	// retention, and applies them at once. A Sandbox is paused after it has been idle
@@ -272,6 +298,19 @@ type SandboxServiceClient interface {
 	// It is INVALID_ARGUMENT for a rule that does not parse, for more than 100 rules,
 	// and the message names the rule.
 	SetSandboxEgressPolicy(context.Context, *connect.Request[v1.SetSandboxEgressPolicyRequest]) (*connect.Response[v1.SetSandboxEgressPolicyResponse], error)
+	// SetSandboxFileSystems replaces the list of File Systems attached to a PAUSED
+	// Sandbox as a whole; an empty list detaches them all. No file in a File System
+	// is deleted. The list applies at the next resume. When anything in the list
+	// changed, access included, that resume keeps the Sandbox's own files but not
+	// its memory: its programs start again. Idempotent.
+	//
+	// INVALID_ARGUMENT for a list that breaks a rule of SandboxFileSystem, and the
+	// message names the rule. NOT_FOUND for a File System that the Sandbox's
+	// Workspace does not have. FAILED_PRECONDITION while the Sandbox is not PAUSED
+	// or is being resumed, and, for a list that adds or changes one, when a File
+	// System of it is in another Location or is not ACTIVE or DEGRADED. A list that
+	// only detaches is accepted whatever the state of those it keeps.
+	SetSandboxFileSystems(context.Context, *connect.Request[v1.SetSandboxFileSystemsRequest]) (*connect.Response[v1.SetSandboxFileSystemsResponse], error)
 	// ListSandboxPorts lists the ports the caller has set on a Sandbox, with their
 	// access and URLs. A port not in the list is PRIVATE. The access_token is set for
 	// a caller whose Role may act on the Sandbox, and empty for a read-only caller.
@@ -444,6 +483,12 @@ func NewSandboxServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(sandboxServiceMethods.ByName("SetSandboxEgressPolicy")),
 			connect.WithClientOptions(opts...),
 		),
+		setSandboxFileSystems: connect.NewClient[v1.SetSandboxFileSystemsRequest, v1.SetSandboxFileSystemsResponse](
+			httpClient,
+			baseURL+SandboxServiceSetSandboxFileSystemsProcedure,
+			connect.WithSchema(sandboxServiceMethods.ByName("SetSandboxFileSystems")),
+			connect.WithClientOptions(opts...),
+		),
 		listSandboxPorts: connect.NewClient[v1.ListSandboxPortsRequest, v1.ListSandboxPortsResponse](
 			httpClient,
 			baseURL+SandboxServiceListSandboxPortsProcedure,
@@ -526,6 +571,7 @@ type sandboxServiceClient struct {
 	forkSandbox                   *connect.Client[v1.ForkSandboxRequest, v1.ForkSandboxResponse]
 	setSandboxTimeouts            *connect.Client[v1.SetSandboxTimeoutsRequest, v1.SetSandboxTimeoutsResponse]
 	setSandboxEgressPolicy        *connect.Client[v1.SetSandboxEgressPolicyRequest, v1.SetSandboxEgressPolicyResponse]
+	setSandboxFileSystems         *connect.Client[v1.SetSandboxFileSystemsRequest, v1.SetSandboxFileSystemsResponse]
 	listSandboxPorts              *connect.Client[v1.ListSandboxPortsRequest, v1.ListSandboxPortsResponse]
 	setSandboxPortAccess          *connect.Client[v1.SetSandboxPortAccessRequest, v1.SetSandboxPortAccessResponse]
 	rotateSandboxAccessToken      *connect.Client[v1.RotateSandboxAccessTokenRequest, v1.RotateSandboxAccessTokenResponse]
@@ -624,6 +670,11 @@ func (c *sandboxServiceClient) SetSandboxEgressPolicy(ctx context.Context, req *
 	return c.setSandboxEgressPolicy.CallUnary(ctx, req)
 }
 
+// SetSandboxFileSystems calls zonhoren.phron.v1.SandboxService.SetSandboxFileSystems.
+func (c *sandboxServiceClient) SetSandboxFileSystems(ctx context.Context, req *connect.Request[v1.SetSandboxFileSystemsRequest]) (*connect.Response[v1.SetSandboxFileSystemsResponse], error) {
+	return c.setSandboxFileSystems.CallUnary(ctx, req)
+}
+
 // ListSandboxPorts calls zonhoren.phron.v1.SandboxService.ListSandboxPorts.
 func (c *sandboxServiceClient) ListSandboxPorts(ctx context.Context, req *connect.Request[v1.ListSandboxPortsRequest]) (*connect.Response[v1.ListSandboxPortsResponse], error) {
 	return c.listSandboxPorts.CallUnary(ctx, req)
@@ -706,6 +757,9 @@ type SandboxServiceHandler interface {
 	// start command of more than 64 arguments or 8 KiB is not run.
 	// The same holds for a Dockerfile (BuildSandboxTemplate) and for a later version
 	// (PublishSandboxTemplateVersion).
+	//
+	// INVALID_ARGUMENT also when the list of File Systems breaks a rule of
+	// SandboxFileSystem. NOT_FOUND for a File System the Workspace does not have.
 	CreateSandboxTemplate(context.Context, *connect.Request[v1.CreateSandboxTemplateRequest]) (*connect.Response[v1.CreateSandboxTemplateResponse], error)
 	// BuildSandboxTemplate creates a Sandbox Template from a Dockerfile: the image
 	// is built into the Workspace's own image registry, and the build becomes the
@@ -760,6 +814,16 @@ type SandboxServiceHandler interface {
 	// A retry with the same request_id, Workspace and fields returns the Sandbox the
 	// first attempt made, and creates nothing new. The same request_id with other
 	// fields, or in another Workspace of the Organization, is ALREADY_EXISTS.
+	//
+	// A Sandbox starts with the template's File Systems attached unless the request
+	// says otherwise (see file_systems on the request). A Sandbox with a File System
+	// starts from the template's disk without its saved memory: the programs start
+	// anew, so the start takes longer. A create that attaches a File System is
+	// refused with NOT_FOUND for a File System that the Sandbox's Workspace does not
+	// have, with INVALID_ARGUMENT for a list that breaks a rule of SandboxFileSystem
+	// or comes with without_file_systems, and with FAILED_PRECONDITION for a File
+	// System in another Location or not ACTIVE or DEGRADED. The message names the
+	// rule.
 	CreateSandbox(context.Context, *connect.Request[v1.CreateSandboxRequest]) (*connect.Response[v1.CreateSandboxResponse], error)
 	// GetSandbox reads one Sandbox.
 	GetSandbox(context.Context, *connect.Request[v1.GetSandboxRequest]) (*connect.Response[v1.GetSandboxResponse], error)
@@ -798,6 +862,9 @@ type SandboxServiceHandler interface {
 	// when its idle timeout is outside the range SetSandboxTimeouts allows. When the room
 	// is taken between this answer and the start, the Sandbox stays PAUSED with the
 	// reason LOCATION_FULL. Idempotent for a Sandbox that is RUNNING.
+	//
+	// FAILED_PRECONDITION also while an attached File System cannot be used (the
+	// message names it).
 	ResumeSandbox(context.Context, *connect.Request[v1.ResumeSandboxRequest]) (*connect.Response[v1.ResumeSandboxResponse], error)
 	// ForkSandbox copies a Sandbox into count new Sandboxes, from 1 to 20, that each
 	// normally continue from the source's memory, processes and files; after an
@@ -814,6 +881,13 @@ type SandboxServiceHandler interface {
 	// or deleted. A repeat with the same request_id, source and count returns the
 	// same Sandboxes; the same request_id with another source or count is
 	// ALREADY_EXISTS.
+	//
+	// A copy also starts with the source's attached File Systems. A File System is
+	// shared, never copied: the copies and the source see the same files. A copy that
+	// only reads a File System its source writes (read_only_file_system_ids) keeps
+	// the source's files but not its memory: its programs start again.
+	// FAILED_PRECONDITION also when an attached File System cannot be used now.
+	// read_only_file_system_ids counts among the fields a repeat must send unchanged.
 	ForkSandbox(context.Context, *connect.Request[v1.ForkSandboxRequest]) (*connect.Response[v1.ForkSandboxResponse], error)
 	// SetSandboxTimeouts sets a Sandbox's idle timeout, maximum lifetime and paused
 	// retention, and applies them at once. A Sandbox is paused after it has been idle
@@ -830,6 +904,19 @@ type SandboxServiceHandler interface {
 	// It is INVALID_ARGUMENT for a rule that does not parse, for more than 100 rules,
 	// and the message names the rule.
 	SetSandboxEgressPolicy(context.Context, *connect.Request[v1.SetSandboxEgressPolicyRequest]) (*connect.Response[v1.SetSandboxEgressPolicyResponse], error)
+	// SetSandboxFileSystems replaces the list of File Systems attached to a PAUSED
+	// Sandbox as a whole; an empty list detaches them all. No file in a File System
+	// is deleted. The list applies at the next resume. When anything in the list
+	// changed, access included, that resume keeps the Sandbox's own files but not
+	// its memory: its programs start again. Idempotent.
+	//
+	// INVALID_ARGUMENT for a list that breaks a rule of SandboxFileSystem, and the
+	// message names the rule. NOT_FOUND for a File System that the Sandbox's
+	// Workspace does not have. FAILED_PRECONDITION while the Sandbox is not PAUSED
+	// or is being resumed, and, for a list that adds or changes one, when a File
+	// System of it is in another Location or is not ACTIVE or DEGRADED. A list that
+	// only detaches is accepted whatever the state of those it keeps.
+	SetSandboxFileSystems(context.Context, *connect.Request[v1.SetSandboxFileSystemsRequest]) (*connect.Response[v1.SetSandboxFileSystemsResponse], error)
 	// ListSandboxPorts lists the ports the caller has set on a Sandbox, with their
 	// access and URLs. A port not in the list is PRIVATE. The access_token is set for
 	// a caller whose Role may act on the Sandbox, and empty for a read-only caller.
@@ -998,6 +1085,12 @@ func NewSandboxServiceHandler(svc SandboxServiceHandler, opts ...connect.Handler
 		connect.WithSchema(sandboxServiceMethods.ByName("SetSandboxEgressPolicy")),
 		connect.WithHandlerOptions(opts...),
 	)
+	sandboxServiceSetSandboxFileSystemsHandler := connect.NewUnaryHandler(
+		SandboxServiceSetSandboxFileSystemsProcedure,
+		svc.SetSandboxFileSystems,
+		connect.WithSchema(sandboxServiceMethods.ByName("SetSandboxFileSystems")),
+		connect.WithHandlerOptions(opts...),
+	)
 	sandboxServiceListSandboxPortsHandler := connect.NewUnaryHandler(
 		SandboxServiceListSandboxPortsProcedure,
 		svc.ListSandboxPorts,
@@ -1094,6 +1187,8 @@ func NewSandboxServiceHandler(svc SandboxServiceHandler, opts ...connect.Handler
 			sandboxServiceSetSandboxTimeoutsHandler.ServeHTTP(w, r)
 		case SandboxServiceSetSandboxEgressPolicyProcedure:
 			sandboxServiceSetSandboxEgressPolicyHandler.ServeHTTP(w, r)
+		case SandboxServiceSetSandboxFileSystemsProcedure:
+			sandboxServiceSetSandboxFileSystemsHandler.ServeHTTP(w, r)
 		case SandboxServiceListSandboxPortsProcedure:
 			sandboxServiceListSandboxPortsHandler.ServeHTTP(w, r)
 		case SandboxServiceSetSandboxPortAccessProcedure:
@@ -1189,6 +1284,10 @@ func (UnimplementedSandboxServiceHandler) SetSandboxTimeouts(context.Context, *c
 
 func (UnimplementedSandboxServiceHandler) SetSandboxEgressPolicy(context.Context, *connect.Request[v1.SetSandboxEgressPolicyRequest]) (*connect.Response[v1.SetSandboxEgressPolicyResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.SandboxService.SetSandboxEgressPolicy is not implemented"))
+}
+
+func (UnimplementedSandboxServiceHandler) SetSandboxFileSystems(context.Context, *connect.Request[v1.SetSandboxFileSystemsRequest]) (*connect.Response[v1.SetSandboxFileSystemsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.SandboxService.SetSandboxFileSystems is not implemented"))
 }
 
 func (UnimplementedSandboxServiceHandler) ListSandboxPorts(context.Context, *connect.Request[v1.ListSandboxPortsRequest]) (*connect.Response[v1.ListSandboxPortsResponse], error) {

@@ -115,6 +115,9 @@ type FileSystemServiceClient interface {
 	// first), and while files not yet copied to the bucket would be lost, unless
 	// discard_unexported_files is set; the reason names how many files wait. Idempotent for
 	// a File System that is already being deleted or gone.
+	//
+	// FAILED_PRECONDITION also while a Sandbox has it attached, a paused one
+	// included (delete the Sandbox or detach the File System from it).
 	DeleteFileSystem(context.Context, *connect.Request[v1.DeleteFileSystemRequest]) (*connect.Response[v1.DeleteFileSystemResponse], error)
 	// AttachMount mounts the File System on a Server at a path. The Server must
 	// be STOPPED and in the File System's Workspace and Location
@@ -332,6 +335,9 @@ type FileSystemServiceHandler interface {
 	// first), and while files not yet copied to the bucket would be lost, unless
 	// discard_unexported_files is set; the reason names how many files wait. Idempotent for
 	// a File System that is already being deleted or gone.
+	//
+	// FAILED_PRECONDITION also while a Sandbox has it attached, a paused one
+	// included (delete the Sandbox or detach the File System from it).
 	DeleteFileSystem(context.Context, *connect.Request[v1.DeleteFileSystemRequest]) (*connect.Response[v1.DeleteFileSystemResponse], error)
 	// AttachMount mounts the File System on a Server at a path. The Server must
 	// be STOPPED and in the File System's Workspace and Location
