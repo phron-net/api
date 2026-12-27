@@ -843,11 +843,36 @@ message SandboxTemplateVersion {
   string failure_message = 9;
   // The file a version was made from; unset for every other source.
   SandboxTemplateBucketObject archive = 10;
+  // What a version saved from a Sandbox holds; unset for every other source.
+  SandboxTemplateSavedSandbox sandbox = 11;
+}
+
+// A version saved from a Sandbox holds that Sandbox's disk, not its memory: a
+// Sandbox made from it starts afresh on those files. Running programs are not
+// kept. Everything on the disk is, keys and passwords in files included; what
+// identifies the machine (its machine id and SSH host keys) is made anew.
+//
+// The version stays on the image the Sandbox ran. A later fix of that image
+// does not reach it: start a new Sandbox, set it up and save it again.
+message SandboxTemplateSavedSandbox {
+  // The Sandbox it was saved from, which may be deleted since.
+  string sandbox_id = 1;
+  // The size of that Sandbox's disk. A Sandbox made from the version has a disk
+  // at least as large. Output only.
+  int32 disk_gib = 2;
+}
+
+// Saves a Sandbox's disk as a version. The Sandbox is of the computer class,
+// running or paused, in the template's Workspace. A running Sandbox is paused
+// while its disk is copied and resumed afterwards.
+message SandboxTemplateSandbox {
+  // The Sandbox (its id). NOT_FOUND when the Workspace has no such Sandbox.
+  string sandbox_id = 1;
 }
 
 message CreateSandboxTemplateRequest {
   SandboxTemplateSettings settings = 1;
-  // Set exactly one of `image` and `archive`.
+  // Set exactly one of `image`, `archive` and `sandbox`.
   SandboxTemplateImage image = 2;
   // The Workspace that will own the template. Empty means the Organization's
   // default Workspace.
@@ -857,6 +882,8 @@ message CreateSandboxTemplateRequest {
   string request_id = 4;
   // An image file in a bucket, in place of `image`.
   SandboxTemplateBucketObject archive = 5;
+  // A Sandbox's disk, in place of `image`.
+  SandboxTemplateSandbox sandbox = 6;
 }
 
 message CreateSandboxTemplateResponse {
@@ -888,6 +915,7 @@ message PublishSandboxTemplateVersionRequest {
     SandboxTemplateImage image = 2;
     SandboxTemplateDockerfile dockerfile = 3;
     SandboxTemplateBucketObject archive = 5;
+    SandboxTemplateSandbox sandbox = 6;
   }
   // A UUID the caller makes up for this attempt and sends again unchanged on a
   // retry. Required.
