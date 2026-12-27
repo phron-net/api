@@ -129,8 +129,8 @@ const (
 	// Under review. See SANDBOX_STATE_QUARANTINED; only Phron can release it.
 	SandboxStateReason_SANDBOX_STATE_REASON_UNDER_REVIEW SandboxStateReason = 11
 	// It stopped unexpectedly. PAUSED: it is back at its last saved pause, and what it
-	// did since then is lost; resume it to continue. DELETED: it had nothing saved to go
-	// back to, or it was deleted after it stopped. Running time is billed until it
+	// did since then is lost; resume it to continue. DELETED: it could not be brought
+	// back at all, or it was deleted after it stopped. Running time is billed until it
 	// stopped, and not after.
 	SandboxStateReason_SANDBOX_STATE_REASON_INTERRUPTED SandboxStateReason = 12
 	// A budget stops the Sandbox, or the Organization has no payer declared yet. It is
