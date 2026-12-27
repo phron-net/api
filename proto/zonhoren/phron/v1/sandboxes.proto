@@ -1041,6 +1041,13 @@ message PublishSandboxTemplateVersionRequest {
   // A UUID the caller makes up for this attempt and sends again unchanged on a
   // retry. Required.
   string request_id = 4;
+  // What happens when the template already keeps 20 versions. Off by default: the
+  // publish is refused. On: the oldest version that nothing uses is removed first,
+  // and its stored image is no longer billed. A version is in use while a Sandbox
+  // made from it exists or a template saved from such a Sandbox holds it, and the
+  // newest published version is never removed. When no version can be removed,
+  // the publish is refused.
+  bool replace_oldest_unused = 7;
 }
 
 message PublishSandboxTemplateVersionResponse {
