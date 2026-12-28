@@ -240,9 +240,9 @@ type SandboxServiceClient interface {
 	// the internet is still billed. The response carries the Sandbox in state DELETING; deleting
 	// a Sandbox that is already DELETING or DELETED answers the Sandbox as it is, so
 	// the call is idempotent. From the delete on, the Sandbox is no longer listed
-	// (see ListSandboxes) and no longer counts against a quota; its name stays
-	// taken until it is DELETED. A quarantined Sandbox is read-only to its customer, so
-	// its delete is FAILED_PRECONDITION until Phron releases it.
+	// (see ListSandboxes) and no longer counts against a quota, and its name is free
+	// for another Sandbox of the Workspace. A quarantined Sandbox is read-only to its
+	// customer, so its delete is FAILED_PRECONDITION until Phron releases it.
 	DeleteSandbox(context.Context, *connect.Request[v1.DeleteSandboxRequest]) (*connect.Response[v1.DeleteSandboxResponse], error)
 	// PauseSandbox pauses a running Sandbox, normally with its memory, processes and
 	// files kept (see ResumeSandbox). Connections to it end: a command, a terminal, an SSH session, a
@@ -905,9 +905,9 @@ type SandboxServiceHandler interface {
 	// the internet is still billed. The response carries the Sandbox in state DELETING; deleting
 	// a Sandbox that is already DELETING or DELETED answers the Sandbox as it is, so
 	// the call is idempotent. From the delete on, the Sandbox is no longer listed
-	// (see ListSandboxes) and no longer counts against a quota; its name stays
-	// taken until it is DELETED. A quarantined Sandbox is read-only to its customer, so
-	// its delete is FAILED_PRECONDITION until Phron releases it.
+	// (see ListSandboxes) and no longer counts against a quota, and its name is free
+	// for another Sandbox of the Workspace. A quarantined Sandbox is read-only to its
+	// customer, so its delete is FAILED_PRECONDITION until Phron releases it.
 	DeleteSandbox(context.Context, *connect.Request[v1.DeleteSandboxRequest]) (*connect.Response[v1.DeleteSandboxResponse], error)
 	// PauseSandbox pauses a running Sandbox, normally with its memory, processes and
 	// files kept (see ResumeSandbox). Connections to it end: a command, a terminal, an SSH session, a
