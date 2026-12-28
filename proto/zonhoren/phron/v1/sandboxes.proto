@@ -740,6 +740,9 @@ message Sandbox {
   // the files as they were at this time, and what was written later is lost. Set by
   // GetSandbox only.
   optional google.protobuf.Timestamp files_saved_at = 45;
+  // cost_so_far plus what the time since the last hour in it costs, up to now, in `currency`. Set by GetSandbox only, and
+  // empty when cost_so_far is. An estimate until those hours are billed; internet traffic is not in it until it is measured.
+  string cost_to_date = 46;
 }
 
 // How far the copy of a paused Sandbox's files has come.
