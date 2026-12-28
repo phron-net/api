@@ -1003,7 +1003,10 @@ type Sandbox struct {
 	// Set while the Sandbox is paused after stopping unexpectedly: its next resume has
 	// the files as they were at this time, and what was written later is lost. Set by
 	// GetSandbox only.
-	FilesSavedAt  *timestamppb.Timestamp `protobuf:"bytes,45,opt,name=files_saved_at,json=filesSavedAt,proto3,oneof" json:"files_saved_at,omitempty"`
+	FilesSavedAt *timestamppb.Timestamp `protobuf:"bytes,45,opt,name=files_saved_at,json=filesSavedAt,proto3,oneof" json:"files_saved_at,omitempty"`
+	// cost_so_far plus what the time since the last hour in it costs, up to now, in `currency`. Set by GetSandbox only, and
+	// empty when cost_so_far is. An estimate until those hours are billed; internet traffic is not in it until it is measured.
+	CostToDate    string `protobuf:"bytes,46,opt,name=cost_to_date,json=costToDate,proto3" json:"cost_to_date,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1330,6 +1333,13 @@ func (x *Sandbox) GetFilesSavedAt() *timestamppb.Timestamp {
 		return x.FilesSavedAt
 	}
 	return nil
+}
+
+func (x *Sandbox) GetCostToDate() string {
+	if x != nil {
+		return x.CostToDate
+	}
+	return ""
 }
 
 // How far the copy of a paused Sandbox's files has come.
@@ -7195,7 +7205,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\n" +
 	"memory_gib\x18\x02 \x01(\x05R\tmemoryGib\x12\x1e\n" +
 	"\bdisk_gib\x18\x03 \x01(\x05H\x00R\adiskGib\x88\x01\x01B\v\n" +
-	"\t_disk_gib\"\x91\x16\n" +
+	"\t_disk_gib\"\xb3\x16\n" +
 	"\aSandbox\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
@@ -7244,7 +7254,9 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\tfile_copy\x18* \x01(\v2\".zonhoren.phron.v1.SandboxFileCopyH\fR\bfileCopy\x88\x01\x01\x12;\n" +
 	"\x1aresume_from_disk_available\x18+ \x01(\bR\x17resumeFromDiskAvailable\x12W\n" +
 	"\x17files_unverified_before\x18, \x01(\v2\x1a.google.protobuf.TimestampH\rR\x15filesUnverifiedBefore\x88\x01\x01\x12E\n" +
-	"\x0efiles_saved_at\x18- \x01(\v2\x1a.google.protobuf.TimestampH\x0eR\ffilesSavedAt\x88\x01\x01B\r\n" +
+	"\x0efiles_saved_at\x18- \x01(\v2\x1a.google.protobuf.TimestampH\x0eR\ffilesSavedAt\x88\x01\x01\x12 \n" +
+	"\fcost_to_date\x18. \x01(\tR\n" +
+	"costToDateB\r\n" +
 	"\v_deleted_atB\x17\n" +
 	"\x15_max_lifetime_secondsB\x13\n" +
 	"\x11_lifetime_ends_atB\f\n" +
