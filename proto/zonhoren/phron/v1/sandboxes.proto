@@ -973,12 +973,12 @@ message SandboxTemplateBucketObject {
   string object_key = 2;
 }
 
-// One version of a Sandbox Template.
-// A public Git repository whose devcontainer.json Phron builds into a template's
+// A Git repository whose devcontainer.json Phron builds into a template's
 // image. The repository is cloned once for a version, without its submodules and
-// without the files of Git LFS.
+// without the files of Git LFS. The cloned files are part of the image, so
+// whoever can start a Sandbox from the template can read them.
 message SandboxTemplateRepository {
-  // The https:// clone URL of a public repository on a public host, with no user,
+  // The https:// clone URL of a repository on a public host, with no user,
   // password, query or fragment. Required.
   string url = 1;
   // A branch, a tag or a full commit hash. Empty means the repository's default
@@ -987,6 +987,12 @@ message SandboxTemplateRepository {
   // The devcontainer.json to build, as a relative path inside the repository.
   // Empty means .devcontainer/devcontainer.json, else .devcontainer.json.
   string devcontainer_path = 3;
+  // For a private repository: the name of a Workspace Secret of the template's
+  // Workspace whose header gives read access to it, with a domain that matches
+  // the URL's host. The header is sent to that host only, to read the repository,
+  // and the build of the devcontainer.json does not get it. Empty for a public
+  // repository.
+  string secret = 4;
 }
 
 // The repository a version was built from.
@@ -998,8 +1004,12 @@ message SandboxTemplateRepositorySource {
   string devcontainer_path = 3;
   // The commit that was built. Empty until the repository is cloned.
   string commit = 4;
+  // The name of the Workspace Secret the repository was read with. Empty for a
+  // public repository.
+  string secret = 5;
 }
 
+// One version of a Sandbox Template.
 message SandboxTemplateVersion {
   string id = 1;
   // The version's number within its template: 1, 2, and so on.
