@@ -389,8 +389,8 @@ type SandboxServiceClient interface {
 	// terminals and SSH connections are open at once.
 	RunSandboxCommand(context.Context, *connect.Request[v1.RunSandboxCommandRequest]) (*connect.Response[v1.RunSandboxCommandResponse], error)
 	// ReadSandboxFile reads one file of a running Sandbox, at most 1 MiB a call.
-	// A longer file is read in several calls with offset. Refused as
-	// RunSandboxCommand is.
+	// A longer file is read in several calls: `next_offset` of an answer says where the
+	// next one starts. Refused in the same cases as running a command.
 	ReadSandboxFile(context.Context, *connect.Request[v1.ReadSandboxFileRequest]) (*connect.Response[v1.ReadSandboxFileResponse], error)
 	// WriteSandboxFiles writes files into a running Sandbox: a list of files, or a
 	// tar archive (optionally gzip-compressed) that is unpacked there. A file that
@@ -398,7 +398,7 @@ type SandboxServiceClient interface {
 	// 2,000 files, 16 MiB of content once unpacked, and a request of 4 MiB.
 	//
 	// The files are not written as one step: when the call fails, some can be
-	// written already. Refused as RunSandboxCommand is.
+	// written already. Refused in the same cases as running a command.
 	WriteSandboxFiles(context.Context, *connect.Request[v1.WriteSandboxFilesRequest]) (*connect.Response[v1.WriteSandboxFilesResponse], error)
 }
 
@@ -1054,8 +1054,8 @@ type SandboxServiceHandler interface {
 	// terminals and SSH connections are open at once.
 	RunSandboxCommand(context.Context, *connect.Request[v1.RunSandboxCommandRequest]) (*connect.Response[v1.RunSandboxCommandResponse], error)
 	// ReadSandboxFile reads one file of a running Sandbox, at most 1 MiB a call.
-	// A longer file is read in several calls with offset. Refused as
-	// RunSandboxCommand is.
+	// A longer file is read in several calls: `next_offset` of an answer says where the
+	// next one starts. Refused in the same cases as running a command.
 	ReadSandboxFile(context.Context, *connect.Request[v1.ReadSandboxFileRequest]) (*connect.Response[v1.ReadSandboxFileResponse], error)
 	// WriteSandboxFiles writes files into a running Sandbox: a list of files, or a
 	// tar archive (optionally gzip-compressed) that is unpacked there. A file that
@@ -1063,7 +1063,7 @@ type SandboxServiceHandler interface {
 	// 2,000 files, 16 MiB of content once unpacked, and a request of 4 MiB.
 	//
 	// The files are not written as one step: when the call fails, some can be
-	// written already. Refused as RunSandboxCommand is.
+	// written already. Refused in the same cases as running a command.
 	WriteSandboxFiles(context.Context, *connect.Request[v1.WriteSandboxFilesRequest]) (*connect.Response[v1.WriteSandboxFilesResponse], error)
 }
 
