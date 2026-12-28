@@ -2288,13 +2288,13 @@ func (x *SandboxTemplateBucketObject) GetObjectKey() string {
 	return ""
 }
 
-// One version of a Sandbox Template.
-// A public Git repository whose devcontainer.json Phron builds into a template's
+// A Git repository whose devcontainer.json Phron builds into a template's
 // image. The repository is cloned once for a version, without its submodules and
-// without the files of Git LFS.
+// without the files of Git LFS. The cloned files are part of the image, so
+// whoever can start a Sandbox from the template can read them.
 type SandboxTemplateRepository struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The https:// clone URL of a public repository on a public host, with no user,
+	// The https:// clone URL of a repository on a public host, with no user,
 	// password, query or fragment. Required.
 	Url string `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
 	// A branch, a tag or a full commit hash. Empty means the repository's default
@@ -2303,8 +2303,14 @@ type SandboxTemplateRepository struct {
 	// The devcontainer.json to build, as a relative path inside the repository.
 	// Empty means .devcontainer/devcontainer.json, else .devcontainer.json.
 	DevcontainerPath string `protobuf:"bytes,3,opt,name=devcontainer_path,json=devcontainerPath,proto3" json:"devcontainer_path,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// For a private repository: the name of a Workspace Secret of the template's
+	// Workspace whose header gives read access to it, with a domain that matches
+	// the URL's host. The header is sent to that host only, to read the repository,
+	// and the build of the devcontainer.json does not get it. Empty for a public
+	// repository.
+	Secret        string `protobuf:"bytes,4,opt,name=secret,proto3" json:"secret,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SandboxTemplateRepository) Reset() {
@@ -2358,6 +2364,13 @@ func (x *SandboxTemplateRepository) GetDevcontainerPath() string {
 	return ""
 }
 
+func (x *SandboxTemplateRepository) GetSecret() string {
+	if x != nil {
+		return x.Secret
+	}
+	return ""
+}
+
 // The repository a version was built from.
 type SandboxTemplateRepositorySource struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2367,7 +2380,10 @@ type SandboxTemplateRepositorySource struct {
 	// The devcontainer.json that was built. Empty until it is found.
 	DevcontainerPath string `protobuf:"bytes,3,opt,name=devcontainer_path,json=devcontainerPath,proto3" json:"devcontainer_path,omitempty"`
 	// The commit that was built. Empty until the repository is cloned.
-	Commit        string `protobuf:"bytes,4,opt,name=commit,proto3" json:"commit,omitempty"`
+	Commit string `protobuf:"bytes,4,opt,name=commit,proto3" json:"commit,omitempty"`
+	// The name of the Workspace Secret the repository was read with. Empty for a
+	// public repository.
+	Secret        string `protobuf:"bytes,5,opt,name=secret,proto3" json:"secret,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2430,6 +2446,14 @@ func (x *SandboxTemplateRepositorySource) GetCommit() string {
 	return ""
 }
 
+func (x *SandboxTemplateRepositorySource) GetSecret() string {
+	if x != nil {
+		return x.Secret
+	}
+	return ""
+}
+
+// One version of a Sandbox Template.
 type SandboxTemplateVersion struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -7347,16 +7371,18 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\x1bSandboxTemplateBucketObject\x12\x16\n" +
 	"\x06bucket\x18\x01 \x01(\tR\x06bucket\x12\x1d\n" +
 	"\n" +
-	"object_key\x18\x02 \x01(\tR\tobjectKey\"l\n" +
+	"object_key\x18\x02 \x01(\tR\tobjectKey\"\x84\x01\n" +
 	"\x19SandboxTemplateRepository\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x10\n" +
 	"\x03ref\x18\x02 \x01(\tR\x03ref\x12+\n" +
-	"\x11devcontainer_path\x18\x03 \x01(\tR\x10devcontainerPath\"\x8a\x01\n" +
+	"\x11devcontainer_path\x18\x03 \x01(\tR\x10devcontainerPath\x12\x16\n" +
+	"\x06secret\x18\x04 \x01(\tR\x06secret\"\xa2\x01\n" +
 	"\x1fSandboxTemplateRepositorySource\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x10\n" +
 	"\x03ref\x18\x02 \x01(\tR\x03ref\x12+\n" +
 	"\x11devcontainer_path\x18\x03 \x01(\tR\x10devcontainerPath\x12\x16\n" +
-	"\x06commit\x18\x04 \x01(\tR\x06commit\"\xc3\x05\n" +
+	"\x06commit\x18\x04 \x01(\tR\x06commit\x12\x16\n" +
+	"\x06secret\x18\x05 \x01(\tR\x06secret\"\xc3\x05\n" +
 	"\x16SandboxTemplateVersion\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\x05R\x06number\x12D\n" +
