@@ -1086,6 +1086,12 @@ message SandboxTemplateSavedSandbox {
 message SandboxTemplateSandbox {
   // The Sandbox (its id). NOT_FOUND when the Workspace has no such Sandbox.
   string sandbox_id = 1;
+  // The pause whose disk is saved: the Sandbox's `paused_at`, exactly as it was
+  // read. With it the call saves that pause's disk and no other, and is
+  // FAILED_PRECONDITION when the Sandbox is not paused since that time, for
+  // example because it has run since: pause it, read the new `paused_at` and
+  // send that. Required in a call that needs a person's approval.
+  optional google.protobuf.Timestamp paused_at = 2;
 }
 
 message CreateSandboxTemplateRequest {
