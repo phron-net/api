@@ -190,9 +190,9 @@ service SandboxService {
   // the internet is still billed. The response carries the Sandbox in state DELETING; deleting
   // a Sandbox that is already DELETING or DELETED answers the Sandbox as it is, so
   // the call is idempotent. From the delete on, the Sandbox is no longer listed
-  // (see ListSandboxes) and no longer counts against a quota; its name stays
-  // taken until it is DELETED. A quarantined Sandbox is read-only to its customer, so
-  // its delete is FAILED_PRECONDITION until Phron releases it.
+  // (see ListSandboxes) and no longer counts against a quota, and its name is free
+  // for another Sandbox of the Workspace. A quarantined Sandbox is read-only to its
+  // customer, so its delete is FAILED_PRECONDITION until Phron releases it.
   rpc DeleteSandbox(DeleteSandboxRequest) returns (DeleteSandboxResponse) {
     option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
   }
