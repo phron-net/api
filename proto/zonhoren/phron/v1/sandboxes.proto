@@ -18,6 +18,14 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // be probed. A Workspace member whose Role does not allow an action gets
 // PERMISSION_DENIED for it; an API Client acts as its Role allows.
 //
+// Besides an access token, this service takes a Phron API Key, as
+// `Authorization: Bearer <key>`. A key acts for the member who made it, in the
+// key's Workspace only and with what that member may do there now. An empty
+// workspace_id means the key's Workspace. A key cannot name a File System in a
+// call, but can read and write the File Systems a Sandbox or its template already
+// attaches. It cannot make a template from a file in a bucket, and calls no other
+// service.
+//
 // Calls that change a Sandbox return as soon as the request is accepted, with
 // the Sandbox in the state it has at that moment. The Sandbox reaches its next
 // state later, so callers read it again with GetSandbox or ListSandboxes until
