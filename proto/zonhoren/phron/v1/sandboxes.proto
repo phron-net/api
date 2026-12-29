@@ -21,8 +21,8 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // Besides an access token, this service takes a Phron API Key, as
 // `Authorization: Bearer <key>`. A key acts for the member who made it, in the
 // key's Workspace only and with what that member may do there now. An empty
-// workspace_id means the key's Workspace. A key cannot name a File System or a
-// Private Network in a call, but can read and write the File Systems a Sandbox or
+// workspace_id means the key's Workspace. A key cannot name a Shared File System or a
+// Private Network in a call, but can read and write the Shared File Systems a Sandbox or
 // its template already attaches, and reach the Private Networks: a Sandbox a key
 // creates from a template is attached to what the template names. It cannot make a
 // template from a file in a bucket, and calls no other service.
@@ -97,8 +97,8 @@ service SandboxService {
   // The same holds for a Dockerfile (BuildSandboxTemplate) and for a later version
   // (PublishSandboxTemplateVersion).
   //
-  // INVALID_ARGUMENT also when the list of File Systems breaks a rule of
-  // SandboxFileSystem. NOT_FOUND for a File System the Workspace does not have.
+  // INVALID_ARGUMENT also when the list of Shared File Systems breaks a rule of
+  // SandboxFileSystem. NOT_FOUND for a Shared File System the Workspace does not have.
   rpc CreateSandboxTemplate(CreateSandboxTemplateRequest) returns (CreateSandboxTemplateResponse) {
     option (operation_tier) = OPERATION_TIER_CHANGE;
   }
@@ -171,11 +171,11 @@ service SandboxService {
   // first attempt made, and creates nothing new. The same request_id with other
   // fields, or in another Workspace of the Organization, is ALREADY_EXISTS.
   //
-  // A Sandbox starts with the template's File Systems attached unless the request
-  // says otherwise (see file_systems on the request). A Sandbox with a File System
+  // A Sandbox starts with the template's Shared File Systems attached unless the request
+  // says otherwise (see file_systems on the request). A Sandbox with a Shared File System
   // starts from the template's disk without its saved memory: the programs start
-  // anew, so the start takes longer. A create that attaches a File System is
-  // refused with NOT_FOUND for a File System that the Sandbox's Workspace does not
+  // anew, so the start takes longer. A create that attaches a Shared File System is
+  // refused with NOT_FOUND for a Shared File System that the Sandbox's Workspace does not
   // have, with INVALID_ARGUMENT for a list that breaks a rule of SandboxFileSystem
   // or comes with without_file_systems, and with FAILED_PRECONDITION for a File
   // System in another Location or not ACTIVE or DEGRADED. The message names the
@@ -229,7 +229,7 @@ service SandboxService {
   // is taken between this answer and the start, the Sandbox stays PAUSED with the
   // reason LOCATION_FULL. Idempotent for a Sandbox that is RUNNING.
   //
-  // FAILED_PRECONDITION also while an attached File System cannot be used (the
+  // FAILED_PRECONDITION also while an attached Shared File System cannot be used (the
   // message names it).
   rpc ResumeSandbox(ResumeSandboxRequest) returns (ResumeSandboxResponse) {
     option (operation_tier) = OPERATION_TIER_CHANGE;
@@ -250,11 +250,11 @@ service SandboxService {
   // same Sandboxes; the same request_id with another source or count is
   // ALREADY_EXISTS.
   //
-  // A copy also starts with the source's attached File Systems. A File System is
+  // A copy also starts with the source's attached Shared File Systems. A Shared File System is
   // shared, never copied: the copies and the source see the same files. A copy that
-  // only reads a File System its source writes (read_only_file_system_ids) keeps
+  // only reads a Shared File System its source writes (read_only_file_system_ids) keeps
   // the source's files but not its memory: its programs start again.
-  // FAILED_PRECONDITION also when an attached File System cannot be used now.
+  // FAILED_PRECONDITION also when an attached Shared File System cannot be used now.
   // read_only_file_system_ids counts among the fields a repeat must send unchanged.
   rpc ForkSandbox(ForkSandboxRequest) returns (ForkSandboxResponse) {
     option (operation_tier) = OPERATION_TIER_CHANGE;
@@ -279,14 +279,14 @@ service SandboxService {
   rpc SetSandboxEgressPolicy(SetSandboxEgressPolicyRequest) returns (SetSandboxEgressPolicyResponse) {
     option (operation_tier) = OPERATION_TIER_CHANGE;
   }
-  // SetSandboxFileSystems replaces the list of File Systems attached to a PAUSED
-  // Sandbox as a whole; an empty list detaches them all. No file in a File System
+  // SetSandboxFileSystems replaces the list of Shared File Systems attached to a PAUSED
+  // Sandbox as a whole; an empty list detaches them all. No file in a Shared File System
   // is deleted. The list applies at the next resume. When anything in the list
   // changed, access included, that resume keeps the Sandbox's own files but not
   // its memory: its programs start again. Idempotent.
   //
   // INVALID_ARGUMENT for a list that breaks a rule of SandboxFileSystem, and the
-  // message names the rule. NOT_FOUND for a File System that the Sandbox's
+  // message names the rule. NOT_FOUND for a Shared File System that the Sandbox's
   // Workspace does not have. FAILED_PRECONDITION while the Sandbox is not PAUSED
   // or is being resumed, and, for a list that adds or changes one, when a File
   // System of it is in another Location or is not ACTIVE or DEGRADED. A list that
@@ -307,7 +307,7 @@ service SandboxService {
   // INVALID_ARGUMENT for more than 4 networks, one named twice, or two whose address
   // ranges overlap. NOT_FOUND for a Private Network that the Sandbox's Workspace
   // does not have. FAILED_PRECONDITION when a network the list adds is in another
-  // Location, is not READY, belongs to a File System, or has no free address left
+  // Location, is not READY, belongs to a Shared File System, or has no free address left
   // for its gateway, or when the Sandbox is neither RUNNING nor PAUSED. A list that
   // only detaches is accepted whatever the state of the networks it keeps.
   rpc SetSandboxPrivateNetworks(SetSandboxPrivateNetworksRequest) returns (SetSandboxPrivateNetworksResponse) {
@@ -661,7 +661,7 @@ enum LogStream {
 // its class is INVALID_ARGUMENT, and the message names them.
 //
 // A new Sandbox of the code class has 1, 2, 4, 8 or 16 vCPUs with 2, 3 or 4 GiB of
-// memory for each, and a disk of 4 GiB to 40 GiB for each vCPU. A
+// memory for each, and a disk of 2 GiB to 40 GiB for each vCPU. A
 // template saved with another size can still be used with its own size. A Computer
 // Sandbox comes only in the sizes GetSandboxQuota lists, each with a disk included;
 // a larger disk can be chosen.
@@ -754,7 +754,7 @@ message Sandbox {
   string currency = 29;
   // What holds the Sandbox's payer from running it now (NONE while it may run). `state_reason` says who paused the Sandbox and why.
   SandboxStop stop = 30;
-  // The File Systems attached to the Sandbox, in the order of their paths. access
+  // The Shared File Systems attached to the Sandbox, in the order of their paths. access
   // is always READ_WRITE or READ_ONLY here.
   repeated SandboxFileSystem file_systems = 31;
   // Set while the Sandbox is RUNNING and the last pause of it, yours or one made for you, was refused: it could not be paused,
@@ -764,18 +764,18 @@ message Sandbox {
   // Set while `state_reason` is SAVED_STATE_TOO_OLD: state saved before this time is
   // not restored.
   optional google.protobuf.Timestamp saved_state_refused_before = 33;
-  // The attached File System that kept the last resume from running (its id).
+  // The attached Shared File System that kept the last resume from running (its id).
   // Set only while state_reason is RESUME_FAILED for that cause.
   optional string resume_refused_by_file_system_id = 34;
   // True while `stop` is BALANCE_STOPPED because a card payment is disputed. False
   // for a spending limit or a missing paying account.
   bool card_payment_disputed = 35;
-  // The attached File Systems (their ids) whose folder does not answer in this
+  // The attached Shared File Systems (their ids) whose folder does not answer in this
   // run of the Sandbox. To get a folder back, end the programs that use it, then
   // pause and resume the Sandbox; file locks and data not yet sent are lost.
   // Empty unless the Sandbox is RUNNING.
   repeated string disconnected_file_system_ids = 36;
-  // The attached File System that kept the last pause from being done (its id).
+  // The attached Shared File System that kept the last pause from being done (its id).
   // Set only while pause_refused_at is set for that cause.
   optional string pause_refused_by_file_system_id = 37;
   // Set with pause_refused_at when the cause is the disk: the Sandbox's files claim
@@ -841,12 +841,12 @@ message SandboxFileCopy {
   int64 copied_bytes = 2;
 }
 
-// What a Sandbox may do with the files of an attached File System.
+// What a Sandbox may do with the files of an attached Shared File System.
 enum SandboxFileSystemAccess {
   // READ_WRITE.
   SANDBOX_FILE_SYSTEM_ACCESS_UNSPECIFIED = 0;
   SANDBOX_FILE_SYSTEM_ACCESS_READ_WRITE = 1;
-  // A write in the File System's folder fails.
+  // A write in the Shared File System's folder fails.
   SANDBOX_FILE_SYSTEM_ACCESS_READ_ONLY = 2;
 }
 
@@ -889,21 +889,21 @@ message SandboxPrivateNetwork {
   repeated uint32 accepted_ports = 4;
 }
 
-// A File System (FileSystemService) attached to a Sandbox. The Sandbox sees the
-// File System's files in the folder `path`: the same files as every other Sandbox
-// and Server that uses the File System. The files belong to the File System, so
+// A Shared File System (FileSystemService) attached to a Sandbox. The Sandbox sees the
+// Shared File System's files in the folder `path`: the same files as every other Sandbox
+// and Server that uses the Shared File System. The files belong to the Shared File System, so
 // pausing, forking or deleting a Sandbox deletes none of them, and the File
-// System is billed as it is without a Sandbox. A File System with a Sandbox
+// System is billed as it is without a Sandbox. A Shared File System with a Sandbox
 // attached, a paused one included, cannot be deleted.
 //
-// A list of them holds at most 4, and each File System once. A list that breaks a
+// A list of them holds at most 4, and each Shared File System once. A list that breaks a
 // rule is INVALID_ARGUMENT, and the message names the rule.
 //
-// A Sandbox of either class can have File Systems. In one of class computer, at
+// A Sandbox of either class can have Shared File Systems. In one of class computer, at
 // most 64 programs of one Sandbox can wait for file locks at a time: with more,
 // one of them gets "No locks available".
 message SandboxFileSystem {
-  // The File System. It is in the Sandbox's Workspace and Location, and ACTIVE or
+  // The Shared File System. It is in the Sandbox's Workspace and Location, and ACTIVE or
   // DEGRADED when it is attached.
   string file_system_id = 1;
   // Where the Sandbox sees it: an absolute path of at most 255 bytes, other than
@@ -1040,7 +1040,7 @@ message SandboxTemplate {
   google.protobuf.Timestamp created_at = 11;
   // Set once the template is deleted.
   optional google.protobuf.Timestamp deleted_at = 12;
-  // The File Systems a Sandbox made from this template has attached, unless the
+  // The Shared File Systems a Sandbox made from this template has attached, unless the
   // create says otherwise.
   repeated SandboxFileSystem file_systems = 13;
   // Set when the published version was saved from a Sandbox's disk: a Sandbox of
@@ -1065,8 +1065,8 @@ message SandboxTemplateSettings {
   // The egress policy a Sandbox made from the template starts with. Absent means
   // an open policy: ALLOW, no rules.
   SandboxEgressPolicy default_egress_policy = 6;
-  // The File Systems a Sandbox made from the template has attached, unless the
-  // create says otherwise. Each is a File System of the template's Workspace; its
+  // The Shared File Systems a Sandbox made from the template has attached, unless the
+  // create says otherwise. Each is a Shared File System of the template's Workspace; its
   // Location and state are checked when a Sandbox is created. See
   // SandboxFileSystem for the rules.
   repeated SandboxFileSystem file_systems = 7;
@@ -1432,10 +1432,10 @@ message CreateSandboxRequest {
   // The Sandbox's starting egress policy, checked as SetSandboxEgressPolicy
   // checks it. Leave it out to start from the template's. See SandboxEgressPolicy.
   optional SandboxEgressPolicy egress_policy = 12;
-  // The File Systems to attach (see SandboxFileSystem). A list that is not empty
+  // The Shared File Systems to attach (see SandboxFileSystem). A list that is not empty
   // takes the place of the template's; an empty one attaches the template's.
   repeated SandboxFileSystem file_systems = 13;
-  // Attaches no File System, whatever the template names. INVALID_ARGUMENT
+  // Attaches no Shared File System, whatever the template names. INVALID_ARGUMENT
   // together with file_systems.
   bool without_file_systems = 14;
   // The tier to run on, for good. Unset is Standard. INVALID_ARGUMENT where the
@@ -1491,7 +1491,7 @@ message ForkSandboxRequest {
   // A UUID the caller makes up for this attempt and sends again unchanged on a
   // retry. Required.
   string request_id = 3;
-  // Attached File Systems of the source that the copies get READ_ONLY. The
+  // Attached Shared File Systems of the source that the copies get READ_ONLY. The
   // others keep the source's access. A copy whose access differs from the
   // source's starts its programs again (see ForkSandbox). INVALID_ARGUMENT for an
   // id that is not attached to the source.
@@ -1556,7 +1556,7 @@ message SetSandboxPrivateNetworkPortsResponse {
 
 message SetSandboxFileSystemsRequest {
   string sandbox_id = 1;
-  // The whole new list. Empty detaches every File System.
+  // The whole new list. Empty detaches every Shared File System.
   repeated SandboxFileSystem file_systems = 2;
 }
 
