@@ -553,6 +553,22 @@ enum SandboxCpu {
   SANDBOX_CPU_PERFORMANCE = 2;
 }
 
+// The setup commands (onCreateCommand, updateContentCommand and
+// postCreateCommand) of a devcontainer.json. They run once, at the Sandbox's
+// first start, beside everything else the Sandbox does.
+enum SandboxSetupState {
+  // The Sandbox has no setup commands, or their state is not known.
+  SANDBOX_SETUP_STATE_UNSPECIFIED = 0;
+  SANDBOX_SETUP_STATE_RUNNING = 1;
+  SANDBOX_SETUP_STATE_DONE = 2;
+  // A command failed. The later ones did not run, and none runs again by
+  // itself.
+  SANDBOX_SETUP_STATE_FAILED = 3;
+  // The Sandbox stopped, or its disk was copied, before the commands ended.
+  // They are not run again.
+  SANDBOX_SETUP_STATE_INTERRUPTED = 4;
+}
+
 // The standing of an Organization for Sandboxes. It sets the default quotas of its
 // Workspaces. A new Organization is NEW; Phron moves it to STANDARD.
 enum SandboxStanding {
@@ -792,6 +808,9 @@ message Sandbox {
   SandboxCpu cpu = 49;
   // The Private Networks the Sandbox is attached to, by id.
   repeated SandboxPrivateNetwork private_networks = 50;
+  // How the setup commands of the devcontainer.json of the Sandbox's template
+  // stand. Their output is in /var/lib/phron/setup/log inside the Sandbox.
+  SandboxSetupState setup_state = 51;
 }
 
 // How far the copy of a paused Sandbox's files has come.
