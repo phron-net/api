@@ -676,7 +676,7 @@ message SandboxSize {
   // the requested vCPUs allow when that is less. A fork and a resume keep the disk
   // the Sandbox has.
   // For a Computer Sandbox: from the disk its size includes up to 33 GiB for each
-  // vCPU, at most 160, and never less than the included one. Absent, it is the
+  // vCPU, at most 240, and never less than the included one. Absent, it is the
   // included one. Only the GiB above the included disk are billed, per GiB-hour
   // while it runs (SandboxRates.disk_gib_hour).
   // A version saved from a Sandbox has that Sandbox's disk and no other: absent in
