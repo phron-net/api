@@ -90,6 +90,9 @@ const (
 	// SandboxServiceSetSandboxPrivateNetworksProcedure is the fully-qualified name of the
 	// SandboxService's SetSandboxPrivateNetworks RPC.
 	SandboxServiceSetSandboxPrivateNetworksProcedure = "/zonhoren.phron.v1.SandboxService/SetSandboxPrivateNetworks"
+	// SandboxServiceSetSandboxPrivateNetworkPortsProcedure is the fully-qualified name of the
+	// SandboxService's SetSandboxPrivateNetworkPorts RPC.
+	SandboxServiceSetSandboxPrivateNetworkPortsProcedure = "/zonhoren.phron.v1.SandboxService/SetSandboxPrivateNetworkPorts"
 	// SandboxServiceListSandboxPortsProcedure is the fully-qualified name of the SandboxService's
 	// ListSandboxPorts RPC.
 	SandboxServiceListSandboxPortsProcedure = "/zonhoren.phron.v1.SandboxService/ListSandboxPorts"
@@ -301,7 +304,8 @@ type SandboxServiceClient interface {
 	// days, counted from creation; 0 removes it. Paused retention is 1 hour to 365 days,
 	// counted from the pause; 0 keeps a paused Sandbox until you delete it. A value
 	// outside its range is INVALID_ARGUMENT and the message gives the range. A lifetime
-	// that has already passed deletes the Sandbox.
+	// that has already passed deletes the Sandbox. It also sets whether a connection
+	// from a Private Network wakes the Sandbox (wake_on_private_network_connection).
 	SetSandboxTimeouts(context.Context, *connect.Request[v1.SetSandboxTimeoutsRequest]) (*connect.Response[v1.SetSandboxTimeoutsResponse], error)
 	// SetSandboxEgressPolicy replaces a Sandbox's egress policy as a whole. The new
 	// policy applies to the running Sandbox: new connections follow it within about
@@ -326,10 +330,12 @@ type SandboxServiceClient interface {
 	// SetSandboxPrivateNetworks replaces the list of Private Networks a Sandbox is
 	// attached to as a whole; an empty list detaches it from all. It works on a
 	// RUNNING and on a PAUSED Sandbox and keeps its memory. A running Sandbox reaches
-	// a network it was attached to within about 10 seconds. After a detach, new
-	// connections are refused and open ones are closed within about 10 seconds; if
-	// Phron cannot check an open connection, it can take up to 10 minutes. See
-	// SandboxPrivateNetwork for what an attached Sandbox can reach. Idempotent.
+	// a network it was attached to within about 10 seconds; the first Sandbox to be
+	// attached to a network takes 1 to 3 minutes. After a detach, new connections are
+	// refused and open ones are closed within about 10 seconds; if Phron cannot check
+	// an open connection, it can take up to 10 minutes. A detach also removes the
+	// ports the Sandbox accepted on that network. See SandboxPrivateNetwork for what
+	// an attached Sandbox can reach. Idempotent.
 	//
 	// INVALID_ARGUMENT for more than 4 networks, one named twice, or two whose address
 	// ranges overlap. NOT_FOUND for a Private Network that the Sandbox's Workspace
@@ -338,6 +344,18 @@ type SandboxServiceClient interface {
 	// for its gateway, or when the Sandbox is neither RUNNING nor PAUSED. A list that
 	// only detaches is accepted whatever the state of the networks it keeps.
 	SetSandboxPrivateNetworks(context.Context, *connect.Request[v1.SetSandboxPrivateNetworksRequest]) (*connect.Response[v1.SetSandboxPrivateNetworksResponse], error)
+	// SetSandboxPrivateNetworkPorts replaces the list of TCP ports a Sandbox accepts
+	// connections on from one Private Network it is attached to; an empty list closes
+	// them all. Servers and Sandboxes on that network connect to the Sandbox's
+	// ipv4_address there (see SandboxPrivateNetwork). It works on a RUNNING and on a
+	// PAUSED Sandbox and keeps its memory. A port taken from the list refuses new
+	// connections, and its open ones are closed, within about 10 seconds. Idempotent.
+	//
+	// INVALID_ARGUMENT for more than 16 ports, one named twice, a port outside 1 to
+	// 65535, or a port that cannot be accepted: 25, 80, 465 and 49983. NOT_FOUND for
+	// a network the Sandbox is not attached to. FAILED_PRECONDITION when the Sandbox
+	// is neither RUNNING nor PAUSED, or the network's range has no free address left.
+	SetSandboxPrivateNetworkPorts(context.Context, *connect.Request[v1.SetSandboxPrivateNetworkPortsRequest]) (*connect.Response[v1.SetSandboxPrivateNetworkPortsResponse], error)
 	// ListSandboxPorts lists the ports the caller has set on a Sandbox, with their
 	// access and URLs. A port not in the list is PRIVATE. The access_token is set for
 	// a caller whose Role may act on the Sandbox, and empty for a read-only caller.
@@ -545,6 +563,12 @@ func NewSandboxServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(sandboxServiceMethods.ByName("SetSandboxPrivateNetworks")),
 			connect.WithClientOptions(opts...),
 		),
+		setSandboxPrivateNetworkPorts: connect.NewClient[v1.SetSandboxPrivateNetworkPortsRequest, v1.SetSandboxPrivateNetworkPortsResponse](
+			httpClient,
+			baseURL+SandboxServiceSetSandboxPrivateNetworkPortsProcedure,
+			connect.WithSchema(sandboxServiceMethods.ByName("SetSandboxPrivateNetworkPorts")),
+			connect.WithClientOptions(opts...),
+		),
 		listSandboxPorts: connect.NewClient[v1.ListSandboxPortsRequest, v1.ListSandboxPortsResponse](
 			httpClient,
 			baseURL+SandboxServiceListSandboxPortsProcedure,
@@ -647,6 +671,7 @@ type sandboxServiceClient struct {
 	setSandboxEgressPolicy        *connect.Client[v1.SetSandboxEgressPolicyRequest, v1.SetSandboxEgressPolicyResponse]
 	setSandboxFileSystems         *connect.Client[v1.SetSandboxFileSystemsRequest, v1.SetSandboxFileSystemsResponse]
 	setSandboxPrivateNetworks     *connect.Client[v1.SetSandboxPrivateNetworksRequest, v1.SetSandboxPrivateNetworksResponse]
+	setSandboxPrivateNetworkPorts *connect.Client[v1.SetSandboxPrivateNetworkPortsRequest, v1.SetSandboxPrivateNetworkPortsResponse]
 	listSandboxPorts              *connect.Client[v1.ListSandboxPortsRequest, v1.ListSandboxPortsResponse]
 	setSandboxPortAccess          *connect.Client[v1.SetSandboxPortAccessRequest, v1.SetSandboxPortAccessResponse]
 	rotateSandboxAccessToken      *connect.Client[v1.RotateSandboxAccessTokenRequest, v1.RotateSandboxAccessTokenResponse]
@@ -756,6 +781,12 @@ func (c *sandboxServiceClient) SetSandboxFileSystems(ctx context.Context, req *c
 // SetSandboxPrivateNetworks calls zonhoren.phron.v1.SandboxService.SetSandboxPrivateNetworks.
 func (c *sandboxServiceClient) SetSandboxPrivateNetworks(ctx context.Context, req *connect.Request[v1.SetSandboxPrivateNetworksRequest]) (*connect.Response[v1.SetSandboxPrivateNetworksResponse], error) {
 	return c.setSandboxPrivateNetworks.CallUnary(ctx, req)
+}
+
+// SetSandboxPrivateNetworkPorts calls
+// zonhoren.phron.v1.SandboxService.SetSandboxPrivateNetworkPorts.
+func (c *sandboxServiceClient) SetSandboxPrivateNetworkPorts(ctx context.Context, req *connect.Request[v1.SetSandboxPrivateNetworkPortsRequest]) (*connect.Response[v1.SetSandboxPrivateNetworkPortsResponse], error) {
+	return c.setSandboxPrivateNetworkPorts.CallUnary(ctx, req)
 }
 
 // ListSandboxPorts calls zonhoren.phron.v1.SandboxService.ListSandboxPorts.
@@ -993,7 +1024,8 @@ type SandboxServiceHandler interface {
 	// days, counted from creation; 0 removes it. Paused retention is 1 hour to 365 days,
 	// counted from the pause; 0 keeps a paused Sandbox until you delete it. A value
 	// outside its range is INVALID_ARGUMENT and the message gives the range. A lifetime
-	// that has already passed deletes the Sandbox.
+	// that has already passed deletes the Sandbox. It also sets whether a connection
+	// from a Private Network wakes the Sandbox (wake_on_private_network_connection).
 	SetSandboxTimeouts(context.Context, *connect.Request[v1.SetSandboxTimeoutsRequest]) (*connect.Response[v1.SetSandboxTimeoutsResponse], error)
 	// SetSandboxEgressPolicy replaces a Sandbox's egress policy as a whole. The new
 	// policy applies to the running Sandbox: new connections follow it within about
@@ -1018,10 +1050,12 @@ type SandboxServiceHandler interface {
 	// SetSandboxPrivateNetworks replaces the list of Private Networks a Sandbox is
 	// attached to as a whole; an empty list detaches it from all. It works on a
 	// RUNNING and on a PAUSED Sandbox and keeps its memory. A running Sandbox reaches
-	// a network it was attached to within about 10 seconds. After a detach, new
-	// connections are refused and open ones are closed within about 10 seconds; if
-	// Phron cannot check an open connection, it can take up to 10 minutes. See
-	// SandboxPrivateNetwork for what an attached Sandbox can reach. Idempotent.
+	// a network it was attached to within about 10 seconds; the first Sandbox to be
+	// attached to a network takes 1 to 3 minutes. After a detach, new connections are
+	// refused and open ones are closed within about 10 seconds; if Phron cannot check
+	// an open connection, it can take up to 10 minutes. A detach also removes the
+	// ports the Sandbox accepted on that network. See SandboxPrivateNetwork for what
+	// an attached Sandbox can reach. Idempotent.
 	//
 	// INVALID_ARGUMENT for more than 4 networks, one named twice, or two whose address
 	// ranges overlap. NOT_FOUND for a Private Network that the Sandbox's Workspace
@@ -1030,6 +1064,18 @@ type SandboxServiceHandler interface {
 	// for its gateway, or when the Sandbox is neither RUNNING nor PAUSED. A list that
 	// only detaches is accepted whatever the state of the networks it keeps.
 	SetSandboxPrivateNetworks(context.Context, *connect.Request[v1.SetSandboxPrivateNetworksRequest]) (*connect.Response[v1.SetSandboxPrivateNetworksResponse], error)
+	// SetSandboxPrivateNetworkPorts replaces the list of TCP ports a Sandbox accepts
+	// connections on from one Private Network it is attached to; an empty list closes
+	// them all. Servers and Sandboxes on that network connect to the Sandbox's
+	// ipv4_address there (see SandboxPrivateNetwork). It works on a RUNNING and on a
+	// PAUSED Sandbox and keeps its memory. A port taken from the list refuses new
+	// connections, and its open ones are closed, within about 10 seconds. Idempotent.
+	//
+	// INVALID_ARGUMENT for more than 16 ports, one named twice, a port outside 1 to
+	// 65535, or a port that cannot be accepted: 25, 80, 465 and 49983. NOT_FOUND for
+	// a network the Sandbox is not attached to. FAILED_PRECONDITION when the Sandbox
+	// is neither RUNNING nor PAUSED, or the network's range has no free address left.
+	SetSandboxPrivateNetworkPorts(context.Context, *connect.Request[v1.SetSandboxPrivateNetworkPortsRequest]) (*connect.Response[v1.SetSandboxPrivateNetworkPortsResponse], error)
 	// ListSandboxPorts lists the ports the caller has set on a Sandbox, with their
 	// access and URLs. A port not in the list is PRIVATE. The access_token is set for
 	// a caller whose Role may act on the Sandbox, and empty for a read-only caller.
@@ -1233,6 +1279,12 @@ func NewSandboxServiceHandler(svc SandboxServiceHandler, opts ...connect.Handler
 		connect.WithSchema(sandboxServiceMethods.ByName("SetSandboxPrivateNetworks")),
 		connect.WithHandlerOptions(opts...),
 	)
+	sandboxServiceSetSandboxPrivateNetworkPortsHandler := connect.NewUnaryHandler(
+		SandboxServiceSetSandboxPrivateNetworkPortsProcedure,
+		svc.SetSandboxPrivateNetworkPorts,
+		connect.WithSchema(sandboxServiceMethods.ByName("SetSandboxPrivateNetworkPorts")),
+		connect.WithHandlerOptions(opts...),
+	)
 	sandboxServiceListSandboxPortsHandler := connect.NewUnaryHandler(
 		SandboxServiceListSandboxPortsProcedure,
 		svc.ListSandboxPorts,
@@ -1351,6 +1403,8 @@ func NewSandboxServiceHandler(svc SandboxServiceHandler, opts ...connect.Handler
 			sandboxServiceSetSandboxFileSystemsHandler.ServeHTTP(w, r)
 		case SandboxServiceSetSandboxPrivateNetworksProcedure:
 			sandboxServiceSetSandboxPrivateNetworksHandler.ServeHTTP(w, r)
+		case SandboxServiceSetSandboxPrivateNetworkPortsProcedure:
+			sandboxServiceSetSandboxPrivateNetworkPortsHandler.ServeHTTP(w, r)
 		case SandboxServiceListSandboxPortsProcedure:
 			sandboxServiceListSandboxPortsHandler.ServeHTTP(w, r)
 		case SandboxServiceSetSandboxPortAccessProcedure:
@@ -1460,6 +1514,10 @@ func (UnimplementedSandboxServiceHandler) SetSandboxFileSystems(context.Context,
 
 func (UnimplementedSandboxServiceHandler) SetSandboxPrivateNetworks(context.Context, *connect.Request[v1.SetSandboxPrivateNetworksRequest]) (*connect.Response[v1.SetSandboxPrivateNetworksResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.SandboxService.SetSandboxPrivateNetworks is not implemented"))
+}
+
+func (UnimplementedSandboxServiceHandler) SetSandboxPrivateNetworkPorts(context.Context, *connect.Request[v1.SetSandboxPrivateNetworkPortsRequest]) (*connect.Response[v1.SetSandboxPrivateNetworkPortsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.SandboxService.SetSandboxPrivateNetworkPorts is not implemented"))
 }
 
 func (UnimplementedSandboxServiceHandler) ListSandboxPorts(context.Context, *connect.Request[v1.ListSandboxPortsRequest]) (*connect.Response[v1.ListSandboxPortsResponse], error) {
