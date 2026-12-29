@@ -167,8 +167,8 @@ type SandboxServiceClient interface {
 	// The same holds for a Dockerfile (BuildSandboxTemplate) and for a later version
 	// (PublishSandboxTemplateVersion).
 	//
-	// INVALID_ARGUMENT also when the list of File Systems breaks a rule of
-	// SandboxFileSystem. NOT_FOUND for a File System the Workspace does not have.
+	// INVALID_ARGUMENT also when the list of Shared File Systems breaks a rule of
+	// SandboxFileSystem. NOT_FOUND for a Shared File System the Workspace does not have.
 	CreateSandboxTemplate(context.Context, *connect.Request[v1.CreateSandboxTemplateRequest]) (*connect.Response[v1.CreateSandboxTemplateResponse], error)
 	// BuildSandboxTemplate creates a Sandbox Template from a Dockerfile: the image
 	// is built into the Workspace's own image registry, and the build becomes the
@@ -224,11 +224,11 @@ type SandboxServiceClient interface {
 	// first attempt made, and creates nothing new. The same request_id with other
 	// fields, or in another Workspace of the Organization, is ALREADY_EXISTS.
 	//
-	// A Sandbox starts with the template's File Systems attached unless the request
-	// says otherwise (see file_systems on the request). A Sandbox with a File System
+	// A Sandbox starts with the template's Shared File Systems attached unless the request
+	// says otherwise (see file_systems on the request). A Sandbox with a Shared File System
 	// starts from the template's disk without its saved memory: the programs start
-	// anew, so the start takes longer. A create that attaches a File System is
-	// refused with NOT_FOUND for a File System that the Sandbox's Workspace does not
+	// anew, so the start takes longer. A create that attaches a Shared File System is
+	// refused with NOT_FOUND for a Shared File System that the Sandbox's Workspace does not
 	// have, with INVALID_ARGUMENT for a list that breaks a rule of SandboxFileSystem
 	// or comes with without_file_systems, and with FAILED_PRECONDITION for a File
 	// System in another Location or not ACTIVE or DEGRADED. The message names the
@@ -272,7 +272,7 @@ type SandboxServiceClient interface {
 	// is taken between this answer and the start, the Sandbox stays PAUSED with the
 	// reason LOCATION_FULL. Idempotent for a Sandbox that is RUNNING.
 	//
-	// FAILED_PRECONDITION also while an attached File System cannot be used (the
+	// FAILED_PRECONDITION also while an attached Shared File System cannot be used (the
 	// message names it).
 	ResumeSandbox(context.Context, *connect.Request[v1.ResumeSandboxRequest]) (*connect.Response[v1.ResumeSandboxResponse], error)
 	// ForkSandbox copies a Sandbox into count new Sandboxes, from 1 to 20, that each
@@ -291,11 +291,11 @@ type SandboxServiceClient interface {
 	// same Sandboxes; the same request_id with another source or count is
 	// ALREADY_EXISTS.
 	//
-	// A copy also starts with the source's attached File Systems. A File System is
+	// A copy also starts with the source's attached Shared File Systems. A Shared File System is
 	// shared, never copied: the copies and the source see the same files. A copy that
-	// only reads a File System its source writes (read_only_file_system_ids) keeps
+	// only reads a Shared File System its source writes (read_only_file_system_ids) keeps
 	// the source's files but not its memory: its programs start again.
-	// FAILED_PRECONDITION also when an attached File System cannot be used now.
+	// FAILED_PRECONDITION also when an attached Shared File System cannot be used now.
 	// read_only_file_system_ids counts among the fields a repeat must send unchanged.
 	ForkSandbox(context.Context, *connect.Request[v1.ForkSandboxRequest]) (*connect.Response[v1.ForkSandboxResponse], error)
 	// SetSandboxTimeouts sets a Sandbox's idle timeout, maximum lifetime and paused
@@ -314,14 +314,14 @@ type SandboxServiceClient interface {
 	// It is INVALID_ARGUMENT for a rule that does not parse, for more than 100 rules,
 	// and the message names the rule.
 	SetSandboxEgressPolicy(context.Context, *connect.Request[v1.SetSandboxEgressPolicyRequest]) (*connect.Response[v1.SetSandboxEgressPolicyResponse], error)
-	// SetSandboxFileSystems replaces the list of File Systems attached to a PAUSED
-	// Sandbox as a whole; an empty list detaches them all. No file in a File System
+	// SetSandboxFileSystems replaces the list of Shared File Systems attached to a PAUSED
+	// Sandbox as a whole; an empty list detaches them all. No file in a Shared File System
 	// is deleted. The list applies at the next resume. When anything in the list
 	// changed, access included, that resume keeps the Sandbox's own files but not
 	// its memory: its programs start again. Idempotent.
 	//
 	// INVALID_ARGUMENT for a list that breaks a rule of SandboxFileSystem, and the
-	// message names the rule. NOT_FOUND for a File System that the Sandbox's
+	// message names the rule. NOT_FOUND for a Shared File System that the Sandbox's
 	// Workspace does not have. FAILED_PRECONDITION while the Sandbox is not PAUSED
 	// or is being resumed, and, for a list that adds or changes one, when a File
 	// System of it is in another Location or is not ACTIVE or DEGRADED. A list that
@@ -340,7 +340,7 @@ type SandboxServiceClient interface {
 	// INVALID_ARGUMENT for more than 4 networks, one named twice, or two whose address
 	// ranges overlap. NOT_FOUND for a Private Network that the Sandbox's Workspace
 	// does not have. FAILED_PRECONDITION when a network the list adds is in another
-	// Location, is not READY, belongs to a File System, or has no free address left
+	// Location, is not READY, belongs to a Shared File System, or has no free address left
 	// for its gateway, or when the Sandbox is neither RUNNING nor PAUSED. A list that
 	// only detaches is accepted whatever the state of the networks it keeps.
 	SetSandboxPrivateNetworks(context.Context, *connect.Request[v1.SetSandboxPrivateNetworksRequest]) (*connect.Response[v1.SetSandboxPrivateNetworksResponse], error)
@@ -887,8 +887,8 @@ type SandboxServiceHandler interface {
 	// The same holds for a Dockerfile (BuildSandboxTemplate) and for a later version
 	// (PublishSandboxTemplateVersion).
 	//
-	// INVALID_ARGUMENT also when the list of File Systems breaks a rule of
-	// SandboxFileSystem. NOT_FOUND for a File System the Workspace does not have.
+	// INVALID_ARGUMENT also when the list of Shared File Systems breaks a rule of
+	// SandboxFileSystem. NOT_FOUND for a Shared File System the Workspace does not have.
 	CreateSandboxTemplate(context.Context, *connect.Request[v1.CreateSandboxTemplateRequest]) (*connect.Response[v1.CreateSandboxTemplateResponse], error)
 	// BuildSandboxTemplate creates a Sandbox Template from a Dockerfile: the image
 	// is built into the Workspace's own image registry, and the build becomes the
@@ -944,11 +944,11 @@ type SandboxServiceHandler interface {
 	// first attempt made, and creates nothing new. The same request_id with other
 	// fields, or in another Workspace of the Organization, is ALREADY_EXISTS.
 	//
-	// A Sandbox starts with the template's File Systems attached unless the request
-	// says otherwise (see file_systems on the request). A Sandbox with a File System
+	// A Sandbox starts with the template's Shared File Systems attached unless the request
+	// says otherwise (see file_systems on the request). A Sandbox with a Shared File System
 	// starts from the template's disk without its saved memory: the programs start
-	// anew, so the start takes longer. A create that attaches a File System is
-	// refused with NOT_FOUND for a File System that the Sandbox's Workspace does not
+	// anew, so the start takes longer. A create that attaches a Shared File System is
+	// refused with NOT_FOUND for a Shared File System that the Sandbox's Workspace does not
 	// have, with INVALID_ARGUMENT for a list that breaks a rule of SandboxFileSystem
 	// or comes with without_file_systems, and with FAILED_PRECONDITION for a File
 	// System in another Location or not ACTIVE or DEGRADED. The message names the
@@ -992,7 +992,7 @@ type SandboxServiceHandler interface {
 	// is taken between this answer and the start, the Sandbox stays PAUSED with the
 	// reason LOCATION_FULL. Idempotent for a Sandbox that is RUNNING.
 	//
-	// FAILED_PRECONDITION also while an attached File System cannot be used (the
+	// FAILED_PRECONDITION also while an attached Shared File System cannot be used (the
 	// message names it).
 	ResumeSandbox(context.Context, *connect.Request[v1.ResumeSandboxRequest]) (*connect.Response[v1.ResumeSandboxResponse], error)
 	// ForkSandbox copies a Sandbox into count new Sandboxes, from 1 to 20, that each
@@ -1011,11 +1011,11 @@ type SandboxServiceHandler interface {
 	// same Sandboxes; the same request_id with another source or count is
 	// ALREADY_EXISTS.
 	//
-	// A copy also starts with the source's attached File Systems. A File System is
+	// A copy also starts with the source's attached Shared File Systems. A Shared File System is
 	// shared, never copied: the copies and the source see the same files. A copy that
-	// only reads a File System its source writes (read_only_file_system_ids) keeps
+	// only reads a Shared File System its source writes (read_only_file_system_ids) keeps
 	// the source's files but not its memory: its programs start again.
-	// FAILED_PRECONDITION also when an attached File System cannot be used now.
+	// FAILED_PRECONDITION also when an attached Shared File System cannot be used now.
 	// read_only_file_system_ids counts among the fields a repeat must send unchanged.
 	ForkSandbox(context.Context, *connect.Request[v1.ForkSandboxRequest]) (*connect.Response[v1.ForkSandboxResponse], error)
 	// SetSandboxTimeouts sets a Sandbox's idle timeout, maximum lifetime and paused
@@ -1034,14 +1034,14 @@ type SandboxServiceHandler interface {
 	// It is INVALID_ARGUMENT for a rule that does not parse, for more than 100 rules,
 	// and the message names the rule.
 	SetSandboxEgressPolicy(context.Context, *connect.Request[v1.SetSandboxEgressPolicyRequest]) (*connect.Response[v1.SetSandboxEgressPolicyResponse], error)
-	// SetSandboxFileSystems replaces the list of File Systems attached to a PAUSED
-	// Sandbox as a whole; an empty list detaches them all. No file in a File System
+	// SetSandboxFileSystems replaces the list of Shared File Systems attached to a PAUSED
+	// Sandbox as a whole; an empty list detaches them all. No file in a Shared File System
 	// is deleted. The list applies at the next resume. When anything in the list
 	// changed, access included, that resume keeps the Sandbox's own files but not
 	// its memory: its programs start again. Idempotent.
 	//
 	// INVALID_ARGUMENT for a list that breaks a rule of SandboxFileSystem, and the
-	// message names the rule. NOT_FOUND for a File System that the Sandbox's
+	// message names the rule. NOT_FOUND for a Shared File System that the Sandbox's
 	// Workspace does not have. FAILED_PRECONDITION while the Sandbox is not PAUSED
 	// or is being resumed, and, for a list that adds or changes one, when a File
 	// System of it is in another Location or is not ACTIVE or DEGRADED. A list that
@@ -1060,7 +1060,7 @@ type SandboxServiceHandler interface {
 	// INVALID_ARGUMENT for more than 4 networks, one named twice, or two whose address
 	// ranges overlap. NOT_FOUND for a Private Network that the Sandbox's Workspace
 	// does not have. FAILED_PRECONDITION when a network the list adds is in another
-	// Location, is not READY, belongs to a File System, or has no free address left
+	// Location, is not READY, belongs to a Shared File System, or has no free address left
 	// for its gateway, or when the Sandbox is neither RUNNING nor PAUSED. A list that
 	// only detaches is accepted whatever the state of the networks it keeps.
 	SetSandboxPrivateNetworks(context.Context, *connect.Request[v1.SetSandboxPrivateNetworksRequest]) (*connect.Response[v1.SetSandboxPrivateNetworksResponse], error)

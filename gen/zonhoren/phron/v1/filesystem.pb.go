@@ -30,7 +30,7 @@ type QuoteFileSystemRequest struct {
 	Location string `protobuf:"bytes,2,opt,name=location,proto3" json:"location,omitempty"`
 	// The cache size in GiB asked about.
 	CacheSizeGib int32 `protobuf:"varint,3,opt,name=cache_size_gib,json=cacheSizeGib,proto3" json:"cache_size_gib,omitempty"`
-	// Set to quote a resize of this File System; its Workspace and Location then
+	// Set to quote a resize of this Shared File System; its Workspace and Location then
 	// replace the two fields above.
 	FileSystemId  string `protobuf:"bytes,4,opt,name=file_system_id,json=fileSystemId,proto3" json:"file_system_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -99,12 +99,12 @@ type QuoteFileSystemResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The price of the size asked about.
 	Price *FileSystemPrice `protobuf:"bytes,1,opt,name=price,proto3" json:"price,omitempty"`
-	// Whether a File System of this size can be created, or the File System
+	// Whether a Shared File System of this size can be created, or the Shared File System
 	// resized to it, now.
 	Available bool `protobuf:"varint,2,opt,name=available,proto3" json:"available,omitempty"`
 	// Why not, in words for the customer, when available is false.
 	UnavailableReason string `protobuf:"bytes,3,opt,name=unavailable_reason,json=unavailableReason,proto3" json:"unavailable_reason,omitempty"`
-	// The File Systems of the Workspace that are not deleted, and the limit.
+	// The Shared File Systems of the Workspace that are not deleted, and the limit.
 	InUse         int32 `protobuf:"varint,4,opt,name=in_use,json=inUse,proto3" json:"in_use,omitempty"`
 	Limit         int32 `protobuf:"varint,5,opt,name=limit,proto3" json:"limit,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -179,7 +179,7 @@ func (x *QuoteFileSystemResponse) GetLimit() int32 {
 type CreateFileSystemRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID the caller makes up for this attempt. Required. The same request_id
-	// and fields return the same File System; other fields are ALREADY_EXISTS.
+	// and fields return the same Shared File System; other fields are ALREADY_EXISTS.
 	RequestId string `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	// The customer's name, 1 to 63 characters, unique among the Workspace's File
 	// Systems.
@@ -189,7 +189,7 @@ type CreateFileSystemRequest struct {
 	// The Location (Location.id). Required. Never changes afterwards.
 	Location string `protobuf:"bytes,4,opt,name=location,proto3" json:"location,omitempty"`
 	// The name of an existing bucket of the Organization's Object Storage in this
-	// Workspace and Location. Required. One bucket serves one File System.
+	// Workspace and Location. Required. One bucket serves one Shared File System.
 	Bucket string `protobuf:"bytes,5,opt,name=bucket,proto3" json:"bucket,omitempty"`
 	// The reserved cache in GiB: 50 to 2040 in steps of 10, or 2048 (2 TiB).
 	CacheSizeGib int32 `protobuf:"varint,6,opt,name=cache_size_gib,json=cacheSizeGib,proto3" json:"cache_size_gib,omitempty"`
@@ -466,7 +466,7 @@ func (x *ListFileSystemsRequest) GetWorkspaceId() string {
 type ListFileSystemsResponse struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	FileSystems []*FileSystem          `protobuf:"bytes,1,rep,name=file_systems,json=fileSystems,proto3" json:"file_systems,omitempty"`
-	// The most File Systems one Workspace may hold.
+	// The most Shared File Systems one Workspace may hold.
 	Limit         int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -741,7 +741,7 @@ type AttachMountRequest struct {
 	FileSystemId string                 `protobuf:"bytes,1,opt,name=file_system_id,json=fileSystemId,proto3" json:"file_system_id,omitempty"`
 	// The Server (Server.id) to mount on.
 	ServerId string `protobuf:"bytes,2,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
-	// The absolute path in the Server. Empty: /mnt/<File System name>.
+	// The absolute path in the Server. Empty: /mnt/<Shared File System name>.
 	Path          string `protobuf:"bytes,3,opt,name=path,proto3" json:"path,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -932,7 +932,7 @@ func (x *DetachMountResponse) GetMount() *Mount {
 
 type ListMountsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Only this File System's Mounts. At least one of the two filters is required.
+	// Only this Shared File System's Mounts. At least one of the two filters is required.
 	FileSystemId string `protobuf:"bytes,1,opt,name=file_system_id,json=fileSystemId,proto3" json:"file_system_id,omitempty"`
 	// Only this Server's Mounts.
 	ServerId      string `protobuf:"bytes,2,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`

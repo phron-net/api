@@ -867,14 +867,14 @@ func (LogStream) EnumDescriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{12}
 }
 
-// What a Sandbox may do with the files of an attached File System.
+// What a Sandbox may do with the files of an attached Shared File System.
 type SandboxFileSystemAccess int32
 
 const (
 	// READ_WRITE.
 	SandboxFileSystemAccess_SANDBOX_FILE_SYSTEM_ACCESS_UNSPECIFIED SandboxFileSystemAccess = 0
 	SandboxFileSystemAccess_SANDBOX_FILE_SYSTEM_ACCESS_READ_WRITE  SandboxFileSystemAccess = 1
-	// A write in the File System's folder fails.
+	// A write in the Shared File System's folder fails.
 	SandboxFileSystemAccess_SANDBOX_FILE_SYSTEM_ACCESS_READ_ONLY SandboxFileSystemAccess = 2
 )
 
@@ -923,7 +923,7 @@ func (SandboxFileSystemAccess) EnumDescriptor() ([]byte, []int) {
 // its class is INVALID_ARGUMENT, and the message names them.
 //
 // A new Sandbox of the code class has 1, 2, 4, 8 or 16 vCPUs with 2, 3 or 4 GiB of
-// memory for each, and a disk of 4 GiB to 40 GiB for each vCPU. A
+// memory for each, and a disk of 2 GiB to 40 GiB for each vCPU. A
 // template saved with another size can still be used with its own size. A Computer
 // Sandbox comes only in the sizes GetSandboxQuota lists, each with a disk included;
 // a larger disk can be chosen.
@@ -1065,7 +1065,7 @@ type Sandbox struct {
 	Currency string `protobuf:"bytes,29,opt,name=currency,proto3" json:"currency,omitempty"`
 	// What holds the Sandbox's payer from running it now (NONE while it may run). `state_reason` says who paused the Sandbox and why.
 	Stop SandboxStop `protobuf:"varint,30,opt,name=stop,proto3,enum=zonhoren.phron.v1.SandboxStop" json:"stop,omitempty"`
-	// The File Systems attached to the Sandbox, in the order of their paths. access
+	// The Shared File Systems attached to the Sandbox, in the order of their paths. access
 	// is always READ_WRITE or READ_ONLY here.
 	FileSystems []*SandboxFileSystem `protobuf:"bytes,31,rep,name=file_systems,json=fileSystems,proto3" json:"file_systems,omitempty"`
 	// Set while the Sandbox is RUNNING and the last pause of it, yours or one made for you, was refused: it could not be paused,
@@ -1075,18 +1075,18 @@ type Sandbox struct {
 	// Set while `state_reason` is SAVED_STATE_TOO_OLD: state saved before this time is
 	// not restored.
 	SavedStateRefusedBefore *timestamppb.Timestamp `protobuf:"bytes,33,opt,name=saved_state_refused_before,json=savedStateRefusedBefore,proto3,oneof" json:"saved_state_refused_before,omitempty"`
-	// The attached File System that kept the last resume from running (its id).
+	// The attached Shared File System that kept the last resume from running (its id).
 	// Set only while state_reason is RESUME_FAILED for that cause.
 	ResumeRefusedByFileSystemId *string `protobuf:"bytes,34,opt,name=resume_refused_by_file_system_id,json=resumeRefusedByFileSystemId,proto3,oneof" json:"resume_refused_by_file_system_id,omitempty"`
 	// True while `stop` is BALANCE_STOPPED because a card payment is disputed. False
 	// for a spending limit or a missing paying account.
 	CardPaymentDisputed bool `protobuf:"varint,35,opt,name=card_payment_disputed,json=cardPaymentDisputed,proto3" json:"card_payment_disputed,omitempty"`
-	// The attached File Systems (their ids) whose folder does not answer in this
+	// The attached Shared File Systems (their ids) whose folder does not answer in this
 	// run of the Sandbox. To get a folder back, end the programs that use it, then
 	// pause and resume the Sandbox; file locks and data not yet sent are lost.
 	// Empty unless the Sandbox is RUNNING.
 	DisconnectedFileSystemIds []string `protobuf:"bytes,36,rep,name=disconnected_file_system_ids,json=disconnectedFileSystemIds,proto3" json:"disconnected_file_system_ids,omitempty"`
-	// The attached File System that kept the last pause from being done (its id).
+	// The attached Shared File System that kept the last pause from being done (its id).
 	// Set only while pause_refused_at is set for that cause.
 	PauseRefusedByFileSystemId *string `protobuf:"bytes,37,opt,name=pause_refused_by_file_system_id,json=pauseRefusedByFileSystemId,proto3,oneof" json:"pause_refused_by_file_system_id,omitempty"`
 	// Set with pause_refused_at when the cause is the disk: the Sandbox's files claim
@@ -1674,22 +1674,22 @@ func (x *SandboxPrivateNetwork) GetAcceptedPorts() []uint32 {
 	return nil
 }
 
-// A File System (FileSystemService) attached to a Sandbox. The Sandbox sees the
-// File System's files in the folder `path`: the same files as every other Sandbox
-// and Server that uses the File System. The files belong to the File System, so
+// A Shared File System (FileSystemService) attached to a Sandbox. The Sandbox sees the
+// Shared File System's files in the folder `path`: the same files as every other Sandbox
+// and Server that uses the Shared File System. The files belong to the Shared File System, so
 // pausing, forking or deleting a Sandbox deletes none of them, and the File
-// System is billed as it is without a Sandbox. A File System with a Sandbox
+// System is billed as it is without a Sandbox. A Shared File System with a Sandbox
 // attached, a paused one included, cannot be deleted.
 //
-// A list of them holds at most 4, and each File System once. A list that breaks a
+// A list of them holds at most 4, and each Shared File System once. A list that breaks a
 // rule is INVALID_ARGUMENT, and the message names the rule.
 //
-// A Sandbox of either class can have File Systems. In one of class computer, at
+// A Sandbox of either class can have Shared File Systems. In one of class computer, at
 // most 64 programs of one Sandbox can wait for file locks at a time: with more,
 // one of them gets "No locks available".
 type SandboxFileSystem struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The File System. It is in the Sandbox's Workspace and Location, and ACTIVE or
+	// The Shared File System. It is in the Sandbox's Workspace and Location, and ACTIVE or
 	// DEGRADED when it is attached.
 	FileSystemId string `protobuf:"bytes,1,opt,name=file_system_id,json=fileSystemId,proto3" json:"file_system_id,omitempty"`
 	// Where the Sandbox sees it: an absolute path of at most 255 bytes, other than
@@ -2129,7 +2129,7 @@ type SandboxTemplate struct {
 	CreatedAt        *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// Set once the template is deleted.
 	DeletedAt *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=deleted_at,json=deletedAt,proto3,oneof" json:"deleted_at,omitempty"`
-	// The File Systems a Sandbox made from this template has attached, unless the
+	// The Shared File Systems a Sandbox made from this template has attached, unless the
 	// create says otherwise.
 	FileSystems []*SandboxFileSystem `protobuf:"bytes,13,rep,name=file_systems,json=fileSystems,proto3" json:"file_systems,omitempty"`
 	// Set when the published version was saved from a Sandbox's disk: a Sandbox of
@@ -2282,8 +2282,8 @@ type SandboxTemplateSettings struct {
 	// The egress policy a Sandbox made from the template starts with. Absent means
 	// an open policy: ALLOW, no rules.
 	DefaultEgressPolicy *SandboxEgressPolicy `protobuf:"bytes,6,opt,name=default_egress_policy,json=defaultEgressPolicy,proto3" json:"default_egress_policy,omitempty"`
-	// The File Systems a Sandbox made from the template has attached, unless the
-	// create says otherwise. Each is a File System of the template's Workspace; its
+	// The Shared File Systems a Sandbox made from the template has attached, unless the
+	// create says otherwise. Each is a Shared File System of the template's Workspace; its
 	// Location and state are checked when a Sandbox is created. See
 	// SandboxFileSystem for the rules.
 	FileSystems []*SandboxFileSystem `protobuf:"bytes,7,rep,name=file_systems,json=fileSystems,proto3" json:"file_systems,omitempty"`
@@ -4430,10 +4430,10 @@ type CreateSandboxRequest struct {
 	// The Sandbox's starting egress policy, checked as SetSandboxEgressPolicy
 	// checks it. Leave it out to start from the template's. See SandboxEgressPolicy.
 	EgressPolicy *SandboxEgressPolicy `protobuf:"bytes,12,opt,name=egress_policy,json=egressPolicy,proto3,oneof" json:"egress_policy,omitempty"`
-	// The File Systems to attach (see SandboxFileSystem). A list that is not empty
+	// The Shared File Systems to attach (see SandboxFileSystem). A list that is not empty
 	// takes the place of the template's; an empty one attaches the template's.
 	FileSystems []*SandboxFileSystem `protobuf:"bytes,13,rep,name=file_systems,json=fileSystems,proto3" json:"file_systems,omitempty"`
-	// Attaches no File System, whatever the template names. INVALID_ARGUMENT
+	// Attaches no Shared File System, whatever the template names. INVALID_ARGUMENT
 	// together with file_systems.
 	WithoutFileSystems bool `protobuf:"varint,14,opt,name=without_file_systems,json=withoutFileSystems,proto3" json:"without_file_systems,omitempty"`
 	// The tier to run on, for good. Unset is Standard. INVALID_ARGUMENT where the
@@ -4845,7 +4845,7 @@ type ForkSandboxRequest struct {
 	// A UUID the caller makes up for this attempt and sends again unchanged on a
 	// retry. Required.
 	RequestId string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	// Attached File Systems of the source that the copies get READ_ONLY. The
+	// Attached Shared File Systems of the source that the copies get READ_ONLY. The
 	// others keep the source's access. A copy whose access differs from the
 	// source's starts its programs again (see ForkSandbox). INVALID_ARGUMENT for an
 	// id that is not attached to the source.
@@ -5394,7 +5394,7 @@ func (x *SetSandboxPrivateNetworkPortsResponse) GetSandbox() *Sandbox {
 type SetSandboxFileSystemsRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	SandboxId string                 `protobuf:"bytes,1,opt,name=sandbox_id,json=sandboxId,proto3" json:"sandbox_id,omitempty"`
-	// The whole new list. Empty detaches every File System.
+	// The whole new list. Empty detaches every Shared File System.
 	FileSystems   []*SandboxFileSystem `protobuf:"bytes,2,rep,name=file_systems,json=fileSystems,proto3" json:"file_systems,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

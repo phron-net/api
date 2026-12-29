@@ -22,7 +22,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Where a File System is in its life.
+// Where a Shared File System is in its life.
 type FileSystemState int32
 
 const (
@@ -34,7 +34,7 @@ const (
 	// The cache is being grown or shrunk. Mounted Servers keep working.
 	FileSystemState_FILE_SYSTEM_STATE_RESIZING FileSystemState = 3
 	// Serving, but one copy of the cache is missing and is being rebuilt, so
-	// another failure would stop the File System. Files already copied to the
+	// another failure would stop the Shared File System. Files already copied to the
 	// bucket are unaffected.
 	FileSystemState_FILE_SYSTEM_STATE_DEGRADED FileSystemState = 4
 	// Stopped because the Workspace cannot run it: a spending limit stopped it or
@@ -45,7 +45,7 @@ const (
 	// Being removed after DeleteFileSystem, or by the platform because the balance
 	// was used up. The bucket is never part of it.
 	FileSystemState_FILE_SYSTEM_STATE_DELETING FileSystemState = 6
-	// Building it ended without a working File System; whatever was started has
+	// Building it ended without a working Shared File System; whatever was started has
 	// been removed and billing stopped.
 	FileSystemState_FILE_SYSTEM_STATE_FAILED FileSystemState = 7
 )
@@ -106,7 +106,7 @@ type MountState int32
 
 const (
 	MountState_MOUNT_STATE_UNSPECIFIED MountState = 0
-	// Recorded while the Server is stopped. The Server mounts the File System at
+	// Recorded while the Server is stopped. The Server mounts the Shared File System at
 	// its next start.
 	MountState_MOUNT_STATE_ATTACHED MountState = 1
 	// Being removed after DetachMount.
@@ -169,7 +169,7 @@ type FileSystemExport struct {
 	// Files whose copy failed and is being retried.
 	FailedFiles int64 `protobuf:"varint,3,opt,name=failed_files,json=failedFiles,proto3" json:"failed_files,omitempty"`
 	// True when the copies have stopped moving although files are waiting (for
-	// example the bucket refuses writes). A File System with a stalled export
+	// example the bucket refuses writes). A Shared File System with a stalled export
 	// still serves its Mounts.
 	Stalled bool `protobuf:"varint,4,opt,name=stalled,proto3" json:"stalled,omitempty"`
 	// When the oldest waiting file was changed; unset when nothing waits.
@@ -252,18 +252,18 @@ func (x *FileSystemExport) GetLastExportedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// What a File System costs, in the currency of the Wallet that pays for its
+// What a Shared File System costs, in the currency of the Wallet that pays for its
 // Workspace. Money is a decimal string.
 type FileSystemPrice struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The ISO 4217 code every amount here is in.
 	Currency string `protobuf:"bytes,1,opt,name=currency,proto3" json:"currency,omitempty"`
 	// The hourly charge for the reserved cache of the size asked about (for a
-	// File System, its own cache_size_gib), whether the cache is full or not.
+	// Shared File System, its own cache_size_gib), whether the cache is full or not.
 	CacheHourlyPrice string `protobuf:"bytes,2,opt,name=cache_hourly_price,json=cacheHourlyPrice,proto3" json:"cache_hourly_price,omitempty"`
 	// The hourly charge of one GiB of cache, so a client can price any size.
 	CacheGibHourlyPrice string `protobuf:"bytes,3,opt,name=cache_gib_hourly_price,json=cacheGibHourlyPrice,proto3" json:"cache_gib_hourly_price,omitempty"`
-	// The hourly charge for the File System itself, on top of its cache. It may
+	// The hourly charge for the Shared File System itself, on top of its cache. It may
 	// be "0".
 	FileSystemHourlyPrice string `protobuf:"bytes,4,opt,name=file_system_hourly_price,json=fileSystemHourlyPrice,proto3" json:"file_system_hourly_price,omitempty"`
 	// The price of one million file operations above the monthly allowance.
@@ -356,14 +356,14 @@ func (x *FileSystemPrice) GetHourlyPrice() string {
 	return ""
 }
 
-// A File System attached to one Server at a path.
+// A Shared File System attached to one Server at a path.
 type Mount struct {
 	state        protoimpl.MessageState `protogen:"open.v1"`
 	Id           string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	FileSystemId string                 `protobuf:"bytes,2,opt,name=file_system_id,json=fileSystemId,proto3" json:"file_system_id,omitempty"`
 	// The Server (Server.id) that holds it.
 	ServerId string `protobuf:"bytes,3,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
-	// The absolute path in the Server where the File System appears.
+	// The absolute path in the Server where the Shared File System appears.
 	Path          string                 `protobuf:"bytes,4,opt,name=path,proto3" json:"path,omitempty"`
 	State         MountState             `protobuf:"varint,5,opt,name=state,proto3,enum=zonhoren.phron.v1.MountState" json:"state,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
@@ -443,7 +443,7 @@ func (x *Mount) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// A File System: one shared POSIX file tree over a bucket the Organization
+// A Shared File System: one shared POSIX file tree over a bucket the Organization
 // already has in its Object Storage, with a reserved cache in front. It
 // belongs to one Workspace and one Location for good.
 type FileSystem struct {
@@ -457,7 +457,7 @@ type FileSystem struct {
 	// The Location (Location.id) it is in, for good: only Servers of that
 	// Location can attach.
 	Location string `protobuf:"bytes,4,opt,name=location,proto3" json:"location,omitempty"`
-	// The bucket it is made of. Exactly one File System uses a bucket.
+	// The bucket it is made of. Exactly one Shared File System uses a bucket.
 	Bucket string `protobuf:"bytes,5,opt,name=bucket,proto3" json:"bucket,omitempty"`
 	// The reserved cache in GiB (2^30 bytes), billed whether it is full or not.
 	CacheSizeGib int32           `protobuf:"varint,6,opt,name=cache_size_gib,json=cacheSizeGib,proto3" json:"cache_size_gib,omitempty"`
@@ -465,16 +465,16 @@ type FileSystem struct {
 	// Why the state is not ACTIVE, in words for the customer; empty otherwise.
 	StateReason string            `protobuf:"bytes,8,opt,name=state_reason,json=stateReason,proto3" json:"state_reason,omitempty"`
 	Export      *FileSystemExport `protobuf:"bytes,9,opt,name=export,proto3" json:"export,omitempty"`
-	// The Private Network (PrivateNetwork.id) the File System is reachable on.
-	// It is made with the File System, belongs to it alone, and every Mounted
+	// The Private Network (PrivateNetwork.id) the Shared File System is reachable on.
+	// It is made with the Shared File System, belongs to it alone, and every Mounted
 	// Server is attached to it.
 	PrivateNetworkId string `protobuf:"bytes,10,opt,name=private_network_id,json=privateNetworkId,proto3" json:"private_network_id,omitempty"`
-	// The Workspace Key (StorageKey.id) that gives the File System access to the
+	// The Workspace Key (StorageKey.id) that gives the Shared File System access to the
 	// bucket. It is limited to that bucket, named "used by File System <name>",
-	// and cannot be deleted while the File System exists.
+	// and cannot be deleted while the Shared File System exists.
 	StorageKeyId string   `protobuf:"bytes,11,opt,name=storage_key_id,json=storageKeyId,proto3" json:"storage_key_id,omitempty"`
 	Mounts       []*Mount `protobuf:"bytes,12,rep,name=mounts,proto3" json:"mounts,omitempty"`
-	// What the File System costs now.
+	// What the Shared File System costs now.
 	Price         *FileSystemPrice       `protobuf:"bytes,13,opt,name=price,proto3" json:"price,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	unknownFields protoimpl.UnknownFields

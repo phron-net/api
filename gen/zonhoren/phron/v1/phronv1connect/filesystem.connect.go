@@ -69,81 +69,81 @@ const (
 type FileSystemServiceClient interface {
 	// QuoteFileSystem prices a cache size before the customer confirms, in the
 	// currency of the Wallet that pays for the Workspace, and says whether a
-	// File System of that size can be created or resized to now. With
-	// file_system_id it answers a resize of that File System. Safe to call
-	// before any File System exists. INVALID_ARGUMENT for a size that is not
+	// Shared File System of that size can be created or resized to now. With
+	// file_system_id it answers a resize of that Shared File System. Safe to call
+	// before any Shared File System exists. INVALID_ARGUMENT for a size that is not
 	// allowed or an unknown Location.
 	QuoteFileSystem(context.Context, *connect.Request[v1.QuoteFileSystemRequest]) (*connect.Response[v1.QuoteFileSystemResponse], error)
-	// CreateFileSystem creates a File System in a Workspace and Location over a
+	// CreateFileSystem creates a Shared File System in a Workspace and Location over a
 	// bucket of the Organization's Object Storage in that Workspace and Location,
 	// and returns it at once in state PROVISIONING; it is built in the background
-	// and moves to ACTIVE (or FAILED). Phron makes the File System's Private
+	// and moves to ACTIVE (or FAILED). Phron makes the Shared File System's Private
 	// Network and a Workspace Key limited to the bucket, turns versioning on in
 	// the bucket and sets its noncurrent versions to expire after 7 days.
 	// INVALID_ARGUMENT for a cache size that is not allowed (see
 	// FileSystem.cache_size_gib), a name that is not 1 to 63 characters, or an
 	// unknown Location; NOT_FOUND for a Workspace or bucket that is not the
 	// caller's, or a bucket in another Location; ALREADY_EXISTS for a name a live
-	// File System of the Workspace already has, for a bucket another File System
+	// Shared File System of the Workspace already has, for a bucket another Shared File System
 	// already uses, or for a request_id sent before with other fields;
-	// RESOURCE_EXHAUSTED once the Workspace holds its limit of File Systems;
+	// RESOURCE_EXHAUSTED once the Workspace holds its limit of Shared File Systems;
 	// FAILED_PRECONDITION when the Workspace's Spend state does not allow new
-	// spending, when no File System can be created in the Location now, and when
+	// spending, when no Shared File System can be created in the Location now, and when
 	// accepted_hourly_price or accepted_currency differs from what
 	// QuoteFileSystem answers now (the price changed: quote again). Billing of
-	// the cache starts at the first whole hour the File System is ACTIVE.
+	// the cache starts at the first whole hour the Shared File System is ACTIVE.
 	CreateFileSystem(context.Context, *connect.Request[v1.CreateFileSystemRequest]) (*connect.Response[v1.CreateFileSystemResponse], error)
 	GetFileSystem(context.Context, *connect.Request[v1.GetFileSystemRequest]) (*connect.Response[v1.GetFileSystemResponse], error)
-	// ListFileSystems lists the Organization's File Systems that are not deleted
+	// ListFileSystems lists the Organization's Shared File Systems that are not deleted
 	// (or one Workspace's), newest first, with the Workspace's limit.
 	ListFileSystems(context.Context, *connect.Request[v1.ListFileSystemsRequest]) (*connect.Response[v1.ListFileSystemsResponse], error)
 	// ResizeFileSystem grows or shrinks the reserved cache and returns the File
 	// System in state RESIZING; Mounted Servers keep working. The new size is
 	// billed from the hour the change is complete. FAILED_PRECONDITION when the
-	// File System is not ACTIVE, when a shrink would leave less cache than the
-	// files not yet copied to the bucket need (the export in the File System says
+	// Shared File System is not ACTIVE, when a shrink would leave less cache than the
+	// files not yet copied to the bucket need (the export in the Shared File System says
 	// how many files wait; try again once they are copied), when the Workspace's Spend state
 	// does not allow new spending (for a grow), and when accepted_hourly_price
 	// or accepted_currency differs from what QuoteFileSystem answers now.
 	// INVALID_ARGUMENT for a size that is not allowed. Idempotent on request_id,
 	// as CreateFileSystem.
 	ResizeFileSystem(context.Context, *connect.Request[v1.ResizeFileSystemRequest]) (*connect.Response[v1.ResizeFileSystemResponse], error)
-	// DeleteFileSystem removes the File System and its cache and stops its
+	// DeleteFileSystem removes the Shared File System and its cache and stops its
 	// billing. The bucket and every object in it are kept. The Workspace Key
-	// made for the File System is removed with it.
-	// FAILED_PRECONDITION while the File System still has Mounts (detach them
+	// made for the Shared File System is removed with it.
+	// FAILED_PRECONDITION while the Shared File System still has Mounts (detach them
 	// first), and while files not yet copied to the bucket would be lost, unless
 	// discard_unexported_files is set; the reason names how many files wait. Idempotent for
-	// a File System that is already being deleted or gone.
+	// a Shared File System that is already being deleted or gone.
 	//
 	// FAILED_PRECONDITION also while a Sandbox has it attached, a paused one
-	// included (delete the Sandbox or detach the File System from it).
+	// included (delete the Sandbox or detach the Shared File System from it).
 	DeleteFileSystem(context.Context, *connect.Request[v1.DeleteFileSystemRequest]) (*connect.Response[v1.DeleteFileSystemResponse], error)
-	// AttachMount mounts the File System on a Server at a path. The Server must
-	// be STOPPED and in the File System's Workspace and Location
+	// AttachMount mounts the Shared File System on a Server at a path. The Server must
+	// be STOPPED and in the Shared File System's Workspace and Location
 	// (FAILED_PRECONDITION or INVALID_ARGUMENT otherwise); it is attached to the
-	// File System's Private Network, which counts against the Server's limit of
+	// Shared File System's Private Network, which counts against the Server's limit of
 	// networks (RESOURCE_EXHAUSTED), and Phron installs and keeps running the
 	// client that mounts the tree, which comes up at the Server's next start.
-	// The File System must be ACTIVE (or DEGRADED). ALREADY_EXISTS for a path the
+	// The Shared File System must be ACTIVE (or DEGRADED). ALREADY_EXISTS for a path the
 	// Server already uses for another Mount; INVALID_ARGUMENT for a path that is
 	// not absolute or sits inside a system directory; RESOURCE_EXHAUSTED past 64
-	// Mounts of one File System. Idempotent for a Server already holding a Mount
-	// of this File System at the same path.
+	// Mounts of one Shared File System. Idempotent for a Server already holding a Mount
+	// of this Shared File System at the same path.
 	AttachMount(context.Context, *connect.Request[v1.AttachMountRequest]) (*connect.Response[v1.AttachMountResponse], error)
 	// DetachMount removes a Mount. The Server must be STOPPED
 	// (FAILED_PRECONDITION otherwise), so a running process never loses its path.
-	// The Server stays on the File System's Private Network until the customer
+	// The Server stays on the Shared File System's Private Network until the customer
 	// detaches it with DetachServerFromPrivateNetwork. Idempotent for a Mount
 	// that is already being removed or gone.
 	DetachMount(context.Context, *connect.Request[v1.DetachMountRequest]) (*connect.Response[v1.DetachMountResponse], error)
-	// ListMounts lists Mounts, newest first, of one File System or of one Server.
+	// ListMounts lists Mounts, newest first, of one Shared File System or of one Server.
 	ListMounts(context.Context, *connect.Request[v1.ListMountsRequest]) (*connect.Response[v1.ListMountsResponse], error)
-	// ResyncFileSystem makes the File System read the bucket again, so objects
+	// ResyncFileSystem makes the Shared File System read the bucket again, so objects
 	// uploaded straight to the bucket with S3 appear in the tree. Objects
 	// uploaded over S3 do not appear until a resync. It returns at once; files
 	// already in the tree and files not yet copied are untouched. FAILED_PRECONDITION
-	// unless the File System is ACTIVE (or DEGRADED).
+	// unless the Shared File System is ACTIVE (or DEGRADED).
 	ResyncFileSystem(context.Context, *connect.Request[v1.ResyncFileSystemRequest]) (*connect.Response[v1.ResyncFileSystemResponse], error)
 }
 
@@ -289,81 +289,81 @@ func (c *fileSystemServiceClient) ResyncFileSystem(ctx context.Context, req *con
 type FileSystemServiceHandler interface {
 	// QuoteFileSystem prices a cache size before the customer confirms, in the
 	// currency of the Wallet that pays for the Workspace, and says whether a
-	// File System of that size can be created or resized to now. With
-	// file_system_id it answers a resize of that File System. Safe to call
-	// before any File System exists. INVALID_ARGUMENT for a size that is not
+	// Shared File System of that size can be created or resized to now. With
+	// file_system_id it answers a resize of that Shared File System. Safe to call
+	// before any Shared File System exists. INVALID_ARGUMENT for a size that is not
 	// allowed or an unknown Location.
 	QuoteFileSystem(context.Context, *connect.Request[v1.QuoteFileSystemRequest]) (*connect.Response[v1.QuoteFileSystemResponse], error)
-	// CreateFileSystem creates a File System in a Workspace and Location over a
+	// CreateFileSystem creates a Shared File System in a Workspace and Location over a
 	// bucket of the Organization's Object Storage in that Workspace and Location,
 	// and returns it at once in state PROVISIONING; it is built in the background
-	// and moves to ACTIVE (or FAILED). Phron makes the File System's Private
+	// and moves to ACTIVE (or FAILED). Phron makes the Shared File System's Private
 	// Network and a Workspace Key limited to the bucket, turns versioning on in
 	// the bucket and sets its noncurrent versions to expire after 7 days.
 	// INVALID_ARGUMENT for a cache size that is not allowed (see
 	// FileSystem.cache_size_gib), a name that is not 1 to 63 characters, or an
 	// unknown Location; NOT_FOUND for a Workspace or bucket that is not the
 	// caller's, or a bucket in another Location; ALREADY_EXISTS for a name a live
-	// File System of the Workspace already has, for a bucket another File System
+	// Shared File System of the Workspace already has, for a bucket another Shared File System
 	// already uses, or for a request_id sent before with other fields;
-	// RESOURCE_EXHAUSTED once the Workspace holds its limit of File Systems;
+	// RESOURCE_EXHAUSTED once the Workspace holds its limit of Shared File Systems;
 	// FAILED_PRECONDITION when the Workspace's Spend state does not allow new
-	// spending, when no File System can be created in the Location now, and when
+	// spending, when no Shared File System can be created in the Location now, and when
 	// accepted_hourly_price or accepted_currency differs from what
 	// QuoteFileSystem answers now (the price changed: quote again). Billing of
-	// the cache starts at the first whole hour the File System is ACTIVE.
+	// the cache starts at the first whole hour the Shared File System is ACTIVE.
 	CreateFileSystem(context.Context, *connect.Request[v1.CreateFileSystemRequest]) (*connect.Response[v1.CreateFileSystemResponse], error)
 	GetFileSystem(context.Context, *connect.Request[v1.GetFileSystemRequest]) (*connect.Response[v1.GetFileSystemResponse], error)
-	// ListFileSystems lists the Organization's File Systems that are not deleted
+	// ListFileSystems lists the Organization's Shared File Systems that are not deleted
 	// (or one Workspace's), newest first, with the Workspace's limit.
 	ListFileSystems(context.Context, *connect.Request[v1.ListFileSystemsRequest]) (*connect.Response[v1.ListFileSystemsResponse], error)
 	// ResizeFileSystem grows or shrinks the reserved cache and returns the File
 	// System in state RESIZING; Mounted Servers keep working. The new size is
 	// billed from the hour the change is complete. FAILED_PRECONDITION when the
-	// File System is not ACTIVE, when a shrink would leave less cache than the
-	// files not yet copied to the bucket need (the export in the File System says
+	// Shared File System is not ACTIVE, when a shrink would leave less cache than the
+	// files not yet copied to the bucket need (the export in the Shared File System says
 	// how many files wait; try again once they are copied), when the Workspace's Spend state
 	// does not allow new spending (for a grow), and when accepted_hourly_price
 	// or accepted_currency differs from what QuoteFileSystem answers now.
 	// INVALID_ARGUMENT for a size that is not allowed. Idempotent on request_id,
 	// as CreateFileSystem.
 	ResizeFileSystem(context.Context, *connect.Request[v1.ResizeFileSystemRequest]) (*connect.Response[v1.ResizeFileSystemResponse], error)
-	// DeleteFileSystem removes the File System and its cache and stops its
+	// DeleteFileSystem removes the Shared File System and its cache and stops its
 	// billing. The bucket and every object in it are kept. The Workspace Key
-	// made for the File System is removed with it.
-	// FAILED_PRECONDITION while the File System still has Mounts (detach them
+	// made for the Shared File System is removed with it.
+	// FAILED_PRECONDITION while the Shared File System still has Mounts (detach them
 	// first), and while files not yet copied to the bucket would be lost, unless
 	// discard_unexported_files is set; the reason names how many files wait. Idempotent for
-	// a File System that is already being deleted or gone.
+	// a Shared File System that is already being deleted or gone.
 	//
 	// FAILED_PRECONDITION also while a Sandbox has it attached, a paused one
-	// included (delete the Sandbox or detach the File System from it).
+	// included (delete the Sandbox or detach the Shared File System from it).
 	DeleteFileSystem(context.Context, *connect.Request[v1.DeleteFileSystemRequest]) (*connect.Response[v1.DeleteFileSystemResponse], error)
-	// AttachMount mounts the File System on a Server at a path. The Server must
-	// be STOPPED and in the File System's Workspace and Location
+	// AttachMount mounts the Shared File System on a Server at a path. The Server must
+	// be STOPPED and in the Shared File System's Workspace and Location
 	// (FAILED_PRECONDITION or INVALID_ARGUMENT otherwise); it is attached to the
-	// File System's Private Network, which counts against the Server's limit of
+	// Shared File System's Private Network, which counts against the Server's limit of
 	// networks (RESOURCE_EXHAUSTED), and Phron installs and keeps running the
 	// client that mounts the tree, which comes up at the Server's next start.
-	// The File System must be ACTIVE (or DEGRADED). ALREADY_EXISTS for a path the
+	// The Shared File System must be ACTIVE (or DEGRADED). ALREADY_EXISTS for a path the
 	// Server already uses for another Mount; INVALID_ARGUMENT for a path that is
 	// not absolute or sits inside a system directory; RESOURCE_EXHAUSTED past 64
-	// Mounts of one File System. Idempotent for a Server already holding a Mount
-	// of this File System at the same path.
+	// Mounts of one Shared File System. Idempotent for a Server already holding a Mount
+	// of this Shared File System at the same path.
 	AttachMount(context.Context, *connect.Request[v1.AttachMountRequest]) (*connect.Response[v1.AttachMountResponse], error)
 	// DetachMount removes a Mount. The Server must be STOPPED
 	// (FAILED_PRECONDITION otherwise), so a running process never loses its path.
-	// The Server stays on the File System's Private Network until the customer
+	// The Server stays on the Shared File System's Private Network until the customer
 	// detaches it with DetachServerFromPrivateNetwork. Idempotent for a Mount
 	// that is already being removed or gone.
 	DetachMount(context.Context, *connect.Request[v1.DetachMountRequest]) (*connect.Response[v1.DetachMountResponse], error)
-	// ListMounts lists Mounts, newest first, of one File System or of one Server.
+	// ListMounts lists Mounts, newest first, of one Shared File System or of one Server.
 	ListMounts(context.Context, *connect.Request[v1.ListMountsRequest]) (*connect.Response[v1.ListMountsResponse], error)
-	// ResyncFileSystem makes the File System read the bucket again, so objects
+	// ResyncFileSystem makes the Shared File System read the bucket again, so objects
 	// uploaded straight to the bucket with S3 appear in the tree. Objects
 	// uploaded over S3 do not appear until a resync. It returns at once; files
 	// already in the tree and files not yet copied are untouched. FAILED_PRECONDITION
-	// unless the File System is ACTIVE (or DEGRADED).
+	// unless the Shared File System is ACTIVE (or DEGRADED).
 	ResyncFileSystem(context.Context, *connect.Request[v1.ResyncFileSystemRequest]) (*connect.Response[v1.ResyncFileSystemResponse], error)
 }
 

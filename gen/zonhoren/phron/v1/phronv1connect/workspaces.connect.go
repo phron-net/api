@@ -94,7 +94,7 @@ type WorkspaceServiceClient interface {
 	// Suspends a Workspace, for example for an end customer whose account is
 	// on hold. Its Servers answer nothing on the network (the disks and the
 	// addresses are kept), and the Workspace refuses a new Server, a Server that
-	// grows, a new load balancer, File System, Private Network or Object Storage
+	// grows, a new load balancer, Shared File System, Private Network or Object Storage
 	// bucket, with FAILED_PRECONDITION "This Workspace is suspended.". Deleting a
 	// Server, making one smaller, changing its firewall, and starting, stopping
 	// or rebooting it still work; a suspended Server stays cut off through each
@@ -308,7 +308,7 @@ type WorkspaceServiceHandler interface {
 	// Suspends a Workspace, for example for an end customer whose account is
 	// on hold. Its Servers answer nothing on the network (the disks and the
 	// addresses are kept), and the Workspace refuses a new Server, a Server that
-	// grows, a new load balancer, File System, Private Network or Object Storage
+	// grows, a new load balancer, Shared File System, Private Network or Object Storage
 	// bucket, with FAILED_PRECONDITION "This Workspace is suspended.". Deleting a
 	// Server, making one smaller, changing its firewall, and starting, stopping
 	// or rebooting it still work; a suspended Server stays cut off through each
