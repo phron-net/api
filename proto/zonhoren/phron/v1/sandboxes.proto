@@ -21,10 +21,11 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // Besides an access token, this service takes a Phron API Key, as
 // `Authorization: Bearer <key>`. A key acts for the member who made it, in the
 // key's Workspace only and with what that member may do there now. An empty
-// workspace_id means the key's Workspace. A key cannot name a File System in a
-// call, but can read and write the File Systems a Sandbox or its template already
-// attaches. It cannot make a template from a file in a bucket, and calls no other
-// service.
+// workspace_id means the key's Workspace. A key cannot name a File System or a
+// Private Network in a call, but can read and write the File Systems a Sandbox or
+// its template already attaches, and reach the Private Networks: a Sandbox a key
+// creates from a template is attached to what the template names. It cannot make a
+// template from a file in a bucket, and calls no other service.
 //
 // Calls that change a Sandbox return as soon as the request is accepted, with
 // the Sandbox in the state it has at that moment. The Sandbox reaches its next
@@ -290,6 +291,23 @@ service SandboxService {
   // System of it is in another Location or is not ACTIVE or DEGRADED. A list that
   // only detaches is accepted whatever the state of those it keeps.
   rpc SetSandboxFileSystems(SetSandboxFileSystemsRequest) returns (SetSandboxFileSystemsResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
+  // SetSandboxPrivateNetworks replaces the list of Private Networks a Sandbox is
+  // attached to as a whole; an empty list detaches it from all. It works on a
+  // RUNNING and on a PAUSED Sandbox and keeps its memory. A running Sandbox reaches
+  // a network it was attached to within about 10 seconds. After a detach, new
+  // connections are refused and open ones are closed within about 10 seconds; if
+  // Phron cannot check an open connection, it can take up to 10 minutes. See
+  // SandboxPrivateNetwork for what an attached Sandbox can reach. Idempotent.
+  //
+  // INVALID_ARGUMENT for more than 4 networks, one named twice, or two whose address
+  // ranges overlap. NOT_FOUND for a Private Network that the Sandbox's Workspace
+  // does not have. FAILED_PRECONDITION when a network the list adds is in another
+  // Location, is not READY, belongs to a File System, or has no free address left
+  // for its gateway, or when the Sandbox is neither RUNNING nor PAUSED. A list that
+  // only detaches is accepted whatever the state of the networks it keeps.
+  rpc SetSandboxPrivateNetworks(SetSandboxPrivateNetworksRequest) returns (SetSandboxPrivateNetworksResponse) {
     option (operation_tier) = OPERATION_TIER_CHANGE;
   }
   // ListSandboxPorts lists the ports the caller has set on a Sandbox, with their
@@ -758,6 +776,8 @@ message Sandbox {
   // Set on a PAUSED Sandbox whose last resume did not work: when it failed. `state_reason` says what you can do now.
   // Absent once a resume or a pause is asked again, and once the Sandbox runs.
   optional google.protobuf.Timestamp resume_failed_at = 48;
+  // The Private Networks the Sandbox is attached to, by id.
+  repeated SandboxPrivateNetwork private_networks = 50;
 }
 
 // How far the copy of a paused Sandbox's files has come.
@@ -775,6 +795,33 @@ enum SandboxFileSystemAccess {
   SANDBOX_FILE_SYSTEM_ACCESS_READ_WRITE = 1;
   // A write in the File System's folder fails.
   SANDBOX_FILE_SYSTEM_ACCESS_READ_ONLY = 2;
+}
+
+// A Private Network (ServerService) a Sandbox is attached to. The Sandbox opens
+// TCP connections and sends UDP to the Servers on the network, at their addresses
+// there. Ping does not work. A Server cannot open a connection to the Sandbox, and
+// two Sandboxes do not reach each other over the network. Ports 25 and 465 are
+// closed towards a Private Network too, for TCP and UDP, whatever the policy;
+// port 587 follows the policy. Up to 250 Mbit/s each way for one Sandbox, and
+// up to 500 Mbit/s for all the Sandboxes on a network together. Several
+// Sandboxes may have to share 250 Mbit/s.
+//
+// The Sandbox has no address of its own on the network: a Server sees its
+// connections come from one of gateway_addresses. The rules of the Sandbox's egress
+// policy that name addresses apply to the network too; a policy whose default is
+// DENY needs an allow rule for the addresses to reach. A rule that names a domain
+// does not apply.
+//
+// A Phron API Key cannot name a Private Network. A Sandbox that a key creates
+// from a template is attached to the networks the template names.
+message SandboxPrivateNetwork {
+  // The Private Network. It is in the Sandbox's Workspace and Location.
+  string private_network_id = 1;
+  // The addresses connections from Sandboxes come from, the same for every Sandbox
+  // on the network, for the firewall of a Server: two IPv4 addresses, and two IPv6
+  // ones too when the network has an IPv6 range. They stay for as long as the
+  // network exists.
+  repeated string gateway_addresses = 2;
 }
 
 // A File System (FileSystemService) attached to a Sandbox. The Sandbox sees the
@@ -869,14 +916,17 @@ message SandboxPort {
 //
 // Phron's floor applies above every policy and cannot be changed. Private and
 // reserved address ranges, Phron's own networks, and outgoing mail on ports 25 and
-// 465 are closed in every Sandbox.
+// 465 are closed in every Sandbox. The one exception is the ranges of the Private
+// Networks a Sandbox is attached to (SandboxPrivateNetwork): there the rules that
+// name addresses, or no destination, decide every port but 25 and 465, 80 and 443
+// included, and a domain rule does not apply.
 //
 // A refused connection fails: connecting can succeed and the connection then be
 // reset, and an HTTP request refused by a domain rule gets status 403. The
 // PLATFORM log stream gets a line that names the destination and the reason:
 // "Outgoing mail on ports 25 and 465 is closed in every Sandbox.", "Private network
-// addresses cannot be reached from a Sandbox.", or "This Sandbox's egress policy
-// does not allow this connection." Lines are limited in number, so a repeated
+// addresses cannot be reached from a Sandbox, except those of a Private Network
+// attached to it.", or "This Sandbox's egress policy does not allow this connection." Lines are limited in number, so a repeated
 // refusal does not add one each time. A lookup that fails under DENY adds none, and
 // neither do bytes that are not HTTP or TLS refused on port 80 or 443.
 message SandboxEgressPolicy {
@@ -931,6 +981,8 @@ message SandboxTemplate {
   // Set when the published version was saved from a Sandbox's disk: a Sandbox of
   // it has a disk of this many GiB and no other. Zero when the disk is chosen.
   int32 saved_disk_gib = 14;
+  // See SandboxTemplateSettings.private_network_ids.
+  repeated string private_network_ids = 15;
 }
 
 // The settings every new template carries.
@@ -953,6 +1005,10 @@ message SandboxTemplateSettings {
   // Location and state are checked when a Sandbox is created. See
   // SandboxFileSystem for the rules.
   repeated SandboxFileSystem file_systems = 7;
+  // The Private Networks (their ids) a Sandbox made from the template is attached
+  // to, unless its create says otherwise. A create in another Location, or after a
+  // network was deleted, is refused unless it names other networks or none.
+  repeated string private_network_ids = 8;
 }
 
 // An OCI image a template version boots from.
@@ -1317,6 +1373,13 @@ message CreateSandboxRequest {
   // Attaches no File System, whatever the template names. INVALID_ARGUMENT
   // together with file_systems.
   bool without_file_systems = 14;
+  // The Private Networks to attach to, by id, at most 4; checked as
+  // SetSandboxPrivateNetworks checks them. A list that is not empty takes the place
+  // of the template's; an empty one attaches to the template's.
+  repeated string private_network_ids = 16;
+  // Attaches to no Private Network, whatever the template names. INVALID_ARGUMENT
+  // together with private_network_ids.
+  bool without_private_networks = 17;
 }
 
 message CreateSandboxResponse {
@@ -1395,6 +1458,16 @@ message SetSandboxEgressPolicyRequest {
 }
 
 message SetSandboxEgressPolicyResponse {
+  Sandbox sandbox = 1;
+}
+
+message SetSandboxPrivateNetworksRequest {
+  string sandbox_id = 1;
+  // The ids of the whole new list. Empty detaches the Sandbox from every network.
+  repeated string private_network_ids = 2;
+}
+
+message SetSandboxPrivateNetworksResponse {
   Sandbox sandbox = 1;
 }
 

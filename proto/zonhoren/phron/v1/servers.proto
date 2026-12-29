@@ -547,8 +547,9 @@ service ServerService {
     option (operation_tier) = OPERATION_TIER_CHANGE;
   }
   // DeletePrivateNetwork removes a Private Network. FAILED_PRECONDITION while
-  // any Server is attached (detach them first). Idempotent for a network that
-  // is already being deleted or gone.
+  // any Server or Sandbox is attached, a paused Sandbox included (detach them, or
+  // delete the Sandbox, first). Idempotent for a network that is already being
+  // deleted or gone.
   rpc DeletePrivateNetwork(DeletePrivateNetworkRequest) returns (DeletePrivateNetworkResponse) {
     option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
   }
