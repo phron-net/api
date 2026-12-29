@@ -6871,10 +6871,10 @@ func (x *GetSandboxQuotaResponse) GetPerformanceLocations() []string {
 	return nil
 }
 
-// One size of a Computer Sandbox. Its price covers its vCPUs, its memory and the
-// disk it includes: a running Computer Sandbox is billed by the second at this
-// price, and neither its memory nor that disk is billed on top. A larger disk adds
-// the GiB above the included one at SandboxRates.disk_gib_hour. The kept state of a
+// One size of a Computer Sandbox. A running one is billed by the second for each of
+// its vCPUs and each GiB of its memory; hourly_rate is their sum for this size, and
+// the disk it includes is not billed. A larger disk adds the GiB above the included
+// one at SandboxRates.disk_gib_hour. The kept state of a
 // paused one and its outbound traffic are billed as those of any Sandbox.
 type ComputerSandboxSize struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -6884,9 +6884,11 @@ type ComputerSandboxSize struct {
 	DiskGib int32 `protobuf:"varint,2,opt,name=disk_gib,json=diskGib,proto3" json:"disk_gib,omitempty"`
 	// The price of one running hour, before tax, a decimal string, in the currency of
 	// the Wallet that pays for the Workspace (USD while no Wallet pays). Empty while no
-	// price is set in that currency.
+	// price is set in that currency, and for a size that only the Performance tier has:
+	// a Sandbox of that size without the tier is refused.
 	HourlyRate string `protobuf:"bytes,3,opt,name=hourly_rate,json=hourlyRate,proto3" json:"hourly_rate,omitempty"`
-	// The ISO 4217 code of hourly_rate. Empty while hourly_rate is.
+	// The ISO 4217 code of hourly_rate and performance_hourly_rate. Empty while both
+	// are.
 	Currency string `protobuf:"bytes,4,opt,name=currency,proto3" json:"currency,omitempty"`
 	// hourly_rate for the Performance tier, in the same currency. Empty while that
 	// tier is not offered for Computer Sandboxes or has no price in the currency.
