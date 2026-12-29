@@ -1148,10 +1148,15 @@ type Sandbox struct {
 	StoppedUnexpectedlyAt *timestamppb.Timestamp `protobuf:"bytes,53,opt,name=stopped_unexpectedly_at,json=stoppedUnexpectedlyAt,proto3,oneof" json:"stopped_unexpectedly_at,omitempty"`
 	// Set only when the Sandbox's files are older than that stop: it has, or its next
 	// resume has, its files as they were at this time, and changes made to them after it
-	// are lost. Unset when the files were kept. Set only with `stopped_unexpectedly_at`.
-	FilesAsOf     *timestamppb.Timestamp `protobuf:"bytes,54,opt,name=files_as_of,json=filesAsOf,proto3,oneof" json:"files_as_of,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// are lost. Unset when the files were kept, and when `files_may_be_missing` is true.
+	// Set only with `stopped_unexpectedly_at`.
+	FilesAsOf *timestamppb.Timestamp `protobuf:"bytes,54,opt,name=files_as_of,json=filesAsOf,proto3,oneof" json:"files_as_of,omitempty"`
+	// True when some of the latest changes to the files may be missing after that stop,
+	// and from which time is not known: check the files. Set only with
+	// `stopped_unexpectedly_at`.
+	FilesMayBeMissing bool `protobuf:"varint,55,opt,name=files_may_be_missing,json=filesMayBeMissing,proto3" json:"files_may_be_missing,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Sandbox) Reset() {
@@ -1539,6 +1544,13 @@ func (x *Sandbox) GetFilesAsOf() *timestamppb.Timestamp {
 		return x.FilesAsOf
 	}
 	return nil
+}
+
+func (x *Sandbox) GetFilesMayBeMissing() bool {
+	if x != nil {
+		return x.FilesMayBeMissing
+	}
+	return false
 }
 
 // How far the copy of a paused Sandbox's files has come.
@@ -7840,7 +7852,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\n" +
 	"memory_gib\x18\x02 \x01(\x05R\tmemoryGib\x12\x1e\n" +
 	"\bdisk_gib\x18\x03 \x01(\x05H\x00R\adiskGib\x88\x01\x01B\v\n" +
-	"\t_disk_gib\"\xd5\x1b\n" +
+	"\t_disk_gib\"\x86\x1c\n" +
 	"\aSandbox\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
@@ -7900,7 +7912,8 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"setupState\x12J\n" +
 	"\"wake_on_private_network_connection\x184 \x01(\bR\x1ewakeOnPrivateNetworkConnection\x12W\n" +
 	"\x17stopped_unexpectedly_at\x185 \x01(\v2\x1a.google.protobuf.TimestampH\x11R\x15stoppedUnexpectedlyAt\x88\x01\x01\x12?\n" +
-	"\vfiles_as_of\x186 \x01(\v2\x1a.google.protobuf.TimestampH\x12R\tfilesAsOf\x88\x01\x01B\r\n" +
+	"\vfiles_as_of\x186 \x01(\v2\x1a.google.protobuf.TimestampH\x12R\tfilesAsOf\x88\x01\x01\x12/\n" +
+	"\x14files_may_be_missing\x187 \x01(\bR\x11filesMayBeMissingB\r\n" +
 	"\v_deleted_atB\x17\n" +
 	"\x15_max_lifetime_secondsB\x13\n" +
 	"\x11_lifetime_ends_atB\f\n" +
