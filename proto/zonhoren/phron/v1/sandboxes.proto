@@ -831,6 +831,14 @@ message Sandbox {
   // Whether a connection from a Private Network wakes the Sandbox while it is
   // PAUSED. On unless SetSandboxTimeouts turned it off.
   bool wake_on_private_network_connection = 52;
+  // When the Sandbox last stopped unexpectedly. What ran in its memory since its last
+  // saved state is gone, whether or not it has been resumed since. Set for 7 days after
+  // the stop, by GetSandbox only; a later unexpected stop replaces it.
+  optional google.protobuf.Timestamp stopped_unexpectedly_at = 53;
+  // Set only when the Sandbox's files are older than that stop: it has, or its next
+  // resume has, its files as they were at this time, and changes made to them after it
+  // are lost. Unset when the files were kept. Set only with `stopped_unexpectedly_at`.
+  optional google.protobuf.Timestamp files_as_of = 54;
 }
 
 // How far the copy of a paused Sandbox's files has come.
