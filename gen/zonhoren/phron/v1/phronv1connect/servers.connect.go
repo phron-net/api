@@ -609,8 +609,9 @@ type ServerServiceClient interface {
 	// changes.
 	UpdatePrivateNetwork(context.Context, *connect.Request[v1.UpdatePrivateNetworkRequest]) (*connect.Response[v1.UpdatePrivateNetworkResponse], error)
 	// DeletePrivateNetwork removes a Private Network. FAILED_PRECONDITION while
-	// any Server is attached (detach them first). Idempotent for a network that
-	// is already being deleted or gone.
+	// any Server or Sandbox is attached, a paused Sandbox included (detach them, or
+	// delete the Sandbox, first). Idempotent for a network that is already being
+	// deleted or gone.
 	DeletePrivateNetwork(context.Context, *connect.Request[v1.DeletePrivateNetworkRequest]) (*connect.Response[v1.DeletePrivateNetworkResponse], error)
 	// AttachServerToPrivateNetwork gives a Server an interface on a Private
 	// Network. The Server and the network must be in the same Workspace and
@@ -1866,8 +1867,9 @@ type ServerServiceHandler interface {
 	// changes.
 	UpdatePrivateNetwork(context.Context, *connect.Request[v1.UpdatePrivateNetworkRequest]) (*connect.Response[v1.UpdatePrivateNetworkResponse], error)
 	// DeletePrivateNetwork removes a Private Network. FAILED_PRECONDITION while
-	// any Server is attached (detach them first). Idempotent for a network that
-	// is already being deleted or gone.
+	// any Server or Sandbox is attached, a paused Sandbox included (detach them, or
+	// delete the Sandbox, first). Idempotent for a network that is already being
+	// deleted or gone.
 	DeletePrivateNetwork(context.Context, *connect.Request[v1.DeletePrivateNetworkRequest]) (*connect.Response[v1.DeletePrivateNetworkResponse], error)
 	// AttachServerToPrivateNetwork gives a Server an interface on a Private
 	// Network. The Server and the network must be in the same Workspace and

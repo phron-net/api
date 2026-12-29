@@ -1045,8 +1045,8 @@ func (ServerFailedRestoreReason) EnumDescriptor() ([]byte, []int) {
 }
 
 // A private network between Servers of one Workspace in one Location: a layer 2
-// network with its own address range, that only the Servers attached to it can
-// reach. An attached Server has a second network interface on it, in addition
+// network with its own address range, that only the Servers and Sandboxes
+// (SandboxService) attached to it can reach. An attached Server has a second network interface on it, in addition
 // to its public one; the public interface stays the Server's only route out
 // (the network has no gateway and no way in or out of its own). Servers of
 // another network, of another Workspace or of another Organization can never
@@ -1058,8 +1058,8 @@ type PrivateNetwork struct {
 	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// The Workspace it belongs to, for good.
 	WorkspaceId string `protobuf:"bytes,3,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	// The Location (Location.id) it is in, for good: only Servers of that
-	// Location can attach.
+	// The Location (Location.id) it is in, for good: only Servers and Sandboxes of
+	// that Location can attach.
 	Location string              `protobuf:"bytes,4,opt,name=location,proto3" json:"location,omitempty"`
 	State    PrivateNetworkState `protobuf:"varint,5,opt,name=state,proto3,enum=zonhoren.phron.v1.PrivateNetworkState" json:"state,omitempty"`
 	// The IPv4 range, e.g. "10.0.0.0/24". Private (RFC 1918) and fixed at

@@ -1014,8 +1014,10 @@ type Sandbox struct {
 	// Set on a PAUSED Sandbox whose last resume did not work: when it failed. `state_reason` says what you can do now.
 	// Absent once a resume or a pause is asked again, and once the Sandbox runs.
 	ResumeFailedAt *timestamppb.Timestamp `protobuf:"bytes,48,opt,name=resume_failed_at,json=resumeFailedAt,proto3,oneof" json:"resume_failed_at,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The Private Networks the Sandbox is attached to, by id.
+	PrivateNetworks []*SandboxPrivateNetwork `protobuf:"bytes,50,rep,name=private_networks,json=privateNetworks,proto3" json:"private_networks,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Sandbox) Reset() {
@@ -1363,6 +1365,13 @@ func (x *Sandbox) GetResumeFailedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Sandbox) GetPrivateNetworks() []*SandboxPrivateNetwork {
+	if x != nil {
+		return x.PrivateNetworks
+	}
+	return nil
+}
+
 // How far the copy of a paused Sandbox's files has come.
 type SandboxFileCopy struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1418,6 +1427,80 @@ func (x *SandboxFileCopy) GetCopiedBytes() int64 {
 	return 0
 }
 
+// A Private Network (ServerService) a Sandbox is attached to. The Sandbox opens
+// TCP connections and sends UDP to the Servers on the network, at their addresses
+// there. Ping does not work. A Server cannot open a connection to the Sandbox, and
+// two Sandboxes do not reach each other over the network. Ports 25 and 465 are
+// closed towards a Private Network too, for TCP and UDP, whatever the policy;
+// port 587 follows the policy. Up to 250 Mbit/s each way for one Sandbox, and
+// up to 500 Mbit/s for all the Sandboxes on a network together. Several
+// Sandboxes may have to share 250 Mbit/s.
+//
+// The Sandbox has no address of its own on the network: a Server sees its
+// connections come from one of gateway_addresses. The rules of the Sandbox's egress
+// policy that name addresses apply to the network too; a policy whose default is
+// DENY needs an allow rule for the addresses to reach. A rule that names a domain
+// does not apply.
+//
+// A Phron API Key cannot name a Private Network. A Sandbox that a key creates
+// from a template is attached to the networks the template names.
+type SandboxPrivateNetwork struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The Private Network. It is in the Sandbox's Workspace and Location.
+	PrivateNetworkId string `protobuf:"bytes,1,opt,name=private_network_id,json=privateNetworkId,proto3" json:"private_network_id,omitempty"`
+	// The addresses connections from Sandboxes come from, the same for every Sandbox
+	// on the network, for the firewall of a Server: two IPv4 addresses, and two IPv6
+	// ones too when the network has an IPv6 range. They stay for as long as the
+	// network exists.
+	GatewayAddresses []string `protobuf:"bytes,2,rep,name=gateway_addresses,json=gatewayAddresses,proto3" json:"gateway_addresses,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *SandboxPrivateNetwork) Reset() {
+	*x = SandboxPrivateNetwork{}
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SandboxPrivateNetwork) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SandboxPrivateNetwork) ProtoMessage() {}
+
+func (x *SandboxPrivateNetwork) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SandboxPrivateNetwork.ProtoReflect.Descriptor instead.
+func (*SandboxPrivateNetwork) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *SandboxPrivateNetwork) GetPrivateNetworkId() string {
+	if x != nil {
+		return x.PrivateNetworkId
+	}
+	return ""
+}
+
+func (x *SandboxPrivateNetwork) GetGatewayAddresses() []string {
+	if x != nil {
+		return x.GatewayAddresses
+	}
+	return nil
+}
+
 // A File System (FileSystemService) attached to a Sandbox. The Sandbox sees the
 // File System's files in the folder `path`: the same files as every other Sandbox
 // and Server that uses the File System. The files belong to the File System, so
@@ -1449,7 +1532,7 @@ type SandboxFileSystem struct {
 
 func (x *SandboxFileSystem) Reset() {
 	*x = SandboxFileSystem{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[3]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1461,7 +1544,7 @@ func (x *SandboxFileSystem) String() string {
 func (*SandboxFileSystem) ProtoMessage() {}
 
 func (x *SandboxFileSystem) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[3]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1474,7 +1557,7 @@ func (x *SandboxFileSystem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxFileSystem.ProtoReflect.Descriptor instead.
 func (*SandboxFileSystem) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{3}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *SandboxFileSystem) GetFileSystemId() string {
@@ -1512,7 +1595,7 @@ type SandboxStableName struct {
 
 func (x *SandboxStableName) Reset() {
 	*x = SandboxStableName{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[4]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1524,7 +1607,7 @@ func (x *SandboxStableName) String() string {
 func (*SandboxStableName) ProtoMessage() {}
 
 func (x *SandboxStableName) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[4]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1537,7 +1620,7 @@ func (x *SandboxStableName) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxStableName.ProtoReflect.Descriptor instead.
 func (*SandboxStableName) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{4}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *SandboxStableName) GetName() string {
@@ -1574,7 +1657,7 @@ type SandboxPort struct {
 
 func (x *SandboxPort) Reset() {
 	*x = SandboxPort{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[5]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1586,7 +1669,7 @@ func (x *SandboxPort) String() string {
 func (*SandboxPort) ProtoMessage() {}
 
 func (x *SandboxPort) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[5]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1599,7 +1682,7 @@ func (x *SandboxPort) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxPort.ProtoReflect.Descriptor instead.
 func (*SandboxPort) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{5}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SandboxPort) GetPort() int32 {
@@ -1672,14 +1755,17 @@ func (x *SandboxPort) GetUrl() string {
 //
 // Phron's floor applies above every policy and cannot be changed. Private and
 // reserved address ranges, Phron's own networks, and outgoing mail on ports 25 and
-// 465 are closed in every Sandbox.
+// 465 are closed in every Sandbox. The one exception is the ranges of the Private
+// Networks a Sandbox is attached to (SandboxPrivateNetwork): there the rules that
+// name addresses, or no destination, decide every port but 25 and 465, 80 and 443
+// included, and a domain rule does not apply.
 //
 // A refused connection fails: connecting can succeed and the connection then be
 // reset, and an HTTP request refused by a domain rule gets status 403. The
 // PLATFORM log stream gets a line that names the destination and the reason:
 // "Outgoing mail on ports 25 and 465 is closed in every Sandbox.", "Private network
-// addresses cannot be reached from a Sandbox.", or "This Sandbox's egress policy
-// does not allow this connection." Lines are limited in number, so a repeated
+// addresses cannot be reached from a Sandbox, except those of a Private Network
+// attached to it.", or "This Sandbox's egress policy does not allow this connection." Lines are limited in number, so a repeated
 // refusal does not add one each time. A lookup that fails under DENY adds none, and
 // neither do bytes that are not HTTP or TLS refused on port 80 or 443.
 type SandboxEgressPolicy struct {
@@ -1692,7 +1778,7 @@ type SandboxEgressPolicy struct {
 
 func (x *SandboxEgressPolicy) Reset() {
 	*x = SandboxEgressPolicy{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[6]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1704,7 +1790,7 @@ func (x *SandboxEgressPolicy) String() string {
 func (*SandboxEgressPolicy) ProtoMessage() {}
 
 func (x *SandboxEgressPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[6]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1717,7 +1803,7 @@ func (x *SandboxEgressPolicy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxEgressPolicy.ProtoReflect.Descriptor instead.
 func (*SandboxEgressPolicy) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{6}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SandboxEgressPolicy) GetDefaultAction() EgressAction {
@@ -1754,7 +1840,7 @@ type EgressRule struct {
 
 func (x *EgressRule) Reset() {
 	*x = EgressRule{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[7]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1766,7 +1852,7 @@ func (x *EgressRule) String() string {
 func (*EgressRule) ProtoMessage() {}
 
 func (x *EgressRule) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[7]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1779,7 +1865,7 @@ func (x *EgressRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EgressRule.ProtoReflect.Descriptor instead.
 func (*EgressRule) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{7}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *EgressRule) GetAction() EgressAction {
@@ -1875,14 +1961,16 @@ type SandboxTemplate struct {
 	FileSystems []*SandboxFileSystem `protobuf:"bytes,13,rep,name=file_systems,json=fileSystems,proto3" json:"file_systems,omitempty"`
 	// Set when the published version was saved from a Sandbox's disk: a Sandbox of
 	// it has a disk of this many GiB and no other. Zero when the disk is chosen.
-	SavedDiskGib  int32 `protobuf:"varint,14,opt,name=saved_disk_gib,json=savedDiskGib,proto3" json:"saved_disk_gib,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	SavedDiskGib int32 `protobuf:"varint,14,opt,name=saved_disk_gib,json=savedDiskGib,proto3" json:"saved_disk_gib,omitempty"`
+	// See SandboxTemplateSettings.private_network_ids.
+	PrivateNetworkIds []string `protobuf:"bytes,15,rep,name=private_network_ids,json=privateNetworkIds,proto3" json:"private_network_ids,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *SandboxTemplate) Reset() {
 	*x = SandboxTemplate{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[8]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1894,7 +1982,7 @@ func (x *SandboxTemplate) String() string {
 func (*SandboxTemplate) ProtoMessage() {}
 
 func (x *SandboxTemplate) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[8]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1907,7 +1995,7 @@ func (x *SandboxTemplate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxTemplate.ProtoReflect.Descriptor instead.
 func (*SandboxTemplate) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{8}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SandboxTemplate) GetId() string {
@@ -2001,6 +2089,13 @@ func (x *SandboxTemplate) GetSavedDiskGib() int32 {
 	return 0
 }
 
+func (x *SandboxTemplate) GetPrivateNetworkIds() []string {
+	if x != nil {
+		return x.PrivateNetworkIds
+	}
+	return nil
+}
+
 // The settings every new template carries.
 type SandboxTemplateSettings struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2018,14 +2113,18 @@ type SandboxTemplateSettings struct {
 	// create says otherwise. Each is a File System of the template's Workspace; its
 	// Location and state are checked when a Sandbox is created. See
 	// SandboxFileSystem for the rules.
-	FileSystems   []*SandboxFileSystem `protobuf:"bytes,7,rep,name=file_systems,json=fileSystems,proto3" json:"file_systems,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	FileSystems []*SandboxFileSystem `protobuf:"bytes,7,rep,name=file_systems,json=fileSystems,proto3" json:"file_systems,omitempty"`
+	// The Private Networks (their ids) a Sandbox made from the template is attached
+	// to, unless its create says otherwise. A create in another Location, or after a
+	// network was deleted, is refused unless it names other networks or none.
+	PrivateNetworkIds []string `protobuf:"bytes,8,rep,name=private_network_ids,json=privateNetworkIds,proto3" json:"private_network_ids,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *SandboxTemplateSettings) Reset() {
 	*x = SandboxTemplateSettings{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[9]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2037,7 +2136,7 @@ func (x *SandboxTemplateSettings) String() string {
 func (*SandboxTemplateSettings) ProtoMessage() {}
 
 func (x *SandboxTemplateSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[9]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2050,7 +2149,7 @@ func (x *SandboxTemplateSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxTemplateSettings.ProtoReflect.Descriptor instead.
 func (*SandboxTemplateSettings) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{9}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *SandboxTemplateSettings) GetName() string {
@@ -2095,6 +2194,13 @@ func (x *SandboxTemplateSettings) GetFileSystems() []*SandboxFileSystem {
 	return nil
 }
 
+func (x *SandboxTemplateSettings) GetPrivateNetworkIds() []string {
+	if x != nil {
+		return x.PrivateNetworkIds
+	}
+	return nil
+}
+
 // An OCI image a template version boots from.
 type SandboxTemplateImage struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2109,7 +2215,7 @@ type SandboxTemplateImage struct {
 
 func (x *SandboxTemplateImage) Reset() {
 	*x = SandboxTemplateImage{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[10]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2121,7 +2227,7 @@ func (x *SandboxTemplateImage) String() string {
 func (*SandboxTemplateImage) ProtoMessage() {}
 
 func (x *SandboxTemplateImage) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[10]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2134,7 +2240,7 @@ func (x *SandboxTemplateImage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxTemplateImage.ProtoReflect.Descriptor instead.
 func (*SandboxTemplateImage) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{10}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SandboxTemplateImage) GetImage() string {
@@ -2162,7 +2268,7 @@ type RegistryCredentials struct {
 
 func (x *RegistryCredentials) Reset() {
 	*x = RegistryCredentials{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[11]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2174,7 +2280,7 @@ func (x *RegistryCredentials) String() string {
 func (*RegistryCredentials) ProtoMessage() {}
 
 func (x *RegistryCredentials) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[11]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2187,7 +2293,7 @@ func (x *RegistryCredentials) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegistryCredentials.ProtoReflect.Descriptor instead.
 func (*RegistryCredentials) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{11}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *RegistryCredentials) GetUsername() string {
@@ -2215,7 +2321,7 @@ type SandboxTemplateDockerfile struct {
 
 func (x *SandboxTemplateDockerfile) Reset() {
 	*x = SandboxTemplateDockerfile{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[12]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2227,7 +2333,7 @@ func (x *SandboxTemplateDockerfile) String() string {
 func (*SandboxTemplateDockerfile) ProtoMessage() {}
 
 func (x *SandboxTemplateDockerfile) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[12]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2240,7 +2346,7 @@ func (x *SandboxTemplateDockerfile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxTemplateDockerfile.ProtoReflect.Descriptor instead.
 func (*SandboxTemplateDockerfile) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{12}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SandboxTemplateDockerfile) GetDockerfile() string {
@@ -2267,7 +2373,7 @@ type SandboxTemplateBucketObject struct {
 
 func (x *SandboxTemplateBucketObject) Reset() {
 	*x = SandboxTemplateBucketObject{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[13]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2279,7 +2385,7 @@ func (x *SandboxTemplateBucketObject) String() string {
 func (*SandboxTemplateBucketObject) ProtoMessage() {}
 
 func (x *SandboxTemplateBucketObject) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[13]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2292,7 +2398,7 @@ func (x *SandboxTemplateBucketObject) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxTemplateBucketObject.ProtoReflect.Descriptor instead.
 func (*SandboxTemplateBucketObject) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{13}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SandboxTemplateBucketObject) GetBucket() string {
@@ -2336,7 +2442,7 @@ type SandboxTemplateRepository struct {
 
 func (x *SandboxTemplateRepository) Reset() {
 	*x = SandboxTemplateRepository{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[14]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2348,7 +2454,7 @@ func (x *SandboxTemplateRepository) String() string {
 func (*SandboxTemplateRepository) ProtoMessage() {}
 
 func (x *SandboxTemplateRepository) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[14]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2361,7 +2467,7 @@ func (x *SandboxTemplateRepository) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxTemplateRepository.ProtoReflect.Descriptor instead.
 func (*SandboxTemplateRepository) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{14}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SandboxTemplateRepository) GetUrl() string {
@@ -2411,7 +2517,7 @@ type SandboxTemplateRepositorySource struct {
 
 func (x *SandboxTemplateRepositorySource) Reset() {
 	*x = SandboxTemplateRepositorySource{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[15]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2423,7 +2529,7 @@ func (x *SandboxTemplateRepositorySource) String() string {
 func (*SandboxTemplateRepositorySource) ProtoMessage() {}
 
 func (x *SandboxTemplateRepositorySource) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[15]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2436,7 +2542,7 @@ func (x *SandboxTemplateRepositorySource) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxTemplateRepositorySource.ProtoReflect.Descriptor instead.
 func (*SandboxTemplateRepositorySource) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{15}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SandboxTemplateRepositorySource) GetUrl() string {
@@ -2516,7 +2622,7 @@ type SandboxTemplateVersion struct {
 
 func (x *SandboxTemplateVersion) Reset() {
 	*x = SandboxTemplateVersion{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[16]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2528,7 +2634,7 @@ func (x *SandboxTemplateVersion) String() string {
 func (*SandboxTemplateVersion) ProtoMessage() {}
 
 func (x *SandboxTemplateVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[16]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2541,7 +2647,7 @@ func (x *SandboxTemplateVersion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxTemplateVersion.ProtoReflect.Descriptor instead.
 func (*SandboxTemplateVersion) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{16}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SandboxTemplateVersion) GetId() string {
@@ -2666,7 +2772,7 @@ type SandboxTemplateSavedSandbox struct {
 
 func (x *SandboxTemplateSavedSandbox) Reset() {
 	*x = SandboxTemplateSavedSandbox{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[17]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2678,7 +2784,7 @@ func (x *SandboxTemplateSavedSandbox) String() string {
 func (*SandboxTemplateSavedSandbox) ProtoMessage() {}
 
 func (x *SandboxTemplateSavedSandbox) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[17]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2691,7 +2797,7 @@ func (x *SandboxTemplateSavedSandbox) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxTemplateSavedSandbox.ProtoReflect.Descriptor instead.
 func (*SandboxTemplateSavedSandbox) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{17}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SandboxTemplateSavedSandbox) GetSandboxId() string {
@@ -2734,7 +2840,7 @@ type SandboxTemplateSandbox struct {
 
 func (x *SandboxTemplateSandbox) Reset() {
 	*x = SandboxTemplateSandbox{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[18]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2746,7 +2852,7 @@ func (x *SandboxTemplateSandbox) String() string {
 func (*SandboxTemplateSandbox) ProtoMessage() {}
 
 func (x *SandboxTemplateSandbox) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[18]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2759,7 +2865,7 @@ func (x *SandboxTemplateSandbox) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxTemplateSandbox.ProtoReflect.Descriptor instead.
 func (*SandboxTemplateSandbox) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{18}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SandboxTemplateSandbox) GetSandboxId() string {
@@ -2800,7 +2906,7 @@ type CreateSandboxTemplateRequest struct {
 
 func (x *CreateSandboxTemplateRequest) Reset() {
 	*x = CreateSandboxTemplateRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[19]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2812,7 +2918,7 @@ func (x *CreateSandboxTemplateRequest) String() string {
 func (*CreateSandboxTemplateRequest) ProtoMessage() {}
 
 func (x *CreateSandboxTemplateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[19]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2825,7 +2931,7 @@ func (x *CreateSandboxTemplateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSandboxTemplateRequest.ProtoReflect.Descriptor instead.
 func (*CreateSandboxTemplateRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{19}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *CreateSandboxTemplateRequest) GetSettings() *SandboxTemplateSettings {
@@ -2887,7 +2993,7 @@ type CreateSandboxTemplateResponse struct {
 
 func (x *CreateSandboxTemplateResponse) Reset() {
 	*x = CreateSandboxTemplateResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[20]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2899,7 +3005,7 @@ func (x *CreateSandboxTemplateResponse) String() string {
 func (*CreateSandboxTemplateResponse) ProtoMessage() {}
 
 func (x *CreateSandboxTemplateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[20]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2912,7 +3018,7 @@ func (x *CreateSandboxTemplateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSandboxTemplateResponse.ProtoReflect.Descriptor instead.
 func (*CreateSandboxTemplateResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{20}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *CreateSandboxTemplateResponse) GetTemplate() *SandboxTemplate {
@@ -2946,7 +3052,7 @@ type BuildSandboxTemplateRequest struct {
 
 func (x *BuildSandboxTemplateRequest) Reset() {
 	*x = BuildSandboxTemplateRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[21]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2958,7 +3064,7 @@ func (x *BuildSandboxTemplateRequest) String() string {
 func (*BuildSandboxTemplateRequest) ProtoMessage() {}
 
 func (x *BuildSandboxTemplateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[21]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2971,7 +3077,7 @@ func (x *BuildSandboxTemplateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildSandboxTemplateRequest.ProtoReflect.Descriptor instead.
 func (*BuildSandboxTemplateRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{21}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *BuildSandboxTemplateRequest) GetSettings() *SandboxTemplateSettings {
@@ -3012,7 +3118,7 @@ type BuildSandboxTemplateResponse struct {
 
 func (x *BuildSandboxTemplateResponse) Reset() {
 	*x = BuildSandboxTemplateResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[22]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3024,7 +3130,7 @@ func (x *BuildSandboxTemplateResponse) String() string {
 func (*BuildSandboxTemplateResponse) ProtoMessage() {}
 
 func (x *BuildSandboxTemplateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[22]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3037,7 +3143,7 @@ func (x *BuildSandboxTemplateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildSandboxTemplateResponse.ProtoReflect.Descriptor instead.
 func (*BuildSandboxTemplateResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{22}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *BuildSandboxTemplateResponse) GetTemplate() *SandboxTemplate {
@@ -3082,7 +3188,7 @@ type PublishSandboxTemplateVersionRequest struct {
 
 func (x *PublishSandboxTemplateVersionRequest) Reset() {
 	*x = PublishSandboxTemplateVersionRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[23]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3094,7 +3200,7 @@ func (x *PublishSandboxTemplateVersionRequest) String() string {
 func (*PublishSandboxTemplateVersionRequest) ProtoMessage() {}
 
 func (x *PublishSandboxTemplateVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[23]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3107,7 +3213,7 @@ func (x *PublishSandboxTemplateVersionRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use PublishSandboxTemplateVersionRequest.ProtoReflect.Descriptor instead.
 func (*PublishSandboxTemplateVersionRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{23}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *PublishSandboxTemplateVersionRequest) GetTemplateId() string {
@@ -3231,7 +3337,7 @@ type PublishSandboxTemplateVersionResponse struct {
 
 func (x *PublishSandboxTemplateVersionResponse) Reset() {
 	*x = PublishSandboxTemplateVersionResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[24]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3243,7 +3349,7 @@ func (x *PublishSandboxTemplateVersionResponse) String() string {
 func (*PublishSandboxTemplateVersionResponse) ProtoMessage() {}
 
 func (x *PublishSandboxTemplateVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[24]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3256,7 +3362,7 @@ func (x *PublishSandboxTemplateVersionResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use PublishSandboxTemplateVersionResponse.ProtoReflect.Descriptor instead.
 func (*PublishSandboxTemplateVersionResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{24}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *PublishSandboxTemplateVersionResponse) GetVersion() *SandboxTemplateVersion {
@@ -3275,7 +3381,7 @@ type GetSandboxTemplateRequest struct {
 
 func (x *GetSandboxTemplateRequest) Reset() {
 	*x = GetSandboxTemplateRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[25]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3287,7 +3393,7 @@ func (x *GetSandboxTemplateRequest) String() string {
 func (*GetSandboxTemplateRequest) ProtoMessage() {}
 
 func (x *GetSandboxTemplateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[25]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3300,7 +3406,7 @@ func (x *GetSandboxTemplateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSandboxTemplateRequest.ProtoReflect.Descriptor instead.
 func (*GetSandboxTemplateRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{25}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GetSandboxTemplateRequest) GetTemplateId() string {
@@ -3319,7 +3425,7 @@ type GetSandboxTemplateResponse struct {
 
 func (x *GetSandboxTemplateResponse) Reset() {
 	*x = GetSandboxTemplateResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[26]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3331,7 +3437,7 @@ func (x *GetSandboxTemplateResponse) String() string {
 func (*GetSandboxTemplateResponse) ProtoMessage() {}
 
 func (x *GetSandboxTemplateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[26]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3344,7 +3450,7 @@ func (x *GetSandboxTemplateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSandboxTemplateResponse.ProtoReflect.Descriptor instead.
 func (*GetSandboxTemplateResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{26}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GetSandboxTemplateResponse) GetTemplate() *SandboxTemplate {
@@ -3371,7 +3477,7 @@ type ListSandboxTemplatesRequest struct {
 
 func (x *ListSandboxTemplatesRequest) Reset() {
 	*x = ListSandboxTemplatesRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[27]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3383,7 +3489,7 @@ func (x *ListSandboxTemplatesRequest) String() string {
 func (*ListSandboxTemplatesRequest) ProtoMessage() {}
 
 func (x *ListSandboxTemplatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[27]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3396,7 +3502,7 @@ func (x *ListSandboxTemplatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSandboxTemplatesRequest.ProtoReflect.Descriptor instead.
 func (*ListSandboxTemplatesRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{27}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListSandboxTemplatesRequest) GetIncludeDeleted() bool {
@@ -3438,7 +3544,7 @@ type ListSandboxTemplatesResponse struct {
 
 func (x *ListSandboxTemplatesResponse) Reset() {
 	*x = ListSandboxTemplatesResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[28]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3450,7 +3556,7 @@ func (x *ListSandboxTemplatesResponse) String() string {
 func (*ListSandboxTemplatesResponse) ProtoMessage() {}
 
 func (x *ListSandboxTemplatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[28]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3463,7 +3569,7 @@ func (x *ListSandboxTemplatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSandboxTemplatesResponse.ProtoReflect.Descriptor instead.
 func (*ListSandboxTemplatesResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{28}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ListSandboxTemplatesResponse) GetTemplates() []*SandboxTemplate {
@@ -3493,7 +3599,7 @@ type ListSandboxTemplateVersionsRequest struct {
 
 func (x *ListSandboxTemplateVersionsRequest) Reset() {
 	*x = ListSandboxTemplateVersionsRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[29]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3505,7 +3611,7 @@ func (x *ListSandboxTemplateVersionsRequest) String() string {
 func (*ListSandboxTemplateVersionsRequest) ProtoMessage() {}
 
 func (x *ListSandboxTemplateVersionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[29]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3518,7 +3624,7 @@ func (x *ListSandboxTemplateVersionsRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use ListSandboxTemplateVersionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSandboxTemplateVersionsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{29}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ListSandboxTemplateVersionsRequest) GetTemplateId() string {
@@ -3553,7 +3659,7 @@ type ListSandboxTemplateVersionsResponse struct {
 
 func (x *ListSandboxTemplateVersionsResponse) Reset() {
 	*x = ListSandboxTemplateVersionsResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[30]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3565,7 +3671,7 @@ func (x *ListSandboxTemplateVersionsResponse) String() string {
 func (*ListSandboxTemplateVersionsResponse) ProtoMessage() {}
 
 func (x *ListSandboxTemplateVersionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[30]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3578,7 +3684,7 @@ func (x *ListSandboxTemplateVersionsResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use ListSandboxTemplateVersionsResponse.ProtoReflect.Descriptor instead.
 func (*ListSandboxTemplateVersionsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{30}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ListSandboxTemplateVersionsResponse) GetVersions() []*SandboxTemplateVersion {
@@ -3604,7 +3710,7 @@ type DeleteSandboxTemplateRequest struct {
 
 func (x *DeleteSandboxTemplateRequest) Reset() {
 	*x = DeleteSandboxTemplateRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[31]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3616,7 +3722,7 @@ func (x *DeleteSandboxTemplateRequest) String() string {
 func (*DeleteSandboxTemplateRequest) ProtoMessage() {}
 
 func (x *DeleteSandboxTemplateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[31]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3629,7 +3735,7 @@ func (x *DeleteSandboxTemplateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSandboxTemplateRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSandboxTemplateRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{31}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *DeleteSandboxTemplateRequest) GetTemplateId() string {
@@ -3648,7 +3754,7 @@ type DeleteSandboxTemplateResponse struct {
 
 func (x *DeleteSandboxTemplateResponse) Reset() {
 	*x = DeleteSandboxTemplateResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[32]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3660,7 +3766,7 @@ func (x *DeleteSandboxTemplateResponse) String() string {
 func (*DeleteSandboxTemplateResponse) ProtoMessage() {}
 
 func (x *DeleteSandboxTemplateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[32]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3673,7 +3779,7 @@ func (x *DeleteSandboxTemplateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSandboxTemplateResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSandboxTemplateResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{32}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *DeleteSandboxTemplateResponse) GetTemplate() *SandboxTemplate {
@@ -3693,7 +3799,7 @@ type GetSandboxTemplateBuildLogRequest struct {
 
 func (x *GetSandboxTemplateBuildLogRequest) Reset() {
 	*x = GetSandboxTemplateBuildLogRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[33]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3705,7 +3811,7 @@ func (x *GetSandboxTemplateBuildLogRequest) String() string {
 func (*GetSandboxTemplateBuildLogRequest) ProtoMessage() {}
 
 func (x *GetSandboxTemplateBuildLogRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[33]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3718,7 +3824,7 @@ func (x *GetSandboxTemplateBuildLogRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetSandboxTemplateBuildLogRequest.ProtoReflect.Descriptor instead.
 func (*GetSandboxTemplateBuildLogRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{33}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *GetSandboxTemplateBuildLogRequest) GetVersionId() string {
@@ -3741,7 +3847,7 @@ type GetSandboxTemplateBuildLogResponse struct {
 
 func (x *GetSandboxTemplateBuildLogResponse) Reset() {
 	*x = GetSandboxTemplateBuildLogResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[34]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3753,7 +3859,7 @@ func (x *GetSandboxTemplateBuildLogResponse) String() string {
 func (*GetSandboxTemplateBuildLogResponse) ProtoMessage() {}
 
 func (x *GetSandboxTemplateBuildLogResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[34]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3766,7 +3872,7 @@ func (x *GetSandboxTemplateBuildLogResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetSandboxTemplateBuildLogResponse.ProtoReflect.Descriptor instead.
 func (*GetSandboxTemplateBuildLogResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{34}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetSandboxTemplateBuildLogResponse) GetState() SandboxTemplateVersionState {
@@ -3799,7 +3905,7 @@ type GetSandboxRequest struct {
 
 func (x *GetSandboxRequest) Reset() {
 	*x = GetSandboxRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[35]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3811,7 +3917,7 @@ func (x *GetSandboxRequest) String() string {
 func (*GetSandboxRequest) ProtoMessage() {}
 
 func (x *GetSandboxRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[35]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3824,7 +3930,7 @@ func (x *GetSandboxRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSandboxRequest.ProtoReflect.Descriptor instead.
 func (*GetSandboxRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{35}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *GetSandboxRequest) GetSandboxId() string {
@@ -3843,7 +3949,7 @@ type GetSandboxResponse struct {
 
 func (x *GetSandboxResponse) Reset() {
 	*x = GetSandboxResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[36]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3855,7 +3961,7 @@ func (x *GetSandboxResponse) String() string {
 func (*GetSandboxResponse) ProtoMessage() {}
 
 func (x *GetSandboxResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[36]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3868,7 +3974,7 @@ func (x *GetSandboxResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSandboxResponse.ProtoReflect.Descriptor instead.
 func (*GetSandboxResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{36}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *GetSandboxResponse) GetSandbox() *Sandbox {
@@ -3897,7 +4003,7 @@ type ListSandboxesRequest struct {
 
 func (x *ListSandboxesRequest) Reset() {
 	*x = ListSandboxesRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[37]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3909,7 +4015,7 @@ func (x *ListSandboxesRequest) String() string {
 func (*ListSandboxesRequest) ProtoMessage() {}
 
 func (x *ListSandboxesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[37]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3922,7 +4028,7 @@ func (x *ListSandboxesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSandboxesRequest.ProtoReflect.Descriptor instead.
 func (*ListSandboxesRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{37}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ListSandboxesRequest) GetIncludeDeleted() bool {
@@ -3967,7 +4073,7 @@ type ListSandboxesResponse struct {
 
 func (x *ListSandboxesResponse) Reset() {
 	*x = ListSandboxesResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[38]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3979,7 +4085,7 @@ func (x *ListSandboxesResponse) String() string {
 func (*ListSandboxesResponse) ProtoMessage() {}
 
 func (x *ListSandboxesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[38]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3992,7 +4098,7 @@ func (x *ListSandboxesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSandboxesResponse.ProtoReflect.Descriptor instead.
 func (*ListSandboxesResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{38}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ListSandboxesResponse) GetSandboxes() []*Sandbox {
@@ -4025,7 +4131,7 @@ type DeleteSandboxRequest struct {
 
 func (x *DeleteSandboxRequest) Reset() {
 	*x = DeleteSandboxRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[39]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4037,7 +4143,7 @@ func (x *DeleteSandboxRequest) String() string {
 func (*DeleteSandboxRequest) ProtoMessage() {}
 
 func (x *DeleteSandboxRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[39]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4050,7 +4156,7 @@ func (x *DeleteSandboxRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSandboxRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSandboxRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{39}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *DeleteSandboxRequest) GetSandboxId() string {
@@ -4069,7 +4175,7 @@ type DeleteSandboxResponse struct {
 
 func (x *DeleteSandboxResponse) Reset() {
 	*x = DeleteSandboxResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[40]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4081,7 +4187,7 @@ func (x *DeleteSandboxResponse) String() string {
 func (*DeleteSandboxResponse) ProtoMessage() {}
 
 func (x *DeleteSandboxResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[40]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4094,7 +4200,7 @@ func (x *DeleteSandboxResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSandboxResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSandboxResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{40}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *DeleteSandboxResponse) GetSandbox() *Sandbox {
@@ -4157,13 +4263,20 @@ type CreateSandboxRequest struct {
 	// Attaches no File System, whatever the template names. INVALID_ARGUMENT
 	// together with file_systems.
 	WithoutFileSystems bool `protobuf:"varint,14,opt,name=without_file_systems,json=withoutFileSystems,proto3" json:"without_file_systems,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// The Private Networks to attach to, by id, at most 4; checked as
+	// SetSandboxPrivateNetworks checks them. A list that is not empty takes the place
+	// of the template's; an empty one attaches to the template's.
+	PrivateNetworkIds []string `protobuf:"bytes,16,rep,name=private_network_ids,json=privateNetworkIds,proto3" json:"private_network_ids,omitempty"`
+	// Attaches to no Private Network, whatever the template names. INVALID_ARGUMENT
+	// together with private_network_ids.
+	WithoutPrivateNetworks bool `protobuf:"varint,17,opt,name=without_private_networks,json=withoutPrivateNetworks,proto3" json:"without_private_networks,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *CreateSandboxRequest) Reset() {
 	*x = CreateSandboxRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[41]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4175,7 +4288,7 @@ func (x *CreateSandboxRequest) String() string {
 func (*CreateSandboxRequest) ProtoMessage() {}
 
 func (x *CreateSandboxRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[41]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4188,7 +4301,7 @@ func (x *CreateSandboxRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSandboxRequest.ProtoReflect.Descriptor instead.
 func (*CreateSandboxRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{41}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *CreateSandboxRequest) GetName() string {
@@ -4282,6 +4395,20 @@ func (x *CreateSandboxRequest) GetWithoutFileSystems() bool {
 	return false
 }
 
+func (x *CreateSandboxRequest) GetPrivateNetworkIds() []string {
+	if x != nil {
+		return x.PrivateNetworkIds
+	}
+	return nil
+}
+
+func (x *CreateSandboxRequest) GetWithoutPrivateNetworks() bool {
+	if x != nil {
+		return x.WithoutPrivateNetworks
+	}
+	return false
+}
+
 type CreateSandboxResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Sandbox       *Sandbox               `protobuf:"bytes,1,opt,name=sandbox,proto3" json:"sandbox,omitempty"`
@@ -4291,7 +4418,7 @@ type CreateSandboxResponse struct {
 
 func (x *CreateSandboxResponse) Reset() {
 	*x = CreateSandboxResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[42]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4303,7 +4430,7 @@ func (x *CreateSandboxResponse) String() string {
 func (*CreateSandboxResponse) ProtoMessage() {}
 
 func (x *CreateSandboxResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[42]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4316,7 +4443,7 @@ func (x *CreateSandboxResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSandboxResponse.ProtoReflect.Descriptor instead.
 func (*CreateSandboxResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{42}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *CreateSandboxResponse) GetSandbox() *Sandbox {
@@ -4335,7 +4462,7 @@ type PauseSandboxRequest struct {
 
 func (x *PauseSandboxRequest) Reset() {
 	*x = PauseSandboxRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[43]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4347,7 +4474,7 @@ func (x *PauseSandboxRequest) String() string {
 func (*PauseSandboxRequest) ProtoMessage() {}
 
 func (x *PauseSandboxRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[43]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4360,7 +4487,7 @@ func (x *PauseSandboxRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PauseSandboxRequest.ProtoReflect.Descriptor instead.
 func (*PauseSandboxRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{43}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *PauseSandboxRequest) GetSandboxId() string {
@@ -4379,7 +4506,7 @@ type PauseSandboxResponse struct {
 
 func (x *PauseSandboxResponse) Reset() {
 	*x = PauseSandboxResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[44]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4391,7 +4518,7 @@ func (x *PauseSandboxResponse) String() string {
 func (*PauseSandboxResponse) ProtoMessage() {}
 
 func (x *PauseSandboxResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[44]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4404,7 +4531,7 @@ func (x *PauseSandboxResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PauseSandboxResponse.ProtoReflect.Descriptor instead.
 func (*PauseSandboxResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{44}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *PauseSandboxResponse) GetSandbox() *Sandbox {
@@ -4434,7 +4561,7 @@ type ResumeSandboxRequest struct {
 
 func (x *ResumeSandboxRequest) Reset() {
 	*x = ResumeSandboxRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[45]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4446,7 +4573,7 @@ func (x *ResumeSandboxRequest) String() string {
 func (*ResumeSandboxRequest) ProtoMessage() {}
 
 func (x *ResumeSandboxRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[45]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4459,7 +4586,7 @@ func (x *ResumeSandboxRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeSandboxRequest.ProtoReflect.Descriptor instead.
 func (*ResumeSandboxRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{45}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *ResumeSandboxRequest) GetSandboxId() string {
@@ -4492,7 +4619,7 @@ type ResumeSandboxResponse struct {
 
 func (x *ResumeSandboxResponse) Reset() {
 	*x = ResumeSandboxResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[46]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4504,7 +4631,7 @@ func (x *ResumeSandboxResponse) String() string {
 func (*ResumeSandboxResponse) ProtoMessage() {}
 
 func (x *ResumeSandboxResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[46]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4517,7 +4644,7 @@ func (x *ResumeSandboxResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeSandboxResponse.ProtoReflect.Descriptor instead.
 func (*ResumeSandboxResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{46}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *ResumeSandboxResponse) GetSandbox() *Sandbox {
@@ -4546,7 +4673,7 @@ type ForkSandboxRequest struct {
 
 func (x *ForkSandboxRequest) Reset() {
 	*x = ForkSandboxRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[47]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4558,7 +4685,7 @@ func (x *ForkSandboxRequest) String() string {
 func (*ForkSandboxRequest) ProtoMessage() {}
 
 func (x *ForkSandboxRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[47]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4571,7 +4698,7 @@ func (x *ForkSandboxRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForkSandboxRequest.ProtoReflect.Descriptor instead.
 func (*ForkSandboxRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{47}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ForkSandboxRequest) GetSandboxId() string {
@@ -4614,7 +4741,7 @@ type ForkSandboxResponse struct {
 
 func (x *ForkSandboxResponse) Reset() {
 	*x = ForkSandboxResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[48]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4626,7 +4753,7 @@ func (x *ForkSandboxResponse) String() string {
 func (*ForkSandboxResponse) ProtoMessage() {}
 
 func (x *ForkSandboxResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[48]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4639,7 +4766,7 @@ func (x *ForkSandboxResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForkSandboxResponse.ProtoReflect.Descriptor instead.
 func (*ForkSandboxResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{48}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ForkSandboxResponse) GetSandboxes() []*Sandbox {
@@ -4672,7 +4799,7 @@ type SetSandboxTimeoutsRequest struct {
 
 func (x *SetSandboxTimeoutsRequest) Reset() {
 	*x = SetSandboxTimeoutsRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[49]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4684,7 +4811,7 @@ func (x *SetSandboxTimeoutsRequest) String() string {
 func (*SetSandboxTimeoutsRequest) ProtoMessage() {}
 
 func (x *SetSandboxTimeoutsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[49]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4697,7 +4824,7 @@ func (x *SetSandboxTimeoutsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSandboxTimeoutsRequest.ProtoReflect.Descriptor instead.
 func (*SetSandboxTimeoutsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{49}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *SetSandboxTimeoutsRequest) GetSandboxId() string {
@@ -4737,7 +4864,7 @@ type SetSandboxTimeoutsResponse struct {
 
 func (x *SetSandboxTimeoutsResponse) Reset() {
 	*x = SetSandboxTimeoutsResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[50]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4749,7 +4876,7 @@ func (x *SetSandboxTimeoutsResponse) String() string {
 func (*SetSandboxTimeoutsResponse) ProtoMessage() {}
 
 func (x *SetSandboxTimeoutsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[50]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4762,7 +4889,7 @@ func (x *SetSandboxTimeoutsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSandboxTimeoutsResponse.ProtoReflect.Descriptor instead.
 func (*SetSandboxTimeoutsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{50}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *SetSandboxTimeoutsResponse) GetSandbox() *Sandbox {
@@ -4782,7 +4909,7 @@ type SetSandboxEgressPolicyRequest struct {
 
 func (x *SetSandboxEgressPolicyRequest) Reset() {
 	*x = SetSandboxEgressPolicyRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[51]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4794,7 +4921,7 @@ func (x *SetSandboxEgressPolicyRequest) String() string {
 func (*SetSandboxEgressPolicyRequest) ProtoMessage() {}
 
 func (x *SetSandboxEgressPolicyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[51]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4807,7 +4934,7 @@ func (x *SetSandboxEgressPolicyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSandboxEgressPolicyRequest.ProtoReflect.Descriptor instead.
 func (*SetSandboxEgressPolicyRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{51}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *SetSandboxEgressPolicyRequest) GetSandboxId() string {
@@ -4833,7 +4960,7 @@ type SetSandboxEgressPolicyResponse struct {
 
 func (x *SetSandboxEgressPolicyResponse) Reset() {
 	*x = SetSandboxEgressPolicyResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[52]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4845,7 +4972,7 @@ func (x *SetSandboxEgressPolicyResponse) String() string {
 func (*SetSandboxEgressPolicyResponse) ProtoMessage() {}
 
 func (x *SetSandboxEgressPolicyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[52]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4858,10 +4985,107 @@ func (x *SetSandboxEgressPolicyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSandboxEgressPolicyResponse.ProtoReflect.Descriptor instead.
 func (*SetSandboxEgressPolicyResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{52}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *SetSandboxEgressPolicyResponse) GetSandbox() *Sandbox {
+	if x != nil {
+		return x.Sandbox
+	}
+	return nil
+}
+
+type SetSandboxPrivateNetworksRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	SandboxId string                 `protobuf:"bytes,1,opt,name=sandbox_id,json=sandboxId,proto3" json:"sandbox_id,omitempty"`
+	// The ids of the whole new list. Empty detaches the Sandbox from every network.
+	PrivateNetworkIds []string `protobuf:"bytes,2,rep,name=private_network_ids,json=privateNetworkIds,proto3" json:"private_network_ids,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *SetSandboxPrivateNetworksRequest) Reset() {
+	*x = SetSandboxPrivateNetworksRequest{}
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetSandboxPrivateNetworksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetSandboxPrivateNetworksRequest) ProtoMessage() {}
+
+func (x *SetSandboxPrivateNetworksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetSandboxPrivateNetworksRequest.ProtoReflect.Descriptor instead.
+func (*SetSandboxPrivateNetworksRequest) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *SetSandboxPrivateNetworksRequest) GetSandboxId() string {
+	if x != nil {
+		return x.SandboxId
+	}
+	return ""
+}
+
+func (x *SetSandboxPrivateNetworksRequest) GetPrivateNetworkIds() []string {
+	if x != nil {
+		return x.PrivateNetworkIds
+	}
+	return nil
+}
+
+type SetSandboxPrivateNetworksResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Sandbox       *Sandbox               `protobuf:"bytes,1,opt,name=sandbox,proto3" json:"sandbox,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetSandboxPrivateNetworksResponse) Reset() {
+	*x = SetSandboxPrivateNetworksResponse{}
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetSandboxPrivateNetworksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetSandboxPrivateNetworksResponse) ProtoMessage() {}
+
+func (x *SetSandboxPrivateNetworksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetSandboxPrivateNetworksResponse.ProtoReflect.Descriptor instead.
+func (*SetSandboxPrivateNetworksResponse) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{55}
+}
+
+func (x *SetSandboxPrivateNetworksResponse) GetSandbox() *Sandbox {
 	if x != nil {
 		return x.Sandbox
 	}
@@ -4879,7 +5103,7 @@ type SetSandboxFileSystemsRequest struct {
 
 func (x *SetSandboxFileSystemsRequest) Reset() {
 	*x = SetSandboxFileSystemsRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[53]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4891,7 +5115,7 @@ func (x *SetSandboxFileSystemsRequest) String() string {
 func (*SetSandboxFileSystemsRequest) ProtoMessage() {}
 
 func (x *SetSandboxFileSystemsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[53]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4904,7 +5128,7 @@ func (x *SetSandboxFileSystemsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSandboxFileSystemsRequest.ProtoReflect.Descriptor instead.
 func (*SetSandboxFileSystemsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{53}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *SetSandboxFileSystemsRequest) GetSandboxId() string {
@@ -4930,7 +5154,7 @@ type SetSandboxFileSystemsResponse struct {
 
 func (x *SetSandboxFileSystemsResponse) Reset() {
 	*x = SetSandboxFileSystemsResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[54]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4942,7 +5166,7 @@ func (x *SetSandboxFileSystemsResponse) String() string {
 func (*SetSandboxFileSystemsResponse) ProtoMessage() {}
 
 func (x *SetSandboxFileSystemsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[54]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4955,7 +5179,7 @@ func (x *SetSandboxFileSystemsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSandboxFileSystemsResponse.ProtoReflect.Descriptor instead.
 func (*SetSandboxFileSystemsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{54}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *SetSandboxFileSystemsResponse) GetSandbox() *Sandbox {
@@ -4974,7 +5198,7 @@ type ListSandboxPortsRequest struct {
 
 func (x *ListSandboxPortsRequest) Reset() {
 	*x = ListSandboxPortsRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[55]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4986,7 +5210,7 @@ func (x *ListSandboxPortsRequest) String() string {
 func (*ListSandboxPortsRequest) ProtoMessage() {}
 
 func (x *ListSandboxPortsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[55]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4999,7 +5223,7 @@ func (x *ListSandboxPortsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSandboxPortsRequest.ProtoReflect.Descriptor instead.
 func (*ListSandboxPortsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{55}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *ListSandboxPortsRequest) GetSandboxId() string {
@@ -5022,7 +5246,7 @@ type ListSandboxPortsResponse struct {
 
 func (x *ListSandboxPortsResponse) Reset() {
 	*x = ListSandboxPortsResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[56]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5034,7 +5258,7 @@ func (x *ListSandboxPortsResponse) String() string {
 func (*ListSandboxPortsResponse) ProtoMessage() {}
 
 func (x *ListSandboxPortsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[56]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5047,7 +5271,7 @@ func (x *ListSandboxPortsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSandboxPortsResponse.ProtoReflect.Descriptor instead.
 func (*ListSandboxPortsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{56}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *ListSandboxPortsResponse) GetPorts() []*SandboxPort {
@@ -5075,7 +5299,7 @@ type SetSandboxPortAccessRequest struct {
 
 func (x *SetSandboxPortAccessRequest) Reset() {
 	*x = SetSandboxPortAccessRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[57]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5087,7 +5311,7 @@ func (x *SetSandboxPortAccessRequest) String() string {
 func (*SetSandboxPortAccessRequest) ProtoMessage() {}
 
 func (x *SetSandboxPortAccessRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[57]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5100,7 +5324,7 @@ func (x *SetSandboxPortAccessRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSandboxPortAccessRequest.ProtoReflect.Descriptor instead.
 func (*SetSandboxPortAccessRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{57}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *SetSandboxPortAccessRequest) GetSandboxId() string {
@@ -5133,7 +5357,7 @@ type SetSandboxPortAccessResponse struct {
 
 func (x *SetSandboxPortAccessResponse) Reset() {
 	*x = SetSandboxPortAccessResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[58]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5145,7 +5369,7 @@ func (x *SetSandboxPortAccessResponse) String() string {
 func (*SetSandboxPortAccessResponse) ProtoMessage() {}
 
 func (x *SetSandboxPortAccessResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[58]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5158,7 +5382,7 @@ func (x *SetSandboxPortAccessResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSandboxPortAccessResponse.ProtoReflect.Descriptor instead.
 func (*SetSandboxPortAccessResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{58}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *SetSandboxPortAccessResponse) GetPort() *SandboxPort {
@@ -5177,7 +5401,7 @@ type RotateSandboxAccessTokenRequest struct {
 
 func (x *RotateSandboxAccessTokenRequest) Reset() {
 	*x = RotateSandboxAccessTokenRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[59]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5189,7 +5413,7 @@ func (x *RotateSandboxAccessTokenRequest) String() string {
 func (*RotateSandboxAccessTokenRequest) ProtoMessage() {}
 
 func (x *RotateSandboxAccessTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[59]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5202,7 +5426,7 @@ func (x *RotateSandboxAccessTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateSandboxAccessTokenRequest.ProtoReflect.Descriptor instead.
 func (*RotateSandboxAccessTokenRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{59}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *RotateSandboxAccessTokenRequest) GetSandboxId() string {
@@ -5223,7 +5447,7 @@ type RotateSandboxAccessTokenResponse struct {
 
 func (x *RotateSandboxAccessTokenResponse) Reset() {
 	*x = RotateSandboxAccessTokenResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[60]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5235,7 +5459,7 @@ func (x *RotateSandboxAccessTokenResponse) String() string {
 func (*RotateSandboxAccessTokenResponse) ProtoMessage() {}
 
 func (x *RotateSandboxAccessTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[60]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5248,7 +5472,7 @@ func (x *RotateSandboxAccessTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateSandboxAccessTokenResponse.ProtoReflect.Descriptor instead.
 func (*RotateSandboxAccessTokenResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{60}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *RotateSandboxAccessTokenResponse) GetAccessToken() string {
@@ -5274,7 +5498,7 @@ type SetSandboxStableNameRequest struct {
 
 func (x *SetSandboxStableNameRequest) Reset() {
 	*x = SetSandboxStableNameRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[61]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5286,7 +5510,7 @@ func (x *SetSandboxStableNameRequest) String() string {
 func (*SetSandboxStableNameRequest) ProtoMessage() {}
 
 func (x *SetSandboxStableNameRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[61]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5299,7 +5523,7 @@ func (x *SetSandboxStableNameRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSandboxStableNameRequest.ProtoReflect.Descriptor instead.
 func (*SetSandboxStableNameRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{61}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *SetSandboxStableNameRequest) GetSandboxId() string {
@@ -5342,7 +5566,7 @@ type SetSandboxStableNameResponse struct {
 
 func (x *SetSandboxStableNameResponse) Reset() {
 	*x = SetSandboxStableNameResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[62]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5354,7 +5578,7 @@ func (x *SetSandboxStableNameResponse) String() string {
 func (*SetSandboxStableNameResponse) ProtoMessage() {}
 
 func (x *SetSandboxStableNameResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[62]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5367,7 +5591,7 @@ func (x *SetSandboxStableNameResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSandboxStableNameResponse.ProtoReflect.Descriptor instead.
 func (*SetSandboxStableNameResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{62}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *SetSandboxStableNameResponse) GetSandbox() *Sandbox {
@@ -5400,7 +5624,7 @@ type GetSandboxLogsRequest struct {
 
 func (x *GetSandboxLogsRequest) Reset() {
 	*x = GetSandboxLogsRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[63]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5412,7 +5636,7 @@ func (x *GetSandboxLogsRequest) String() string {
 func (*GetSandboxLogsRequest) ProtoMessage() {}
 
 func (x *GetSandboxLogsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[63]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5425,7 +5649,7 @@ func (x *GetSandboxLogsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSandboxLogsRequest.ProtoReflect.Descriptor instead.
 func (*GetSandboxLogsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{63}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *GetSandboxLogsRequest) GetSandboxId() string {
@@ -5467,7 +5691,7 @@ type GetSandboxLogsResponse struct {
 
 func (x *GetSandboxLogsResponse) Reset() {
 	*x = GetSandboxLogsResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[64]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5479,7 +5703,7 @@ func (x *GetSandboxLogsResponse) String() string {
 func (*GetSandboxLogsResponse) ProtoMessage() {}
 
 func (x *GetSandboxLogsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[64]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5492,7 +5716,7 @@ func (x *GetSandboxLogsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSandboxLogsResponse.ProtoReflect.Descriptor instead.
 func (*GetSandboxLogsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{64}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *GetSandboxLogsResponse) GetLines() []*SandboxLogLine {
@@ -5521,7 +5745,7 @@ type SandboxLogLine struct {
 
 func (x *SandboxLogLine) Reset() {
 	*x = SandboxLogLine{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[65]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5533,7 +5757,7 @@ func (x *SandboxLogLine) String() string {
 func (*SandboxLogLine) ProtoMessage() {}
 
 func (x *SandboxLogLine) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[65]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5546,7 +5770,7 @@ func (x *SandboxLogLine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxLogLine.ProtoReflect.Descriptor instead.
 func (*SandboxLogLine) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{65}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *SandboxLogLine) GetTime() *timestamppb.Timestamp {
@@ -5583,7 +5807,7 @@ type GetSandboxMetricsRequest struct {
 
 func (x *GetSandboxMetricsRequest) Reset() {
 	*x = GetSandboxMetricsRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[66]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5595,7 +5819,7 @@ func (x *GetSandboxMetricsRequest) String() string {
 func (*GetSandboxMetricsRequest) ProtoMessage() {}
 
 func (x *GetSandboxMetricsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[66]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5608,7 +5832,7 @@ func (x *GetSandboxMetricsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSandboxMetricsRequest.ProtoReflect.Descriptor instead.
 func (*GetSandboxMetricsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{66}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *GetSandboxMetricsRequest) GetSandboxId() string {
@@ -5641,7 +5865,7 @@ type GetSandboxMetricsResponse struct {
 
 func (x *GetSandboxMetricsResponse) Reset() {
 	*x = GetSandboxMetricsResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[67]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5653,7 +5877,7 @@ func (x *GetSandboxMetricsResponse) String() string {
 func (*GetSandboxMetricsResponse) ProtoMessage() {}
 
 func (x *GetSandboxMetricsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[67]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5666,7 +5890,7 @@ func (x *GetSandboxMetricsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSandboxMetricsResponse.ProtoReflect.Descriptor instead.
 func (*GetSandboxMetricsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{67}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *GetSandboxMetricsResponse) GetPoints() []*SandboxMetricPoint {
@@ -5697,7 +5921,7 @@ type SandboxMetricPoint struct {
 
 func (x *SandboxMetricPoint) Reset() {
 	*x = SandboxMetricPoint{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[68]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5709,7 +5933,7 @@ func (x *SandboxMetricPoint) String() string {
 func (*SandboxMetricPoint) ProtoMessage() {}
 
 func (x *SandboxMetricPoint) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[68]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5722,7 +5946,7 @@ func (x *SandboxMetricPoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxMetricPoint.ProtoReflect.Descriptor instead.
 func (*SandboxMetricPoint) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{68}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *SandboxMetricPoint) GetTime() *timestamppb.Timestamp {
@@ -5788,7 +6012,7 @@ type WorkspaceSecret struct {
 
 func (x *WorkspaceSecret) Reset() {
 	*x = WorkspaceSecret{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[69]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5800,7 +6024,7 @@ func (x *WorkspaceSecret) String() string {
 func (*WorkspaceSecret) ProtoMessage() {}
 
 func (x *WorkspaceSecret) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[69]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5813,7 +6037,7 @@ func (x *WorkspaceSecret) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkspaceSecret.ProtoReflect.Descriptor instead.
 func (*WorkspaceSecret) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{69}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *WorkspaceSecret) GetId() string {
@@ -5891,7 +6115,7 @@ type CreateWorkspaceSecretRequest struct {
 
 func (x *CreateWorkspaceSecretRequest) Reset() {
 	*x = CreateWorkspaceSecretRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[70]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5903,7 +6127,7 @@ func (x *CreateWorkspaceSecretRequest) String() string {
 func (*CreateWorkspaceSecretRequest) ProtoMessage() {}
 
 func (x *CreateWorkspaceSecretRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[70]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5916,7 +6140,7 @@ func (x *CreateWorkspaceSecretRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWorkspaceSecretRequest.ProtoReflect.Descriptor instead.
 func (*CreateWorkspaceSecretRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{70}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *CreateWorkspaceSecretRequest) GetWorkspaceId() string {
@@ -5970,7 +6194,7 @@ type CreateWorkspaceSecretResponse struct {
 
 func (x *CreateWorkspaceSecretResponse) Reset() {
 	*x = CreateWorkspaceSecretResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[71]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5982,7 +6206,7 @@ func (x *CreateWorkspaceSecretResponse) String() string {
 func (*CreateWorkspaceSecretResponse) ProtoMessage() {}
 
 func (x *CreateWorkspaceSecretResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[71]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5995,7 +6219,7 @@ func (x *CreateWorkspaceSecretResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWorkspaceSecretResponse.ProtoReflect.Descriptor instead.
 func (*CreateWorkspaceSecretResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{71}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *CreateWorkspaceSecretResponse) GetSecret() *WorkspaceSecret {
@@ -6020,7 +6244,7 @@ type ListWorkspaceSecretsRequest struct {
 
 func (x *ListWorkspaceSecretsRequest) Reset() {
 	*x = ListWorkspaceSecretsRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[72]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6032,7 +6256,7 @@ func (x *ListWorkspaceSecretsRequest) String() string {
 func (*ListWorkspaceSecretsRequest) ProtoMessage() {}
 
 func (x *ListWorkspaceSecretsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[72]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6045,7 +6269,7 @@ func (x *ListWorkspaceSecretsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkspaceSecretsRequest.ProtoReflect.Descriptor instead.
 func (*ListWorkspaceSecretsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{72}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *ListWorkspaceSecretsRequest) GetWorkspaceId() string {
@@ -6087,7 +6311,7 @@ type ListWorkspaceSecretsResponse struct {
 
 func (x *ListWorkspaceSecretsResponse) Reset() {
 	*x = ListWorkspaceSecretsResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[73]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6099,7 +6323,7 @@ func (x *ListWorkspaceSecretsResponse) String() string {
 func (*ListWorkspaceSecretsResponse) ProtoMessage() {}
 
 func (x *ListWorkspaceSecretsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[73]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6112,7 +6336,7 @@ func (x *ListWorkspaceSecretsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkspaceSecretsResponse.ProtoReflect.Descriptor instead.
 func (*ListWorkspaceSecretsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{73}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *ListWorkspaceSecretsResponse) GetSecrets() []*WorkspaceSecret {
@@ -6138,7 +6362,7 @@ type DeleteWorkspaceSecretRequest struct {
 
 func (x *DeleteWorkspaceSecretRequest) Reset() {
 	*x = DeleteWorkspaceSecretRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[74]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6150,7 +6374,7 @@ func (x *DeleteWorkspaceSecretRequest) String() string {
 func (*DeleteWorkspaceSecretRequest) ProtoMessage() {}
 
 func (x *DeleteWorkspaceSecretRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[74]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6163,7 +6387,7 @@ func (x *DeleteWorkspaceSecretRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWorkspaceSecretRequest.ProtoReflect.Descriptor instead.
 func (*DeleteWorkspaceSecretRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{74}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *DeleteWorkspaceSecretRequest) GetSecretId() string {
@@ -6182,7 +6406,7 @@ type DeleteWorkspaceSecretResponse struct {
 
 func (x *DeleteWorkspaceSecretResponse) Reset() {
 	*x = DeleteWorkspaceSecretResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[75]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6194,7 +6418,7 @@ func (x *DeleteWorkspaceSecretResponse) String() string {
 func (*DeleteWorkspaceSecretResponse) ProtoMessage() {}
 
 func (x *DeleteWorkspaceSecretResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[75]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6207,7 +6431,7 @@ func (x *DeleteWorkspaceSecretResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWorkspaceSecretResponse.ProtoReflect.Descriptor instead.
 func (*DeleteWorkspaceSecretResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{75}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *DeleteWorkspaceSecretResponse) GetSecret() *WorkspaceSecret {
@@ -6226,7 +6450,7 @@ type GetSandboxQuotaRequest struct {
 
 func (x *GetSandboxQuotaRequest) Reset() {
 	*x = GetSandboxQuotaRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[76]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6238,7 +6462,7 @@ func (x *GetSandboxQuotaRequest) String() string {
 func (*GetSandboxQuotaRequest) ProtoMessage() {}
 
 func (x *GetSandboxQuotaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[76]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6251,7 +6475,7 @@ func (x *GetSandboxQuotaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSandboxQuotaRequest.ProtoReflect.Descriptor instead.
 func (*GetSandboxQuotaRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{76}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *GetSandboxQuotaRequest) GetWorkspaceId() string {
@@ -6279,7 +6503,7 @@ type GetSandboxQuotaResponse struct {
 
 func (x *GetSandboxQuotaResponse) Reset() {
 	*x = GetSandboxQuotaResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[77]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6291,7 +6515,7 @@ func (x *GetSandboxQuotaResponse) String() string {
 func (*GetSandboxQuotaResponse) ProtoMessage() {}
 
 func (x *GetSandboxQuotaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[77]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6304,7 +6528,7 @@ func (x *GetSandboxQuotaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSandboxQuotaResponse.ProtoReflect.Descriptor instead.
 func (*GetSandboxQuotaResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{77}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *GetSandboxQuotaResponse) GetQuota() *SandboxQuota {
@@ -6351,7 +6575,7 @@ type ComputerSandboxSize struct {
 
 func (x *ComputerSandboxSize) Reset() {
 	*x = ComputerSandboxSize{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[78]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6363,7 +6587,7 @@ func (x *ComputerSandboxSize) String() string {
 func (*ComputerSandboxSize) ProtoMessage() {}
 
 func (x *ComputerSandboxSize) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[78]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6376,7 +6600,7 @@ func (x *ComputerSandboxSize) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ComputerSandboxSize.ProtoReflect.Descriptor instead.
 func (*ComputerSandboxSize) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{78}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *ComputerSandboxSize) GetSize() *SandboxSize {
@@ -6434,7 +6658,7 @@ type SandboxRates struct {
 
 func (x *SandboxRates) Reset() {
 	*x = SandboxRates{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[79]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6446,7 +6670,7 @@ func (x *SandboxRates) String() string {
 func (*SandboxRates) ProtoMessage() {}
 
 func (x *SandboxRates) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[79]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6459,7 +6683,7 @@ func (x *SandboxRates) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxRates.ProtoReflect.Descriptor instead.
 func (*SandboxRates) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{79}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *SandboxRates) GetCurrency() string {
@@ -6525,7 +6749,7 @@ type SandboxLocationQuota struct {
 
 func (x *SandboxLocationQuota) Reset() {
 	*x = SandboxLocationQuota{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[80]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6537,7 +6761,7 @@ func (x *SandboxLocationQuota) String() string {
 func (*SandboxLocationQuota) ProtoMessage() {}
 
 func (x *SandboxLocationQuota) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[80]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6550,7 +6774,7 @@ func (x *SandboxLocationQuota) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxLocationQuota.ProtoReflect.Descriptor instead.
 func (*SandboxLocationQuota) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{80}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *SandboxLocationQuota) GetLocation() string {
@@ -6621,7 +6845,7 @@ type SandboxQuota struct {
 
 func (x *SandboxQuota) Reset() {
 	*x = SandboxQuota{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[81]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6633,7 +6857,7 @@ func (x *SandboxQuota) String() string {
 func (*SandboxQuota) ProtoMessage() {}
 
 func (x *SandboxQuota) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[81]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6646,7 +6870,7 @@ func (x *SandboxQuota) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxQuota.ProtoReflect.Descriptor instead.
 func (*SandboxQuota) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{81}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *SandboxQuota) GetWorkspaceId() string {
@@ -6771,7 +6995,7 @@ type RunSandboxCommandRequest struct {
 
 func (x *RunSandboxCommandRequest) Reset() {
 	*x = RunSandboxCommandRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[82]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6783,7 +7007,7 @@ func (x *RunSandboxCommandRequest) String() string {
 func (*RunSandboxCommandRequest) ProtoMessage() {}
 
 func (x *RunSandboxCommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[82]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6796,7 +7020,7 @@ func (x *RunSandboxCommandRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunSandboxCommandRequest.ProtoReflect.Descriptor instead.
 func (*RunSandboxCommandRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{82}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *RunSandboxCommandRequest) GetSandboxId() string {
@@ -6853,7 +7077,7 @@ type RunSandboxCommandResponse struct {
 
 func (x *RunSandboxCommandResponse) Reset() {
 	*x = RunSandboxCommandResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[83]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6865,7 +7089,7 @@ func (x *RunSandboxCommandResponse) String() string {
 func (*RunSandboxCommandResponse) ProtoMessage() {}
 
 func (x *RunSandboxCommandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[83]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6878,7 +7102,7 @@ func (x *RunSandboxCommandResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunSandboxCommandResponse.ProtoReflect.Descriptor instead.
 func (*RunSandboxCommandResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{83}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *RunSandboxCommandResponse) GetExitCode() int32 {
@@ -6938,7 +7162,7 @@ type ReadSandboxFileRequest struct {
 
 func (x *ReadSandboxFileRequest) Reset() {
 	*x = ReadSandboxFileRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[84]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6950,7 +7174,7 @@ func (x *ReadSandboxFileRequest) String() string {
 func (*ReadSandboxFileRequest) ProtoMessage() {}
 
 func (x *ReadSandboxFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[84]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6963,7 +7187,7 @@ func (x *ReadSandboxFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadSandboxFileRequest.ProtoReflect.Descriptor instead.
 func (*ReadSandboxFileRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{84}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *ReadSandboxFileRequest) GetSandboxId() string {
@@ -7010,7 +7234,7 @@ type ReadSandboxFileResponse struct {
 
 func (x *ReadSandboxFileResponse) Reset() {
 	*x = ReadSandboxFileResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[85]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7022,7 +7246,7 @@ func (x *ReadSandboxFileResponse) String() string {
 func (*ReadSandboxFileResponse) ProtoMessage() {}
 
 func (x *ReadSandboxFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[85]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7035,7 +7259,7 @@ func (x *ReadSandboxFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadSandboxFileResponse.ProtoReflect.Descriptor instead.
 func (*ReadSandboxFileResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{85}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *ReadSandboxFileResponse) GetText() string {
@@ -7079,7 +7303,7 @@ type SandboxFile struct {
 
 func (x *SandboxFile) Reset() {
 	*x = SandboxFile{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[86]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7091,7 +7315,7 @@ func (x *SandboxFile) String() string {
 func (*SandboxFile) ProtoMessage() {}
 
 func (x *SandboxFile) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[86]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7104,7 +7328,7 @@ func (x *SandboxFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxFile.ProtoReflect.Descriptor instead.
 func (*SandboxFile) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{86}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *SandboxFile) GetPath() string {
@@ -7145,7 +7369,7 @@ type WriteSandboxFilesRequest struct {
 
 func (x *WriteSandboxFilesRequest) Reset() {
 	*x = WriteSandboxFilesRequest{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[87]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7157,7 +7381,7 @@ func (x *WriteSandboxFilesRequest) String() string {
 func (*WriteSandboxFilesRequest) ProtoMessage() {}
 
 func (x *WriteSandboxFilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[87]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7170,7 +7394,7 @@ func (x *WriteSandboxFilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteSandboxFilesRequest.ProtoReflect.Descriptor instead.
 func (*WriteSandboxFilesRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{87}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *WriteSandboxFilesRequest) GetSandboxId() string {
@@ -7211,7 +7435,7 @@ type WriteSandboxFilesResponse struct {
 
 func (x *WriteSandboxFilesResponse) Reset() {
 	*x = WriteSandboxFilesResponse{}
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[88]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7223,7 +7447,7 @@ func (x *WriteSandboxFilesResponse) String() string {
 func (*WriteSandboxFilesResponse) ProtoMessage() {}
 
 func (x *WriteSandboxFilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[88]
+	mi := &file_zonhoren_phron_v1_sandboxes_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7236,7 +7460,7 @@ func (x *WriteSandboxFilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteSandboxFilesResponse.ProtoReflect.Descriptor instead.
 func (*WriteSandboxFilesResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{88}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *WriteSandboxFilesResponse) GetFilesWritten() int32 {
@@ -7263,7 +7487,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\n" +
 	"memory_gib\x18\x02 \x01(\x05R\tmemoryGib\x12\x1e\n" +
 	"\bdisk_gib\x18\x03 \x01(\x05H\x00R\adiskGib\x88\x01\x01B\v\n" +
-	"\t_disk_gib\"\xf6\x17\n" +
+	"\t_disk_gib\"\xcb\x18\n" +
 	"\aSandbox\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
@@ -7316,7 +7540,8 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\fcost_to_date\x18. \x01(\tR\n" +
 	"costToDate\x12K\n" +
 	"\x11resume_started_at\x18/ \x01(\v2\x1a.google.protobuf.TimestampH\x0fR\x0fresumeStartedAt\x88\x01\x01\x12I\n" +
-	"\x10resume_failed_at\x180 \x01(\v2\x1a.google.protobuf.TimestampH\x10R\x0eresumeFailedAt\x88\x01\x01B\r\n" +
+	"\x10resume_failed_at\x180 \x01(\v2\x1a.google.protobuf.TimestampH\x10R\x0eresumeFailedAt\x88\x01\x01\x12S\n" +
+	"\x10private_networks\x182 \x03(\v2(.zonhoren.phron.v1.SandboxPrivateNetworkR\x0fprivateNetworksB\r\n" +
 	"\v_deleted_atB\x17\n" +
 	"\x15_max_lifetime_secondsB\x13\n" +
 	"\x11_lifetime_ends_atB\f\n" +
@@ -7339,7 +7564,10 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\x0fSandboxFileCopy\x12\x1f\n" +
 	"\vtotal_bytes\x18\x01 \x01(\x03R\n" +
 	"totalBytes\x12!\n" +
-	"\fcopied_bytes\x18\x02 \x01(\x03R\vcopiedBytes\"\x91\x01\n" +
+	"\fcopied_bytes\x18\x02 \x01(\x03R\vcopiedBytes\"r\n" +
+	"\x15SandboxPrivateNetwork\x12,\n" +
+	"\x12private_network_id\x18\x01 \x01(\tR\x10privateNetworkId\x12+\n" +
+	"\x11gateway_addresses\x18\x02 \x03(\tR\x10gatewayAddresses\"\x91\x01\n" +
 	"\x11SandboxFileSystem\x12$\n" +
 	"\x0efile_system_id\x18\x01 \x01(\tR\ffileSystemId\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12B\n" +
@@ -7366,7 +7594,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\n" +
 	"_port_fromB\n" +
 	"\n" +
-	"\b_port_to\"\xf7\x05\n" +
+	"\b_port_to\"\xa7\x06\n" +
 	"\x0fSandboxTemplate\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12L\n" +
@@ -7385,15 +7613,17 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\n" +
 	"deleted_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampH\x00R\tdeletedAt\x88\x01\x01\x12G\n" +
 	"\ffile_systems\x18\r \x03(\v2$.zonhoren.phron.v1.SandboxFileSystemR\vfileSystems\x12$\n" +
-	"\x0esaved_disk_gib\x18\x0e \x01(\x05R\fsavedDiskGibB\r\n" +
-	"\v_deleted_atJ\x04\b\x06\x10\aR\fdefault_tier\"\xc7\x03\n" +
+	"\x0esaved_disk_gib\x18\x0e \x01(\x05R\fsavedDiskGib\x12.\n" +
+	"\x13private_network_ids\x18\x0f \x03(\tR\x11privateNetworkIdsB\r\n" +
+	"\v_deleted_atJ\x04\b\x06\x10\aR\fdefault_tier\"\xf7\x03\n" +
 	"\x17SandboxTemplateSettings\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x125\n" +
 	"\x05class\x18\x02 \x01(\x0e2\x1f.zonhoren.phron.v1.SandboxClassR\x05class\x12A\n" +
 	"\fdefault_size\x18\x04 \x01(\v2\x1e.zonhoren.phron.v1.SandboxSizeR\vdefaultSize\x12D\n" +
 	"\x1cdefault_idle_timeout_seconds\x18\x05 \x01(\x05H\x00R\x19defaultIdleTimeoutSeconds\x88\x01\x01\x12Z\n" +
 	"\x15default_egress_policy\x18\x06 \x01(\v2&.zonhoren.phron.v1.SandboxEgressPolicyR\x13defaultEgressPolicy\x12G\n" +
-	"\ffile_systems\x18\a \x03(\v2$.zonhoren.phron.v1.SandboxFileSystemR\vfileSystemsB\x1f\n" +
+	"\ffile_systems\x18\a \x03(\v2$.zonhoren.phron.v1.SandboxFileSystemR\vfileSystems\x12.\n" +
+	"\x13private_network_ids\x18\b \x03(\tR\x11privateNetworkIdsB\x1f\n" +
 	"\x1d_default_idle_timeout_secondsJ\x04\b\x03\x10\x04R\fdefault_tier\"\x8b\x01\n" +
 	"\x14SandboxTemplateImage\x12\x14\n" +
 	"\x05image\x18\x01 \x01(\tR\x05image\x12M\n" +
@@ -7551,7 +7781,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\n" +
 	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\"M\n" +
 	"\x15DeleteSandboxResponse\x124\n" +
-	"\asandbox\x18\x01 \x01(\v2\x1a.zonhoren.phron.v1.SandboxR\asandbox\"\x97\x06\n" +
+	"\asandbox\x18\x01 \x01(\v2\x1a.zonhoren.phron.v1.SandboxR\asandbox\"\x81\a\n" +
 	"\x14CreateSandboxRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1f\n" +
 	"\vtemplate_id\x18\x02 \x01(\tR\n" +
@@ -7568,7 +7798,9 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\x10template_version\x18\v \x01(\x05H\x04R\x0ftemplateVersion\x88\x01\x01\x12P\n" +
 	"\regress_policy\x18\f \x01(\v2&.zonhoren.phron.v1.SandboxEgressPolicyH\x05R\fegressPolicy\x88\x01\x01\x12G\n" +
 	"\ffile_systems\x18\r \x03(\v2$.zonhoren.phron.v1.SandboxFileSystemR\vfileSystems\x120\n" +
-	"\x14without_file_systems\x18\x0e \x01(\bR\x12withoutFileSystemsB\a\n" +
+	"\x14without_file_systems\x18\x0e \x01(\bR\x12withoutFileSystems\x12.\n" +
+	"\x13private_network_ids\x18\x10 \x03(\tR\x11privateNetworkIds\x128\n" +
+	"\x18without_private_networks\x18\x11 \x01(\bR\x16withoutPrivateNetworksB\a\n" +
 	"\x05_sizeB\x17\n" +
 	"\x15_idle_timeout_secondsB\x17\n" +
 	"\x15_max_lifetime_secondsB\x1b\n" +
@@ -7616,6 +7848,12 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\x12>\n" +
 	"\x06policy\x18\x02 \x01(\v2&.zonhoren.phron.v1.SandboxEgressPolicyR\x06policy\"V\n" +
 	"\x1eSetSandboxEgressPolicyResponse\x124\n" +
+	"\asandbox\x18\x01 \x01(\v2\x1a.zonhoren.phron.v1.SandboxR\asandbox\"q\n" +
+	" SetSandboxPrivateNetworksRequest\x12\x1d\n" +
+	"\n" +
+	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\x12.\n" +
+	"\x13private_network_ids\x18\x02 \x03(\tR\x11privateNetworkIds\"Y\n" +
+	"!SetSandboxPrivateNetworksResponse\x124\n" +
 	"\asandbox\x18\x01 \x01(\v2\x1a.zonhoren.phron.v1.SandboxR\asandbox\"\x86\x01\n" +
 	"\x1cSetSandboxFileSystemsRequest\x12\x1d\n" +
 	"\n" +
@@ -7882,7 +8120,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\x17SandboxFileSystemAccess\x12*\n" +
 	"&SANDBOX_FILE_SYSTEM_ACCESS_UNSPECIFIED\x10\x00\x12)\n" +
 	"%SANDBOX_FILE_SYSTEM_ACCESS_READ_WRITE\x10\x01\x12(\n" +
-	"$SANDBOX_FILE_SYSTEM_ACCESS_READ_ONLY\x10\x022\xd6\x1d\n" +
+	"$SANDBOX_FILE_SYSTEM_ACCESS_READ_ONLY\x10\x022\xe5\x1e\n" +
 	"\x0eSandboxService\x12\x80\x01\n" +
 	"\x15CreateSandboxTemplate\x12/.zonhoren.phron.v1.CreateSandboxTemplateRequest\x1a0.zonhoren.phron.v1.CreateSandboxTemplateResponse\"\x04\x88\xb5\x18\x02\x12}\n" +
 	"\x14BuildSandboxTemplate\x12..zonhoren.phron.v1.BuildSandboxTemplateRequest\x1a/.zonhoren.phron.v1.BuildSandboxTemplateResponse\"\x04\x88\xb5\x18\x02\x12\x98\x01\n" +
@@ -7902,7 +8140,8 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\vForkSandbox\x12%.zonhoren.phron.v1.ForkSandboxRequest\x1a&.zonhoren.phron.v1.ForkSandboxResponse\"\x04\x88\xb5\x18\x02\x12w\n" +
 	"\x12SetSandboxTimeouts\x12,.zonhoren.phron.v1.SetSandboxTimeoutsRequest\x1a-.zonhoren.phron.v1.SetSandboxTimeoutsResponse\"\x04\x88\xb5\x18\x03\x12\x83\x01\n" +
 	"\x16SetSandboxEgressPolicy\x120.zonhoren.phron.v1.SetSandboxEgressPolicyRequest\x1a1.zonhoren.phron.v1.SetSandboxEgressPolicyResponse\"\x04\x88\xb5\x18\x02\x12\x80\x01\n" +
-	"\x15SetSandboxFileSystems\x12/.zonhoren.phron.v1.SetSandboxFileSystemsRequest\x1a0.zonhoren.phron.v1.SetSandboxFileSystemsResponse\"\x04\x88\xb5\x18\x02\x12q\n" +
+	"\x15SetSandboxFileSystems\x12/.zonhoren.phron.v1.SetSandboxFileSystemsRequest\x1a0.zonhoren.phron.v1.SetSandboxFileSystemsResponse\"\x04\x88\xb5\x18\x02\x12\x8c\x01\n" +
+	"\x19SetSandboxPrivateNetworks\x123.zonhoren.phron.v1.SetSandboxPrivateNetworksRequest\x1a4.zonhoren.phron.v1.SetSandboxPrivateNetworksResponse\"\x04\x88\xb5\x18\x02\x12q\n" +
 	"\x10ListSandboxPorts\x12*.zonhoren.phron.v1.ListSandboxPortsRequest\x1a+.zonhoren.phron.v1.ListSandboxPortsResponse\"\x04\x88\xb5\x18\x01\x12}\n" +
 	"\x14SetSandboxPortAccess\x12..zonhoren.phron.v1.SetSandboxPortAccessRequest\x1a/.zonhoren.phron.v1.SetSandboxPortAccessResponse\"\x04\x88\xb5\x18\x02\x12\x89\x01\n" +
 	"\x18RotateSandboxAccessToken\x122.zonhoren.phron.v1.RotateSandboxAccessTokenRequest\x1a3.zonhoren.phron.v1.RotateSandboxAccessTokenResponse\"\x04\x88\xb5\x18\x02\x12}\n" +
@@ -7930,7 +8169,7 @@ func file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP() []byte {
 }
 
 var file_zonhoren_phron_v1_sandboxes_proto_enumTypes = make([]protoimpl.EnumInfo, 12)
-var file_zonhoren_phron_v1_sandboxes_proto_msgTypes = make([]protoimpl.MessageInfo, 90)
+var file_zonhoren_phron_v1_sandboxes_proto_msgTypes = make([]protoimpl.MessageInfo, 93)
 var file_zonhoren_phron_v1_sandboxes_proto_goTypes = []any{
 	(SandboxState)(0),                             // 0: zonhoren.phron.v1.SandboxState
 	(SandboxStateReason)(0),                       // 1: zonhoren.phron.v1.SandboxStateReason
@@ -7947,276 +8186,283 @@ var file_zonhoren_phron_v1_sandboxes_proto_goTypes = []any{
 	(*SandboxSize)(nil),                           // 12: zonhoren.phron.v1.SandboxSize
 	(*Sandbox)(nil),                               // 13: zonhoren.phron.v1.Sandbox
 	(*SandboxFileCopy)(nil),                       // 14: zonhoren.phron.v1.SandboxFileCopy
-	(*SandboxFileSystem)(nil),                     // 15: zonhoren.phron.v1.SandboxFileSystem
-	(*SandboxStableName)(nil),                     // 16: zonhoren.phron.v1.SandboxStableName
-	(*SandboxPort)(nil),                           // 17: zonhoren.phron.v1.SandboxPort
-	(*SandboxEgressPolicy)(nil),                   // 18: zonhoren.phron.v1.SandboxEgressPolicy
-	(*EgressRule)(nil),                            // 19: zonhoren.phron.v1.EgressRule
-	(*SandboxTemplate)(nil),                       // 20: zonhoren.phron.v1.SandboxTemplate
-	(*SandboxTemplateSettings)(nil),               // 21: zonhoren.phron.v1.SandboxTemplateSettings
-	(*SandboxTemplateImage)(nil),                  // 22: zonhoren.phron.v1.SandboxTemplateImage
-	(*RegistryCredentials)(nil),                   // 23: zonhoren.phron.v1.RegistryCredentials
-	(*SandboxTemplateDockerfile)(nil),             // 24: zonhoren.phron.v1.SandboxTemplateDockerfile
-	(*SandboxTemplateBucketObject)(nil),           // 25: zonhoren.phron.v1.SandboxTemplateBucketObject
-	(*SandboxTemplateRepository)(nil),             // 26: zonhoren.phron.v1.SandboxTemplateRepository
-	(*SandboxTemplateRepositorySource)(nil),       // 27: zonhoren.phron.v1.SandboxTemplateRepositorySource
-	(*SandboxTemplateVersion)(nil),                // 28: zonhoren.phron.v1.SandboxTemplateVersion
-	(*SandboxTemplateSavedSandbox)(nil),           // 29: zonhoren.phron.v1.SandboxTemplateSavedSandbox
-	(*SandboxTemplateSandbox)(nil),                // 30: zonhoren.phron.v1.SandboxTemplateSandbox
-	(*CreateSandboxTemplateRequest)(nil),          // 31: zonhoren.phron.v1.CreateSandboxTemplateRequest
-	(*CreateSandboxTemplateResponse)(nil),         // 32: zonhoren.phron.v1.CreateSandboxTemplateResponse
-	(*BuildSandboxTemplateRequest)(nil),           // 33: zonhoren.phron.v1.BuildSandboxTemplateRequest
-	(*BuildSandboxTemplateResponse)(nil),          // 34: zonhoren.phron.v1.BuildSandboxTemplateResponse
-	(*PublishSandboxTemplateVersionRequest)(nil),  // 35: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest
-	(*PublishSandboxTemplateVersionResponse)(nil), // 36: zonhoren.phron.v1.PublishSandboxTemplateVersionResponse
-	(*GetSandboxTemplateRequest)(nil),             // 37: zonhoren.phron.v1.GetSandboxTemplateRequest
-	(*GetSandboxTemplateResponse)(nil),            // 38: zonhoren.phron.v1.GetSandboxTemplateResponse
-	(*ListSandboxTemplatesRequest)(nil),           // 39: zonhoren.phron.v1.ListSandboxTemplatesRequest
-	(*ListSandboxTemplatesResponse)(nil),          // 40: zonhoren.phron.v1.ListSandboxTemplatesResponse
-	(*ListSandboxTemplateVersionsRequest)(nil),    // 41: zonhoren.phron.v1.ListSandboxTemplateVersionsRequest
-	(*ListSandboxTemplateVersionsResponse)(nil),   // 42: zonhoren.phron.v1.ListSandboxTemplateVersionsResponse
-	(*DeleteSandboxTemplateRequest)(nil),          // 43: zonhoren.phron.v1.DeleteSandboxTemplateRequest
-	(*DeleteSandboxTemplateResponse)(nil),         // 44: zonhoren.phron.v1.DeleteSandboxTemplateResponse
-	(*GetSandboxTemplateBuildLogRequest)(nil),     // 45: zonhoren.phron.v1.GetSandboxTemplateBuildLogRequest
-	(*GetSandboxTemplateBuildLogResponse)(nil),    // 46: zonhoren.phron.v1.GetSandboxTemplateBuildLogResponse
-	(*GetSandboxRequest)(nil),                     // 47: zonhoren.phron.v1.GetSandboxRequest
-	(*GetSandboxResponse)(nil),                    // 48: zonhoren.phron.v1.GetSandboxResponse
-	(*ListSandboxesRequest)(nil),                  // 49: zonhoren.phron.v1.ListSandboxesRequest
-	(*ListSandboxesResponse)(nil),                 // 50: zonhoren.phron.v1.ListSandboxesResponse
-	(*DeleteSandboxRequest)(nil),                  // 51: zonhoren.phron.v1.DeleteSandboxRequest
-	(*DeleteSandboxResponse)(nil),                 // 52: zonhoren.phron.v1.DeleteSandboxResponse
-	(*CreateSandboxRequest)(nil),                  // 53: zonhoren.phron.v1.CreateSandboxRequest
-	(*CreateSandboxResponse)(nil),                 // 54: zonhoren.phron.v1.CreateSandboxResponse
-	(*PauseSandboxRequest)(nil),                   // 55: zonhoren.phron.v1.PauseSandboxRequest
-	(*PauseSandboxResponse)(nil),                  // 56: zonhoren.phron.v1.PauseSandboxResponse
-	(*ResumeSandboxRequest)(nil),                  // 57: zonhoren.phron.v1.ResumeSandboxRequest
-	(*ResumeSandboxResponse)(nil),                 // 58: zonhoren.phron.v1.ResumeSandboxResponse
-	(*ForkSandboxRequest)(nil),                    // 59: zonhoren.phron.v1.ForkSandboxRequest
-	(*ForkSandboxResponse)(nil),                   // 60: zonhoren.phron.v1.ForkSandboxResponse
-	(*SetSandboxTimeoutsRequest)(nil),             // 61: zonhoren.phron.v1.SetSandboxTimeoutsRequest
-	(*SetSandboxTimeoutsResponse)(nil),            // 62: zonhoren.phron.v1.SetSandboxTimeoutsResponse
-	(*SetSandboxEgressPolicyRequest)(nil),         // 63: zonhoren.phron.v1.SetSandboxEgressPolicyRequest
-	(*SetSandboxEgressPolicyResponse)(nil),        // 64: zonhoren.phron.v1.SetSandboxEgressPolicyResponse
-	(*SetSandboxFileSystemsRequest)(nil),          // 65: zonhoren.phron.v1.SetSandboxFileSystemsRequest
-	(*SetSandboxFileSystemsResponse)(nil),         // 66: zonhoren.phron.v1.SetSandboxFileSystemsResponse
-	(*ListSandboxPortsRequest)(nil),               // 67: zonhoren.phron.v1.ListSandboxPortsRequest
-	(*ListSandboxPortsResponse)(nil),              // 68: zonhoren.phron.v1.ListSandboxPortsResponse
-	(*SetSandboxPortAccessRequest)(nil),           // 69: zonhoren.phron.v1.SetSandboxPortAccessRequest
-	(*SetSandboxPortAccessResponse)(nil),          // 70: zonhoren.phron.v1.SetSandboxPortAccessResponse
-	(*RotateSandboxAccessTokenRequest)(nil),       // 71: zonhoren.phron.v1.RotateSandboxAccessTokenRequest
-	(*RotateSandboxAccessTokenResponse)(nil),      // 72: zonhoren.phron.v1.RotateSandboxAccessTokenResponse
-	(*SetSandboxStableNameRequest)(nil),           // 73: zonhoren.phron.v1.SetSandboxStableNameRequest
-	(*SetSandboxStableNameResponse)(nil),          // 74: zonhoren.phron.v1.SetSandboxStableNameResponse
-	(*GetSandboxLogsRequest)(nil),                 // 75: zonhoren.phron.v1.GetSandboxLogsRequest
-	(*GetSandboxLogsResponse)(nil),                // 76: zonhoren.phron.v1.GetSandboxLogsResponse
-	(*SandboxLogLine)(nil),                        // 77: zonhoren.phron.v1.SandboxLogLine
-	(*GetSandboxMetricsRequest)(nil),              // 78: zonhoren.phron.v1.GetSandboxMetricsRequest
-	(*GetSandboxMetricsResponse)(nil),             // 79: zonhoren.phron.v1.GetSandboxMetricsResponse
-	(*SandboxMetricPoint)(nil),                    // 80: zonhoren.phron.v1.SandboxMetricPoint
-	(*WorkspaceSecret)(nil),                       // 81: zonhoren.phron.v1.WorkspaceSecret
-	(*CreateWorkspaceSecretRequest)(nil),          // 82: zonhoren.phron.v1.CreateWorkspaceSecretRequest
-	(*CreateWorkspaceSecretResponse)(nil),         // 83: zonhoren.phron.v1.CreateWorkspaceSecretResponse
-	(*ListWorkspaceSecretsRequest)(nil),           // 84: zonhoren.phron.v1.ListWorkspaceSecretsRequest
-	(*ListWorkspaceSecretsResponse)(nil),          // 85: zonhoren.phron.v1.ListWorkspaceSecretsResponse
-	(*DeleteWorkspaceSecretRequest)(nil),          // 86: zonhoren.phron.v1.DeleteWorkspaceSecretRequest
-	(*DeleteWorkspaceSecretResponse)(nil),         // 87: zonhoren.phron.v1.DeleteWorkspaceSecretResponse
-	(*GetSandboxQuotaRequest)(nil),                // 88: zonhoren.phron.v1.GetSandboxQuotaRequest
-	(*GetSandboxQuotaResponse)(nil),               // 89: zonhoren.phron.v1.GetSandboxQuotaResponse
-	(*ComputerSandboxSize)(nil),                   // 90: zonhoren.phron.v1.ComputerSandboxSize
-	(*SandboxRates)(nil),                          // 91: zonhoren.phron.v1.SandboxRates
-	(*SandboxLocationQuota)(nil),                  // 92: zonhoren.phron.v1.SandboxLocationQuota
-	(*SandboxQuota)(nil),                          // 93: zonhoren.phron.v1.SandboxQuota
-	(*RunSandboxCommandRequest)(nil),              // 94: zonhoren.phron.v1.RunSandboxCommandRequest
-	(*RunSandboxCommandResponse)(nil),             // 95: zonhoren.phron.v1.RunSandboxCommandResponse
-	(*ReadSandboxFileRequest)(nil),                // 96: zonhoren.phron.v1.ReadSandboxFileRequest
-	(*ReadSandboxFileResponse)(nil),               // 97: zonhoren.phron.v1.ReadSandboxFileResponse
-	(*SandboxFile)(nil),                           // 98: zonhoren.phron.v1.SandboxFile
-	(*WriteSandboxFilesRequest)(nil),              // 99: zonhoren.phron.v1.WriteSandboxFilesRequest
-	(*WriteSandboxFilesResponse)(nil),             // 100: zonhoren.phron.v1.WriteSandboxFilesResponse
-	nil,                                           // 101: zonhoren.phron.v1.RunSandboxCommandRequest.EnvEntry
-	(*timestamppb.Timestamp)(nil),                 // 102: google.protobuf.Timestamp
+	(*SandboxPrivateNetwork)(nil),                 // 15: zonhoren.phron.v1.SandboxPrivateNetwork
+	(*SandboxFileSystem)(nil),                     // 16: zonhoren.phron.v1.SandboxFileSystem
+	(*SandboxStableName)(nil),                     // 17: zonhoren.phron.v1.SandboxStableName
+	(*SandboxPort)(nil),                           // 18: zonhoren.phron.v1.SandboxPort
+	(*SandboxEgressPolicy)(nil),                   // 19: zonhoren.phron.v1.SandboxEgressPolicy
+	(*EgressRule)(nil),                            // 20: zonhoren.phron.v1.EgressRule
+	(*SandboxTemplate)(nil),                       // 21: zonhoren.phron.v1.SandboxTemplate
+	(*SandboxTemplateSettings)(nil),               // 22: zonhoren.phron.v1.SandboxTemplateSettings
+	(*SandboxTemplateImage)(nil),                  // 23: zonhoren.phron.v1.SandboxTemplateImage
+	(*RegistryCredentials)(nil),                   // 24: zonhoren.phron.v1.RegistryCredentials
+	(*SandboxTemplateDockerfile)(nil),             // 25: zonhoren.phron.v1.SandboxTemplateDockerfile
+	(*SandboxTemplateBucketObject)(nil),           // 26: zonhoren.phron.v1.SandboxTemplateBucketObject
+	(*SandboxTemplateRepository)(nil),             // 27: zonhoren.phron.v1.SandboxTemplateRepository
+	(*SandboxTemplateRepositorySource)(nil),       // 28: zonhoren.phron.v1.SandboxTemplateRepositorySource
+	(*SandboxTemplateVersion)(nil),                // 29: zonhoren.phron.v1.SandboxTemplateVersion
+	(*SandboxTemplateSavedSandbox)(nil),           // 30: zonhoren.phron.v1.SandboxTemplateSavedSandbox
+	(*SandboxTemplateSandbox)(nil),                // 31: zonhoren.phron.v1.SandboxTemplateSandbox
+	(*CreateSandboxTemplateRequest)(nil),          // 32: zonhoren.phron.v1.CreateSandboxTemplateRequest
+	(*CreateSandboxTemplateResponse)(nil),         // 33: zonhoren.phron.v1.CreateSandboxTemplateResponse
+	(*BuildSandboxTemplateRequest)(nil),           // 34: zonhoren.phron.v1.BuildSandboxTemplateRequest
+	(*BuildSandboxTemplateResponse)(nil),          // 35: zonhoren.phron.v1.BuildSandboxTemplateResponse
+	(*PublishSandboxTemplateVersionRequest)(nil),  // 36: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest
+	(*PublishSandboxTemplateVersionResponse)(nil), // 37: zonhoren.phron.v1.PublishSandboxTemplateVersionResponse
+	(*GetSandboxTemplateRequest)(nil),             // 38: zonhoren.phron.v1.GetSandboxTemplateRequest
+	(*GetSandboxTemplateResponse)(nil),            // 39: zonhoren.phron.v1.GetSandboxTemplateResponse
+	(*ListSandboxTemplatesRequest)(nil),           // 40: zonhoren.phron.v1.ListSandboxTemplatesRequest
+	(*ListSandboxTemplatesResponse)(nil),          // 41: zonhoren.phron.v1.ListSandboxTemplatesResponse
+	(*ListSandboxTemplateVersionsRequest)(nil),    // 42: zonhoren.phron.v1.ListSandboxTemplateVersionsRequest
+	(*ListSandboxTemplateVersionsResponse)(nil),   // 43: zonhoren.phron.v1.ListSandboxTemplateVersionsResponse
+	(*DeleteSandboxTemplateRequest)(nil),          // 44: zonhoren.phron.v1.DeleteSandboxTemplateRequest
+	(*DeleteSandboxTemplateResponse)(nil),         // 45: zonhoren.phron.v1.DeleteSandboxTemplateResponse
+	(*GetSandboxTemplateBuildLogRequest)(nil),     // 46: zonhoren.phron.v1.GetSandboxTemplateBuildLogRequest
+	(*GetSandboxTemplateBuildLogResponse)(nil),    // 47: zonhoren.phron.v1.GetSandboxTemplateBuildLogResponse
+	(*GetSandboxRequest)(nil),                     // 48: zonhoren.phron.v1.GetSandboxRequest
+	(*GetSandboxResponse)(nil),                    // 49: zonhoren.phron.v1.GetSandboxResponse
+	(*ListSandboxesRequest)(nil),                  // 50: zonhoren.phron.v1.ListSandboxesRequest
+	(*ListSandboxesResponse)(nil),                 // 51: zonhoren.phron.v1.ListSandboxesResponse
+	(*DeleteSandboxRequest)(nil),                  // 52: zonhoren.phron.v1.DeleteSandboxRequest
+	(*DeleteSandboxResponse)(nil),                 // 53: zonhoren.phron.v1.DeleteSandboxResponse
+	(*CreateSandboxRequest)(nil),                  // 54: zonhoren.phron.v1.CreateSandboxRequest
+	(*CreateSandboxResponse)(nil),                 // 55: zonhoren.phron.v1.CreateSandboxResponse
+	(*PauseSandboxRequest)(nil),                   // 56: zonhoren.phron.v1.PauseSandboxRequest
+	(*PauseSandboxResponse)(nil),                  // 57: zonhoren.phron.v1.PauseSandboxResponse
+	(*ResumeSandboxRequest)(nil),                  // 58: zonhoren.phron.v1.ResumeSandboxRequest
+	(*ResumeSandboxResponse)(nil),                 // 59: zonhoren.phron.v1.ResumeSandboxResponse
+	(*ForkSandboxRequest)(nil),                    // 60: zonhoren.phron.v1.ForkSandboxRequest
+	(*ForkSandboxResponse)(nil),                   // 61: zonhoren.phron.v1.ForkSandboxResponse
+	(*SetSandboxTimeoutsRequest)(nil),             // 62: zonhoren.phron.v1.SetSandboxTimeoutsRequest
+	(*SetSandboxTimeoutsResponse)(nil),            // 63: zonhoren.phron.v1.SetSandboxTimeoutsResponse
+	(*SetSandboxEgressPolicyRequest)(nil),         // 64: zonhoren.phron.v1.SetSandboxEgressPolicyRequest
+	(*SetSandboxEgressPolicyResponse)(nil),        // 65: zonhoren.phron.v1.SetSandboxEgressPolicyResponse
+	(*SetSandboxPrivateNetworksRequest)(nil),      // 66: zonhoren.phron.v1.SetSandboxPrivateNetworksRequest
+	(*SetSandboxPrivateNetworksResponse)(nil),     // 67: zonhoren.phron.v1.SetSandboxPrivateNetworksResponse
+	(*SetSandboxFileSystemsRequest)(nil),          // 68: zonhoren.phron.v1.SetSandboxFileSystemsRequest
+	(*SetSandboxFileSystemsResponse)(nil),         // 69: zonhoren.phron.v1.SetSandboxFileSystemsResponse
+	(*ListSandboxPortsRequest)(nil),               // 70: zonhoren.phron.v1.ListSandboxPortsRequest
+	(*ListSandboxPortsResponse)(nil),              // 71: zonhoren.phron.v1.ListSandboxPortsResponse
+	(*SetSandboxPortAccessRequest)(nil),           // 72: zonhoren.phron.v1.SetSandboxPortAccessRequest
+	(*SetSandboxPortAccessResponse)(nil),          // 73: zonhoren.phron.v1.SetSandboxPortAccessResponse
+	(*RotateSandboxAccessTokenRequest)(nil),       // 74: zonhoren.phron.v1.RotateSandboxAccessTokenRequest
+	(*RotateSandboxAccessTokenResponse)(nil),      // 75: zonhoren.phron.v1.RotateSandboxAccessTokenResponse
+	(*SetSandboxStableNameRequest)(nil),           // 76: zonhoren.phron.v1.SetSandboxStableNameRequest
+	(*SetSandboxStableNameResponse)(nil),          // 77: zonhoren.phron.v1.SetSandboxStableNameResponse
+	(*GetSandboxLogsRequest)(nil),                 // 78: zonhoren.phron.v1.GetSandboxLogsRequest
+	(*GetSandboxLogsResponse)(nil),                // 79: zonhoren.phron.v1.GetSandboxLogsResponse
+	(*SandboxLogLine)(nil),                        // 80: zonhoren.phron.v1.SandboxLogLine
+	(*GetSandboxMetricsRequest)(nil),              // 81: zonhoren.phron.v1.GetSandboxMetricsRequest
+	(*GetSandboxMetricsResponse)(nil),             // 82: zonhoren.phron.v1.GetSandboxMetricsResponse
+	(*SandboxMetricPoint)(nil),                    // 83: zonhoren.phron.v1.SandboxMetricPoint
+	(*WorkspaceSecret)(nil),                       // 84: zonhoren.phron.v1.WorkspaceSecret
+	(*CreateWorkspaceSecretRequest)(nil),          // 85: zonhoren.phron.v1.CreateWorkspaceSecretRequest
+	(*CreateWorkspaceSecretResponse)(nil),         // 86: zonhoren.phron.v1.CreateWorkspaceSecretResponse
+	(*ListWorkspaceSecretsRequest)(nil),           // 87: zonhoren.phron.v1.ListWorkspaceSecretsRequest
+	(*ListWorkspaceSecretsResponse)(nil),          // 88: zonhoren.phron.v1.ListWorkspaceSecretsResponse
+	(*DeleteWorkspaceSecretRequest)(nil),          // 89: zonhoren.phron.v1.DeleteWorkspaceSecretRequest
+	(*DeleteWorkspaceSecretResponse)(nil),         // 90: zonhoren.phron.v1.DeleteWorkspaceSecretResponse
+	(*GetSandboxQuotaRequest)(nil),                // 91: zonhoren.phron.v1.GetSandboxQuotaRequest
+	(*GetSandboxQuotaResponse)(nil),               // 92: zonhoren.phron.v1.GetSandboxQuotaResponse
+	(*ComputerSandboxSize)(nil),                   // 93: zonhoren.phron.v1.ComputerSandboxSize
+	(*SandboxRates)(nil),                          // 94: zonhoren.phron.v1.SandboxRates
+	(*SandboxLocationQuota)(nil),                  // 95: zonhoren.phron.v1.SandboxLocationQuota
+	(*SandboxQuota)(nil),                          // 96: zonhoren.phron.v1.SandboxQuota
+	(*RunSandboxCommandRequest)(nil),              // 97: zonhoren.phron.v1.RunSandboxCommandRequest
+	(*RunSandboxCommandResponse)(nil),             // 98: zonhoren.phron.v1.RunSandboxCommandResponse
+	(*ReadSandboxFileRequest)(nil),                // 99: zonhoren.phron.v1.ReadSandboxFileRequest
+	(*ReadSandboxFileResponse)(nil),               // 100: zonhoren.phron.v1.ReadSandboxFileResponse
+	(*SandboxFile)(nil),                           // 101: zonhoren.phron.v1.SandboxFile
+	(*WriteSandboxFilesRequest)(nil),              // 102: zonhoren.phron.v1.WriteSandboxFilesRequest
+	(*WriteSandboxFilesResponse)(nil),             // 103: zonhoren.phron.v1.WriteSandboxFilesResponse
+	nil,                                           // 104: zonhoren.phron.v1.RunSandboxCommandRequest.EnvEntry
+	(*timestamppb.Timestamp)(nil),                 // 105: google.protobuf.Timestamp
 }
 var file_zonhoren_phron_v1_sandboxes_proto_depIdxs = []int32{
 	3,   // 0: zonhoren.phron.v1.Sandbox.class:type_name -> zonhoren.phron.v1.SandboxClass
 	12,  // 1: zonhoren.phron.v1.Sandbox.size:type_name -> zonhoren.phron.v1.SandboxSize
 	0,   // 2: zonhoren.phron.v1.Sandbox.state:type_name -> zonhoren.phron.v1.SandboxState
-	102, // 3: zonhoren.phron.v1.Sandbox.created_at:type_name -> google.protobuf.Timestamp
-	102, // 4: zonhoren.phron.v1.Sandbox.deleted_at:type_name -> google.protobuf.Timestamp
+	105, // 3: zonhoren.phron.v1.Sandbox.created_at:type_name -> google.protobuf.Timestamp
+	105, // 4: zonhoren.phron.v1.Sandbox.deleted_at:type_name -> google.protobuf.Timestamp
 	1,   // 5: zonhoren.phron.v1.Sandbox.state_reason:type_name -> zonhoren.phron.v1.SandboxStateReason
-	102, // 6: zonhoren.phron.v1.Sandbox.lifetime_ends_at:type_name -> google.protobuf.Timestamp
-	102, // 7: zonhoren.phron.v1.Sandbox.last_activity_at:type_name -> google.protobuf.Timestamp
-	102, // 8: zonhoren.phron.v1.Sandbox.paused_at:type_name -> google.protobuf.Timestamp
-	102, // 9: zonhoren.phron.v1.Sandbox.retention_ends_at:type_name -> google.protobuf.Timestamp
-	18,  // 10: zonhoren.phron.v1.Sandbox.egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
-	16,  // 11: zonhoren.phron.v1.Sandbox.stable_name:type_name -> zonhoren.phron.v1.SandboxStableName
+	105, // 6: zonhoren.phron.v1.Sandbox.lifetime_ends_at:type_name -> google.protobuf.Timestamp
+	105, // 7: zonhoren.phron.v1.Sandbox.last_activity_at:type_name -> google.protobuf.Timestamp
+	105, // 8: zonhoren.phron.v1.Sandbox.paused_at:type_name -> google.protobuf.Timestamp
+	105, // 9: zonhoren.phron.v1.Sandbox.retention_ends_at:type_name -> google.protobuf.Timestamp
+	19,  // 10: zonhoren.phron.v1.Sandbox.egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
+	17,  // 11: zonhoren.phron.v1.Sandbox.stable_name:type_name -> zonhoren.phron.v1.SandboxStableName
 	2,   // 12: zonhoren.phron.v1.Sandbox.stop:type_name -> zonhoren.phron.v1.SandboxStop
-	15,  // 13: zonhoren.phron.v1.Sandbox.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
-	102, // 14: zonhoren.phron.v1.Sandbox.pause_refused_at:type_name -> google.protobuf.Timestamp
-	102, // 15: zonhoren.phron.v1.Sandbox.saved_state_refused_before:type_name -> google.protobuf.Timestamp
-	102, // 16: zonhoren.phron.v1.Sandbox.pause_started_at:type_name -> google.protobuf.Timestamp
-	102, // 17: zonhoren.phron.v1.Sandbox.kept_awake_at:type_name -> google.protobuf.Timestamp
+	16,  // 13: zonhoren.phron.v1.Sandbox.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
+	105, // 14: zonhoren.phron.v1.Sandbox.pause_refused_at:type_name -> google.protobuf.Timestamp
+	105, // 15: zonhoren.phron.v1.Sandbox.saved_state_refused_before:type_name -> google.protobuf.Timestamp
+	105, // 16: zonhoren.phron.v1.Sandbox.pause_started_at:type_name -> google.protobuf.Timestamp
+	105, // 17: zonhoren.phron.v1.Sandbox.kept_awake_at:type_name -> google.protobuf.Timestamp
 	14,  // 18: zonhoren.phron.v1.Sandbox.file_copy:type_name -> zonhoren.phron.v1.SandboxFileCopy
-	102, // 19: zonhoren.phron.v1.Sandbox.files_unverified_before:type_name -> google.protobuf.Timestamp
-	102, // 20: zonhoren.phron.v1.Sandbox.files_saved_at:type_name -> google.protobuf.Timestamp
-	102, // 21: zonhoren.phron.v1.Sandbox.resume_started_at:type_name -> google.protobuf.Timestamp
-	102, // 22: zonhoren.phron.v1.Sandbox.resume_failed_at:type_name -> google.protobuf.Timestamp
-	11,  // 23: zonhoren.phron.v1.SandboxFileSystem.access:type_name -> zonhoren.phron.v1.SandboxFileSystemAccess
-	9,   // 24: zonhoren.phron.v1.SandboxStableName.auth:type_name -> zonhoren.phron.v1.StableNameAuth
-	8,   // 25: zonhoren.phron.v1.SandboxPort.access:type_name -> zonhoren.phron.v1.PortAccess
-	7,   // 26: zonhoren.phron.v1.SandboxEgressPolicy.default_action:type_name -> zonhoren.phron.v1.EgressAction
-	19,  // 27: zonhoren.phron.v1.SandboxEgressPolicy.rules:type_name -> zonhoren.phron.v1.EgressRule
-	7,   // 28: zonhoren.phron.v1.EgressRule.action:type_name -> zonhoren.phron.v1.EgressAction
-	5,   // 29: zonhoren.phron.v1.SandboxTemplate.visibility:type_name -> zonhoren.phron.v1.SandboxTemplateVisibility
-	3,   // 30: zonhoren.phron.v1.SandboxTemplate.class:type_name -> zonhoren.phron.v1.SandboxClass
-	12,  // 31: zonhoren.phron.v1.SandboxTemplate.default_size:type_name -> zonhoren.phron.v1.SandboxSize
-	18,  // 32: zonhoren.phron.v1.SandboxTemplate.default_egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
-	102, // 33: zonhoren.phron.v1.SandboxTemplate.created_at:type_name -> google.protobuf.Timestamp
-	102, // 34: zonhoren.phron.v1.SandboxTemplate.deleted_at:type_name -> google.protobuf.Timestamp
-	15,  // 35: zonhoren.phron.v1.SandboxTemplate.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
-	3,   // 36: zonhoren.phron.v1.SandboxTemplateSettings.class:type_name -> zonhoren.phron.v1.SandboxClass
-	12,  // 37: zonhoren.phron.v1.SandboxTemplateSettings.default_size:type_name -> zonhoren.phron.v1.SandboxSize
-	18,  // 38: zonhoren.phron.v1.SandboxTemplateSettings.default_egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
-	15,  // 39: zonhoren.phron.v1.SandboxTemplateSettings.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
-	23,  // 40: zonhoren.phron.v1.SandboxTemplateImage.credentials:type_name -> zonhoren.phron.v1.RegistryCredentials
-	6,   // 41: zonhoren.phron.v1.SandboxTemplateVersion.state:type_name -> zonhoren.phron.v1.SandboxTemplateVersionState
-	102, // 42: zonhoren.phron.v1.SandboxTemplateVersion.created_at:type_name -> google.protobuf.Timestamp
-	102, // 43: zonhoren.phron.v1.SandboxTemplateVersion.published_at:type_name -> google.protobuf.Timestamp
-	25,  // 44: zonhoren.phron.v1.SandboxTemplateVersion.archive:type_name -> zonhoren.phron.v1.SandboxTemplateBucketObject
-	29,  // 45: zonhoren.phron.v1.SandboxTemplateVersion.sandbox:type_name -> zonhoren.phron.v1.SandboxTemplateSavedSandbox
-	27,  // 46: zonhoren.phron.v1.SandboxTemplateVersion.repository:type_name -> zonhoren.phron.v1.SandboxTemplateRepositorySource
-	102, // 47: zonhoren.phron.v1.SandboxTemplateSavedSandbox.files_unverified_before:type_name -> google.protobuf.Timestamp
-	102, // 48: zonhoren.phron.v1.SandboxTemplateSandbox.paused_at:type_name -> google.protobuf.Timestamp
-	21,  // 49: zonhoren.phron.v1.CreateSandboxTemplateRequest.settings:type_name -> zonhoren.phron.v1.SandboxTemplateSettings
-	22,  // 50: zonhoren.phron.v1.CreateSandboxTemplateRequest.image:type_name -> zonhoren.phron.v1.SandboxTemplateImage
-	25,  // 51: zonhoren.phron.v1.CreateSandboxTemplateRequest.archive:type_name -> zonhoren.phron.v1.SandboxTemplateBucketObject
-	30,  // 52: zonhoren.phron.v1.CreateSandboxTemplateRequest.sandbox:type_name -> zonhoren.phron.v1.SandboxTemplateSandbox
-	26,  // 53: zonhoren.phron.v1.CreateSandboxTemplateRequest.repository:type_name -> zonhoren.phron.v1.SandboxTemplateRepository
-	20,  // 54: zonhoren.phron.v1.CreateSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
-	28,  // 55: zonhoren.phron.v1.CreateSandboxTemplateResponse.version:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
-	21,  // 56: zonhoren.phron.v1.BuildSandboxTemplateRequest.settings:type_name -> zonhoren.phron.v1.SandboxTemplateSettings
-	24,  // 57: zonhoren.phron.v1.BuildSandboxTemplateRequest.dockerfile:type_name -> zonhoren.phron.v1.SandboxTemplateDockerfile
-	20,  // 58: zonhoren.phron.v1.BuildSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
-	28,  // 59: zonhoren.phron.v1.BuildSandboxTemplateResponse.version:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
-	22,  // 60: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.image:type_name -> zonhoren.phron.v1.SandboxTemplateImage
-	24,  // 61: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.dockerfile:type_name -> zonhoren.phron.v1.SandboxTemplateDockerfile
-	25,  // 62: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.archive:type_name -> zonhoren.phron.v1.SandboxTemplateBucketObject
-	30,  // 63: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.sandbox:type_name -> zonhoren.phron.v1.SandboxTemplateSandbox
-	26,  // 64: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.repository:type_name -> zonhoren.phron.v1.SandboxTemplateRepository
-	28,  // 65: zonhoren.phron.v1.PublishSandboxTemplateVersionResponse.version:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
-	20,  // 66: zonhoren.phron.v1.GetSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
-	20,  // 67: zonhoren.phron.v1.ListSandboxTemplatesResponse.templates:type_name -> zonhoren.phron.v1.SandboxTemplate
-	28,  // 68: zonhoren.phron.v1.ListSandboxTemplateVersionsResponse.versions:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
-	20,  // 69: zonhoren.phron.v1.DeleteSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
-	6,   // 70: zonhoren.phron.v1.GetSandboxTemplateBuildLogResponse.state:type_name -> zonhoren.phron.v1.SandboxTemplateVersionState
-	13,  // 71: zonhoren.phron.v1.GetSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	13,  // 72: zonhoren.phron.v1.ListSandboxesResponse.sandboxes:type_name -> zonhoren.phron.v1.Sandbox
-	13,  // 73: zonhoren.phron.v1.DeleteSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	12,  // 74: zonhoren.phron.v1.CreateSandboxRequest.size:type_name -> zonhoren.phron.v1.SandboxSize
-	18,  // 75: zonhoren.phron.v1.CreateSandboxRequest.egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
-	15,  // 76: zonhoren.phron.v1.CreateSandboxRequest.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
-	13,  // 77: zonhoren.phron.v1.CreateSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	13,  // 78: zonhoren.phron.v1.PauseSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	13,  // 79: zonhoren.phron.v1.ResumeSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	13,  // 80: zonhoren.phron.v1.ForkSandboxResponse.sandboxes:type_name -> zonhoren.phron.v1.Sandbox
-	13,  // 81: zonhoren.phron.v1.ForkSandboxResponse.source:type_name -> zonhoren.phron.v1.Sandbox
-	13,  // 82: zonhoren.phron.v1.SetSandboxTimeoutsResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	18,  // 83: zonhoren.phron.v1.SetSandboxEgressPolicyRequest.policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
-	13,  // 84: zonhoren.phron.v1.SetSandboxEgressPolicyResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	15,  // 85: zonhoren.phron.v1.SetSandboxFileSystemsRequest.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
-	13,  // 86: zonhoren.phron.v1.SetSandboxFileSystemsResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	17,  // 87: zonhoren.phron.v1.ListSandboxPortsResponse.ports:type_name -> zonhoren.phron.v1.SandboxPort
-	8,   // 88: zonhoren.phron.v1.SetSandboxPortAccessRequest.access:type_name -> zonhoren.phron.v1.PortAccess
-	17,  // 89: zonhoren.phron.v1.SetSandboxPortAccessResponse.port:type_name -> zonhoren.phron.v1.SandboxPort
-	9,   // 90: zonhoren.phron.v1.SetSandboxStableNameRequest.auth:type_name -> zonhoren.phron.v1.StableNameAuth
-	13,  // 91: zonhoren.phron.v1.SetSandboxStableNameResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	10,  // 92: zonhoren.phron.v1.GetSandboxLogsRequest.stream:type_name -> zonhoren.phron.v1.LogStream
-	77,  // 93: zonhoren.phron.v1.GetSandboxLogsResponse.lines:type_name -> zonhoren.phron.v1.SandboxLogLine
-	102, // 94: zonhoren.phron.v1.SandboxLogLine.time:type_name -> google.protobuf.Timestamp
-	10,  // 95: zonhoren.phron.v1.SandboxLogLine.stream:type_name -> zonhoren.phron.v1.LogStream
-	102, // 96: zonhoren.phron.v1.GetSandboxMetricsRequest.start:type_name -> google.protobuf.Timestamp
-	102, // 97: zonhoren.phron.v1.GetSandboxMetricsRequest.end:type_name -> google.protobuf.Timestamp
-	80,  // 98: zonhoren.phron.v1.GetSandboxMetricsResponse.points:type_name -> zonhoren.phron.v1.SandboxMetricPoint
-	102, // 99: zonhoren.phron.v1.SandboxMetricPoint.time:type_name -> google.protobuf.Timestamp
-	102, // 100: zonhoren.phron.v1.WorkspaceSecret.created_at:type_name -> google.protobuf.Timestamp
-	102, // 101: zonhoren.phron.v1.WorkspaceSecret.deleted_at:type_name -> google.protobuf.Timestamp
-	81,  // 102: zonhoren.phron.v1.CreateWorkspaceSecretResponse.secret:type_name -> zonhoren.phron.v1.WorkspaceSecret
-	81,  // 103: zonhoren.phron.v1.ListWorkspaceSecretsResponse.secrets:type_name -> zonhoren.phron.v1.WorkspaceSecret
-	81,  // 104: zonhoren.phron.v1.DeleteWorkspaceSecretResponse.secret:type_name -> zonhoren.phron.v1.WorkspaceSecret
-	93,  // 105: zonhoren.phron.v1.GetSandboxQuotaResponse.quota:type_name -> zonhoren.phron.v1.SandboxQuota
-	91,  // 106: zonhoren.phron.v1.GetSandboxQuotaResponse.rates:type_name -> zonhoren.phron.v1.SandboxRates
-	90,  // 107: zonhoren.phron.v1.GetSandboxQuotaResponse.computer_sizes:type_name -> zonhoren.phron.v1.ComputerSandboxSize
-	12,  // 108: zonhoren.phron.v1.ComputerSandboxSize.size:type_name -> zonhoren.phron.v1.SandboxSize
-	4,   // 109: zonhoren.phron.v1.SandboxQuota.standing:type_name -> zonhoren.phron.v1.SandboxStanding
-	92,  // 110: zonhoren.phron.v1.SandboxQuota.organization_locations:type_name -> zonhoren.phron.v1.SandboxLocationQuota
-	101, // 111: zonhoren.phron.v1.RunSandboxCommandRequest.env:type_name -> zonhoren.phron.v1.RunSandboxCommandRequest.EnvEntry
-	98,  // 112: zonhoren.phron.v1.WriteSandboxFilesRequest.files:type_name -> zonhoren.phron.v1.SandboxFile
-	31,  // 113: zonhoren.phron.v1.SandboxService.CreateSandboxTemplate:input_type -> zonhoren.phron.v1.CreateSandboxTemplateRequest
-	33,  // 114: zonhoren.phron.v1.SandboxService.BuildSandboxTemplate:input_type -> zonhoren.phron.v1.BuildSandboxTemplateRequest
-	35,  // 115: zonhoren.phron.v1.SandboxService.PublishSandboxTemplateVersion:input_type -> zonhoren.phron.v1.PublishSandboxTemplateVersionRequest
-	37,  // 116: zonhoren.phron.v1.SandboxService.GetSandboxTemplate:input_type -> zonhoren.phron.v1.GetSandboxTemplateRequest
-	39,  // 117: zonhoren.phron.v1.SandboxService.ListSandboxTemplates:input_type -> zonhoren.phron.v1.ListSandboxTemplatesRequest
-	41,  // 118: zonhoren.phron.v1.SandboxService.ListSandboxTemplateVersions:input_type -> zonhoren.phron.v1.ListSandboxTemplateVersionsRequest
-	43,  // 119: zonhoren.phron.v1.SandboxService.DeleteSandboxTemplate:input_type -> zonhoren.phron.v1.DeleteSandboxTemplateRequest
-	45,  // 120: zonhoren.phron.v1.SandboxService.GetSandboxTemplateBuildLog:input_type -> zonhoren.phron.v1.GetSandboxTemplateBuildLogRequest
-	53,  // 121: zonhoren.phron.v1.SandboxService.CreateSandbox:input_type -> zonhoren.phron.v1.CreateSandboxRequest
-	47,  // 122: zonhoren.phron.v1.SandboxService.GetSandbox:input_type -> zonhoren.phron.v1.GetSandboxRequest
-	49,  // 123: zonhoren.phron.v1.SandboxService.ListSandboxes:input_type -> zonhoren.phron.v1.ListSandboxesRequest
-	51,  // 124: zonhoren.phron.v1.SandboxService.DeleteSandbox:input_type -> zonhoren.phron.v1.DeleteSandboxRequest
-	55,  // 125: zonhoren.phron.v1.SandboxService.PauseSandbox:input_type -> zonhoren.phron.v1.PauseSandboxRequest
-	57,  // 126: zonhoren.phron.v1.SandboxService.ResumeSandbox:input_type -> zonhoren.phron.v1.ResumeSandboxRequest
-	59,  // 127: zonhoren.phron.v1.SandboxService.ForkSandbox:input_type -> zonhoren.phron.v1.ForkSandboxRequest
-	61,  // 128: zonhoren.phron.v1.SandboxService.SetSandboxTimeouts:input_type -> zonhoren.phron.v1.SetSandboxTimeoutsRequest
-	63,  // 129: zonhoren.phron.v1.SandboxService.SetSandboxEgressPolicy:input_type -> zonhoren.phron.v1.SetSandboxEgressPolicyRequest
-	65,  // 130: zonhoren.phron.v1.SandboxService.SetSandboxFileSystems:input_type -> zonhoren.phron.v1.SetSandboxFileSystemsRequest
-	67,  // 131: zonhoren.phron.v1.SandboxService.ListSandboxPorts:input_type -> zonhoren.phron.v1.ListSandboxPortsRequest
-	69,  // 132: zonhoren.phron.v1.SandboxService.SetSandboxPortAccess:input_type -> zonhoren.phron.v1.SetSandboxPortAccessRequest
-	71,  // 133: zonhoren.phron.v1.SandboxService.RotateSandboxAccessToken:input_type -> zonhoren.phron.v1.RotateSandboxAccessTokenRequest
-	73,  // 134: zonhoren.phron.v1.SandboxService.SetSandboxStableName:input_type -> zonhoren.phron.v1.SetSandboxStableNameRequest
-	75,  // 135: zonhoren.phron.v1.SandboxService.GetSandboxLogs:input_type -> zonhoren.phron.v1.GetSandboxLogsRequest
-	78,  // 136: zonhoren.phron.v1.SandboxService.GetSandboxMetrics:input_type -> zonhoren.phron.v1.GetSandboxMetricsRequest
-	82,  // 137: zonhoren.phron.v1.SandboxService.CreateWorkspaceSecret:input_type -> zonhoren.phron.v1.CreateWorkspaceSecretRequest
-	84,  // 138: zonhoren.phron.v1.SandboxService.ListWorkspaceSecrets:input_type -> zonhoren.phron.v1.ListWorkspaceSecretsRequest
-	86,  // 139: zonhoren.phron.v1.SandboxService.DeleteWorkspaceSecret:input_type -> zonhoren.phron.v1.DeleteWorkspaceSecretRequest
-	88,  // 140: zonhoren.phron.v1.SandboxService.GetSandboxQuota:input_type -> zonhoren.phron.v1.GetSandboxQuotaRequest
-	94,  // 141: zonhoren.phron.v1.SandboxService.RunSandboxCommand:input_type -> zonhoren.phron.v1.RunSandboxCommandRequest
-	96,  // 142: zonhoren.phron.v1.SandboxService.ReadSandboxFile:input_type -> zonhoren.phron.v1.ReadSandboxFileRequest
-	99,  // 143: zonhoren.phron.v1.SandboxService.WriteSandboxFiles:input_type -> zonhoren.phron.v1.WriteSandboxFilesRequest
-	32,  // 144: zonhoren.phron.v1.SandboxService.CreateSandboxTemplate:output_type -> zonhoren.phron.v1.CreateSandboxTemplateResponse
-	34,  // 145: zonhoren.phron.v1.SandboxService.BuildSandboxTemplate:output_type -> zonhoren.phron.v1.BuildSandboxTemplateResponse
-	36,  // 146: zonhoren.phron.v1.SandboxService.PublishSandboxTemplateVersion:output_type -> zonhoren.phron.v1.PublishSandboxTemplateVersionResponse
-	38,  // 147: zonhoren.phron.v1.SandboxService.GetSandboxTemplate:output_type -> zonhoren.phron.v1.GetSandboxTemplateResponse
-	40,  // 148: zonhoren.phron.v1.SandboxService.ListSandboxTemplates:output_type -> zonhoren.phron.v1.ListSandboxTemplatesResponse
-	42,  // 149: zonhoren.phron.v1.SandboxService.ListSandboxTemplateVersions:output_type -> zonhoren.phron.v1.ListSandboxTemplateVersionsResponse
-	44,  // 150: zonhoren.phron.v1.SandboxService.DeleteSandboxTemplate:output_type -> zonhoren.phron.v1.DeleteSandboxTemplateResponse
-	46,  // 151: zonhoren.phron.v1.SandboxService.GetSandboxTemplateBuildLog:output_type -> zonhoren.phron.v1.GetSandboxTemplateBuildLogResponse
-	54,  // 152: zonhoren.phron.v1.SandboxService.CreateSandbox:output_type -> zonhoren.phron.v1.CreateSandboxResponse
-	48,  // 153: zonhoren.phron.v1.SandboxService.GetSandbox:output_type -> zonhoren.phron.v1.GetSandboxResponse
-	50,  // 154: zonhoren.phron.v1.SandboxService.ListSandboxes:output_type -> zonhoren.phron.v1.ListSandboxesResponse
-	52,  // 155: zonhoren.phron.v1.SandboxService.DeleteSandbox:output_type -> zonhoren.phron.v1.DeleteSandboxResponse
-	56,  // 156: zonhoren.phron.v1.SandboxService.PauseSandbox:output_type -> zonhoren.phron.v1.PauseSandboxResponse
-	58,  // 157: zonhoren.phron.v1.SandboxService.ResumeSandbox:output_type -> zonhoren.phron.v1.ResumeSandboxResponse
-	60,  // 158: zonhoren.phron.v1.SandboxService.ForkSandbox:output_type -> zonhoren.phron.v1.ForkSandboxResponse
-	62,  // 159: zonhoren.phron.v1.SandboxService.SetSandboxTimeouts:output_type -> zonhoren.phron.v1.SetSandboxTimeoutsResponse
-	64,  // 160: zonhoren.phron.v1.SandboxService.SetSandboxEgressPolicy:output_type -> zonhoren.phron.v1.SetSandboxEgressPolicyResponse
-	66,  // 161: zonhoren.phron.v1.SandboxService.SetSandboxFileSystems:output_type -> zonhoren.phron.v1.SetSandboxFileSystemsResponse
-	68,  // 162: zonhoren.phron.v1.SandboxService.ListSandboxPorts:output_type -> zonhoren.phron.v1.ListSandboxPortsResponse
-	70,  // 163: zonhoren.phron.v1.SandboxService.SetSandboxPortAccess:output_type -> zonhoren.phron.v1.SetSandboxPortAccessResponse
-	72,  // 164: zonhoren.phron.v1.SandboxService.RotateSandboxAccessToken:output_type -> zonhoren.phron.v1.RotateSandboxAccessTokenResponse
-	74,  // 165: zonhoren.phron.v1.SandboxService.SetSandboxStableName:output_type -> zonhoren.phron.v1.SetSandboxStableNameResponse
-	76,  // 166: zonhoren.phron.v1.SandboxService.GetSandboxLogs:output_type -> zonhoren.phron.v1.GetSandboxLogsResponse
-	79,  // 167: zonhoren.phron.v1.SandboxService.GetSandboxMetrics:output_type -> zonhoren.phron.v1.GetSandboxMetricsResponse
-	83,  // 168: zonhoren.phron.v1.SandboxService.CreateWorkspaceSecret:output_type -> zonhoren.phron.v1.CreateWorkspaceSecretResponse
-	85,  // 169: zonhoren.phron.v1.SandboxService.ListWorkspaceSecrets:output_type -> zonhoren.phron.v1.ListWorkspaceSecretsResponse
-	87,  // 170: zonhoren.phron.v1.SandboxService.DeleteWorkspaceSecret:output_type -> zonhoren.phron.v1.DeleteWorkspaceSecretResponse
-	89,  // 171: zonhoren.phron.v1.SandboxService.GetSandboxQuota:output_type -> zonhoren.phron.v1.GetSandboxQuotaResponse
-	95,  // 172: zonhoren.phron.v1.SandboxService.RunSandboxCommand:output_type -> zonhoren.phron.v1.RunSandboxCommandResponse
-	97,  // 173: zonhoren.phron.v1.SandboxService.ReadSandboxFile:output_type -> zonhoren.phron.v1.ReadSandboxFileResponse
-	100, // 174: zonhoren.phron.v1.SandboxService.WriteSandboxFiles:output_type -> zonhoren.phron.v1.WriteSandboxFilesResponse
-	144, // [144:175] is the sub-list for method output_type
-	113, // [113:144] is the sub-list for method input_type
-	113, // [113:113] is the sub-list for extension type_name
-	113, // [113:113] is the sub-list for extension extendee
-	0,   // [0:113] is the sub-list for field type_name
+	105, // 19: zonhoren.phron.v1.Sandbox.files_unverified_before:type_name -> google.protobuf.Timestamp
+	105, // 20: zonhoren.phron.v1.Sandbox.files_saved_at:type_name -> google.protobuf.Timestamp
+	105, // 21: zonhoren.phron.v1.Sandbox.resume_started_at:type_name -> google.protobuf.Timestamp
+	105, // 22: zonhoren.phron.v1.Sandbox.resume_failed_at:type_name -> google.protobuf.Timestamp
+	15,  // 23: zonhoren.phron.v1.Sandbox.private_networks:type_name -> zonhoren.phron.v1.SandboxPrivateNetwork
+	11,  // 24: zonhoren.phron.v1.SandboxFileSystem.access:type_name -> zonhoren.phron.v1.SandboxFileSystemAccess
+	9,   // 25: zonhoren.phron.v1.SandboxStableName.auth:type_name -> zonhoren.phron.v1.StableNameAuth
+	8,   // 26: zonhoren.phron.v1.SandboxPort.access:type_name -> zonhoren.phron.v1.PortAccess
+	7,   // 27: zonhoren.phron.v1.SandboxEgressPolicy.default_action:type_name -> zonhoren.phron.v1.EgressAction
+	20,  // 28: zonhoren.phron.v1.SandboxEgressPolicy.rules:type_name -> zonhoren.phron.v1.EgressRule
+	7,   // 29: zonhoren.phron.v1.EgressRule.action:type_name -> zonhoren.phron.v1.EgressAction
+	5,   // 30: zonhoren.phron.v1.SandboxTemplate.visibility:type_name -> zonhoren.phron.v1.SandboxTemplateVisibility
+	3,   // 31: zonhoren.phron.v1.SandboxTemplate.class:type_name -> zonhoren.phron.v1.SandboxClass
+	12,  // 32: zonhoren.phron.v1.SandboxTemplate.default_size:type_name -> zonhoren.phron.v1.SandboxSize
+	19,  // 33: zonhoren.phron.v1.SandboxTemplate.default_egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
+	105, // 34: zonhoren.phron.v1.SandboxTemplate.created_at:type_name -> google.protobuf.Timestamp
+	105, // 35: zonhoren.phron.v1.SandboxTemplate.deleted_at:type_name -> google.protobuf.Timestamp
+	16,  // 36: zonhoren.phron.v1.SandboxTemplate.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
+	3,   // 37: zonhoren.phron.v1.SandboxTemplateSettings.class:type_name -> zonhoren.phron.v1.SandboxClass
+	12,  // 38: zonhoren.phron.v1.SandboxTemplateSettings.default_size:type_name -> zonhoren.phron.v1.SandboxSize
+	19,  // 39: zonhoren.phron.v1.SandboxTemplateSettings.default_egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
+	16,  // 40: zonhoren.phron.v1.SandboxTemplateSettings.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
+	24,  // 41: zonhoren.phron.v1.SandboxTemplateImage.credentials:type_name -> zonhoren.phron.v1.RegistryCredentials
+	6,   // 42: zonhoren.phron.v1.SandboxTemplateVersion.state:type_name -> zonhoren.phron.v1.SandboxTemplateVersionState
+	105, // 43: zonhoren.phron.v1.SandboxTemplateVersion.created_at:type_name -> google.protobuf.Timestamp
+	105, // 44: zonhoren.phron.v1.SandboxTemplateVersion.published_at:type_name -> google.protobuf.Timestamp
+	26,  // 45: zonhoren.phron.v1.SandboxTemplateVersion.archive:type_name -> zonhoren.phron.v1.SandboxTemplateBucketObject
+	30,  // 46: zonhoren.phron.v1.SandboxTemplateVersion.sandbox:type_name -> zonhoren.phron.v1.SandboxTemplateSavedSandbox
+	28,  // 47: zonhoren.phron.v1.SandboxTemplateVersion.repository:type_name -> zonhoren.phron.v1.SandboxTemplateRepositorySource
+	105, // 48: zonhoren.phron.v1.SandboxTemplateSavedSandbox.files_unverified_before:type_name -> google.protobuf.Timestamp
+	105, // 49: zonhoren.phron.v1.SandboxTemplateSandbox.paused_at:type_name -> google.protobuf.Timestamp
+	22,  // 50: zonhoren.phron.v1.CreateSandboxTemplateRequest.settings:type_name -> zonhoren.phron.v1.SandboxTemplateSettings
+	23,  // 51: zonhoren.phron.v1.CreateSandboxTemplateRequest.image:type_name -> zonhoren.phron.v1.SandboxTemplateImage
+	26,  // 52: zonhoren.phron.v1.CreateSandboxTemplateRequest.archive:type_name -> zonhoren.phron.v1.SandboxTemplateBucketObject
+	31,  // 53: zonhoren.phron.v1.CreateSandboxTemplateRequest.sandbox:type_name -> zonhoren.phron.v1.SandboxTemplateSandbox
+	27,  // 54: zonhoren.phron.v1.CreateSandboxTemplateRequest.repository:type_name -> zonhoren.phron.v1.SandboxTemplateRepository
+	21,  // 55: zonhoren.phron.v1.CreateSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
+	29,  // 56: zonhoren.phron.v1.CreateSandboxTemplateResponse.version:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
+	22,  // 57: zonhoren.phron.v1.BuildSandboxTemplateRequest.settings:type_name -> zonhoren.phron.v1.SandboxTemplateSettings
+	25,  // 58: zonhoren.phron.v1.BuildSandboxTemplateRequest.dockerfile:type_name -> zonhoren.phron.v1.SandboxTemplateDockerfile
+	21,  // 59: zonhoren.phron.v1.BuildSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
+	29,  // 60: zonhoren.phron.v1.BuildSandboxTemplateResponse.version:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
+	23,  // 61: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.image:type_name -> zonhoren.phron.v1.SandboxTemplateImage
+	25,  // 62: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.dockerfile:type_name -> zonhoren.phron.v1.SandboxTemplateDockerfile
+	26,  // 63: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.archive:type_name -> zonhoren.phron.v1.SandboxTemplateBucketObject
+	31,  // 64: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.sandbox:type_name -> zonhoren.phron.v1.SandboxTemplateSandbox
+	27,  // 65: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.repository:type_name -> zonhoren.phron.v1.SandboxTemplateRepository
+	29,  // 66: zonhoren.phron.v1.PublishSandboxTemplateVersionResponse.version:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
+	21,  // 67: zonhoren.phron.v1.GetSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
+	21,  // 68: zonhoren.phron.v1.ListSandboxTemplatesResponse.templates:type_name -> zonhoren.phron.v1.SandboxTemplate
+	29,  // 69: zonhoren.phron.v1.ListSandboxTemplateVersionsResponse.versions:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
+	21,  // 70: zonhoren.phron.v1.DeleteSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
+	6,   // 71: zonhoren.phron.v1.GetSandboxTemplateBuildLogResponse.state:type_name -> zonhoren.phron.v1.SandboxTemplateVersionState
+	13,  // 72: zonhoren.phron.v1.GetSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	13,  // 73: zonhoren.phron.v1.ListSandboxesResponse.sandboxes:type_name -> zonhoren.phron.v1.Sandbox
+	13,  // 74: zonhoren.phron.v1.DeleteSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	12,  // 75: zonhoren.phron.v1.CreateSandboxRequest.size:type_name -> zonhoren.phron.v1.SandboxSize
+	19,  // 76: zonhoren.phron.v1.CreateSandboxRequest.egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
+	16,  // 77: zonhoren.phron.v1.CreateSandboxRequest.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
+	13,  // 78: zonhoren.phron.v1.CreateSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	13,  // 79: zonhoren.phron.v1.PauseSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	13,  // 80: zonhoren.phron.v1.ResumeSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	13,  // 81: zonhoren.phron.v1.ForkSandboxResponse.sandboxes:type_name -> zonhoren.phron.v1.Sandbox
+	13,  // 82: zonhoren.phron.v1.ForkSandboxResponse.source:type_name -> zonhoren.phron.v1.Sandbox
+	13,  // 83: zonhoren.phron.v1.SetSandboxTimeoutsResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	19,  // 84: zonhoren.phron.v1.SetSandboxEgressPolicyRequest.policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
+	13,  // 85: zonhoren.phron.v1.SetSandboxEgressPolicyResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	13,  // 86: zonhoren.phron.v1.SetSandboxPrivateNetworksResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	16,  // 87: zonhoren.phron.v1.SetSandboxFileSystemsRequest.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
+	13,  // 88: zonhoren.phron.v1.SetSandboxFileSystemsResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	18,  // 89: zonhoren.phron.v1.ListSandboxPortsResponse.ports:type_name -> zonhoren.phron.v1.SandboxPort
+	8,   // 90: zonhoren.phron.v1.SetSandboxPortAccessRequest.access:type_name -> zonhoren.phron.v1.PortAccess
+	18,  // 91: zonhoren.phron.v1.SetSandboxPortAccessResponse.port:type_name -> zonhoren.phron.v1.SandboxPort
+	9,   // 92: zonhoren.phron.v1.SetSandboxStableNameRequest.auth:type_name -> zonhoren.phron.v1.StableNameAuth
+	13,  // 93: zonhoren.phron.v1.SetSandboxStableNameResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	10,  // 94: zonhoren.phron.v1.GetSandboxLogsRequest.stream:type_name -> zonhoren.phron.v1.LogStream
+	80,  // 95: zonhoren.phron.v1.GetSandboxLogsResponse.lines:type_name -> zonhoren.phron.v1.SandboxLogLine
+	105, // 96: zonhoren.phron.v1.SandboxLogLine.time:type_name -> google.protobuf.Timestamp
+	10,  // 97: zonhoren.phron.v1.SandboxLogLine.stream:type_name -> zonhoren.phron.v1.LogStream
+	105, // 98: zonhoren.phron.v1.GetSandboxMetricsRequest.start:type_name -> google.protobuf.Timestamp
+	105, // 99: zonhoren.phron.v1.GetSandboxMetricsRequest.end:type_name -> google.protobuf.Timestamp
+	83,  // 100: zonhoren.phron.v1.GetSandboxMetricsResponse.points:type_name -> zonhoren.phron.v1.SandboxMetricPoint
+	105, // 101: zonhoren.phron.v1.SandboxMetricPoint.time:type_name -> google.protobuf.Timestamp
+	105, // 102: zonhoren.phron.v1.WorkspaceSecret.created_at:type_name -> google.protobuf.Timestamp
+	105, // 103: zonhoren.phron.v1.WorkspaceSecret.deleted_at:type_name -> google.protobuf.Timestamp
+	84,  // 104: zonhoren.phron.v1.CreateWorkspaceSecretResponse.secret:type_name -> zonhoren.phron.v1.WorkspaceSecret
+	84,  // 105: zonhoren.phron.v1.ListWorkspaceSecretsResponse.secrets:type_name -> zonhoren.phron.v1.WorkspaceSecret
+	84,  // 106: zonhoren.phron.v1.DeleteWorkspaceSecretResponse.secret:type_name -> zonhoren.phron.v1.WorkspaceSecret
+	96,  // 107: zonhoren.phron.v1.GetSandboxQuotaResponse.quota:type_name -> zonhoren.phron.v1.SandboxQuota
+	94,  // 108: zonhoren.phron.v1.GetSandboxQuotaResponse.rates:type_name -> zonhoren.phron.v1.SandboxRates
+	93,  // 109: zonhoren.phron.v1.GetSandboxQuotaResponse.computer_sizes:type_name -> zonhoren.phron.v1.ComputerSandboxSize
+	12,  // 110: zonhoren.phron.v1.ComputerSandboxSize.size:type_name -> zonhoren.phron.v1.SandboxSize
+	4,   // 111: zonhoren.phron.v1.SandboxQuota.standing:type_name -> zonhoren.phron.v1.SandboxStanding
+	95,  // 112: zonhoren.phron.v1.SandboxQuota.organization_locations:type_name -> zonhoren.phron.v1.SandboxLocationQuota
+	104, // 113: zonhoren.phron.v1.RunSandboxCommandRequest.env:type_name -> zonhoren.phron.v1.RunSandboxCommandRequest.EnvEntry
+	101, // 114: zonhoren.phron.v1.WriteSandboxFilesRequest.files:type_name -> zonhoren.phron.v1.SandboxFile
+	32,  // 115: zonhoren.phron.v1.SandboxService.CreateSandboxTemplate:input_type -> zonhoren.phron.v1.CreateSandboxTemplateRequest
+	34,  // 116: zonhoren.phron.v1.SandboxService.BuildSandboxTemplate:input_type -> zonhoren.phron.v1.BuildSandboxTemplateRequest
+	36,  // 117: zonhoren.phron.v1.SandboxService.PublishSandboxTemplateVersion:input_type -> zonhoren.phron.v1.PublishSandboxTemplateVersionRequest
+	38,  // 118: zonhoren.phron.v1.SandboxService.GetSandboxTemplate:input_type -> zonhoren.phron.v1.GetSandboxTemplateRequest
+	40,  // 119: zonhoren.phron.v1.SandboxService.ListSandboxTemplates:input_type -> zonhoren.phron.v1.ListSandboxTemplatesRequest
+	42,  // 120: zonhoren.phron.v1.SandboxService.ListSandboxTemplateVersions:input_type -> zonhoren.phron.v1.ListSandboxTemplateVersionsRequest
+	44,  // 121: zonhoren.phron.v1.SandboxService.DeleteSandboxTemplate:input_type -> zonhoren.phron.v1.DeleteSandboxTemplateRequest
+	46,  // 122: zonhoren.phron.v1.SandboxService.GetSandboxTemplateBuildLog:input_type -> zonhoren.phron.v1.GetSandboxTemplateBuildLogRequest
+	54,  // 123: zonhoren.phron.v1.SandboxService.CreateSandbox:input_type -> zonhoren.phron.v1.CreateSandboxRequest
+	48,  // 124: zonhoren.phron.v1.SandboxService.GetSandbox:input_type -> zonhoren.phron.v1.GetSandboxRequest
+	50,  // 125: zonhoren.phron.v1.SandboxService.ListSandboxes:input_type -> zonhoren.phron.v1.ListSandboxesRequest
+	52,  // 126: zonhoren.phron.v1.SandboxService.DeleteSandbox:input_type -> zonhoren.phron.v1.DeleteSandboxRequest
+	56,  // 127: zonhoren.phron.v1.SandboxService.PauseSandbox:input_type -> zonhoren.phron.v1.PauseSandboxRequest
+	58,  // 128: zonhoren.phron.v1.SandboxService.ResumeSandbox:input_type -> zonhoren.phron.v1.ResumeSandboxRequest
+	60,  // 129: zonhoren.phron.v1.SandboxService.ForkSandbox:input_type -> zonhoren.phron.v1.ForkSandboxRequest
+	62,  // 130: zonhoren.phron.v1.SandboxService.SetSandboxTimeouts:input_type -> zonhoren.phron.v1.SetSandboxTimeoutsRequest
+	64,  // 131: zonhoren.phron.v1.SandboxService.SetSandboxEgressPolicy:input_type -> zonhoren.phron.v1.SetSandboxEgressPolicyRequest
+	68,  // 132: zonhoren.phron.v1.SandboxService.SetSandboxFileSystems:input_type -> zonhoren.phron.v1.SetSandboxFileSystemsRequest
+	66,  // 133: zonhoren.phron.v1.SandboxService.SetSandboxPrivateNetworks:input_type -> zonhoren.phron.v1.SetSandboxPrivateNetworksRequest
+	70,  // 134: zonhoren.phron.v1.SandboxService.ListSandboxPorts:input_type -> zonhoren.phron.v1.ListSandboxPortsRequest
+	72,  // 135: zonhoren.phron.v1.SandboxService.SetSandboxPortAccess:input_type -> zonhoren.phron.v1.SetSandboxPortAccessRequest
+	74,  // 136: zonhoren.phron.v1.SandboxService.RotateSandboxAccessToken:input_type -> zonhoren.phron.v1.RotateSandboxAccessTokenRequest
+	76,  // 137: zonhoren.phron.v1.SandboxService.SetSandboxStableName:input_type -> zonhoren.phron.v1.SetSandboxStableNameRequest
+	78,  // 138: zonhoren.phron.v1.SandboxService.GetSandboxLogs:input_type -> zonhoren.phron.v1.GetSandboxLogsRequest
+	81,  // 139: zonhoren.phron.v1.SandboxService.GetSandboxMetrics:input_type -> zonhoren.phron.v1.GetSandboxMetricsRequest
+	85,  // 140: zonhoren.phron.v1.SandboxService.CreateWorkspaceSecret:input_type -> zonhoren.phron.v1.CreateWorkspaceSecretRequest
+	87,  // 141: zonhoren.phron.v1.SandboxService.ListWorkspaceSecrets:input_type -> zonhoren.phron.v1.ListWorkspaceSecretsRequest
+	89,  // 142: zonhoren.phron.v1.SandboxService.DeleteWorkspaceSecret:input_type -> zonhoren.phron.v1.DeleteWorkspaceSecretRequest
+	91,  // 143: zonhoren.phron.v1.SandboxService.GetSandboxQuota:input_type -> zonhoren.phron.v1.GetSandboxQuotaRequest
+	97,  // 144: zonhoren.phron.v1.SandboxService.RunSandboxCommand:input_type -> zonhoren.phron.v1.RunSandboxCommandRequest
+	99,  // 145: zonhoren.phron.v1.SandboxService.ReadSandboxFile:input_type -> zonhoren.phron.v1.ReadSandboxFileRequest
+	102, // 146: zonhoren.phron.v1.SandboxService.WriteSandboxFiles:input_type -> zonhoren.phron.v1.WriteSandboxFilesRequest
+	33,  // 147: zonhoren.phron.v1.SandboxService.CreateSandboxTemplate:output_type -> zonhoren.phron.v1.CreateSandboxTemplateResponse
+	35,  // 148: zonhoren.phron.v1.SandboxService.BuildSandboxTemplate:output_type -> zonhoren.phron.v1.BuildSandboxTemplateResponse
+	37,  // 149: zonhoren.phron.v1.SandboxService.PublishSandboxTemplateVersion:output_type -> zonhoren.phron.v1.PublishSandboxTemplateVersionResponse
+	39,  // 150: zonhoren.phron.v1.SandboxService.GetSandboxTemplate:output_type -> zonhoren.phron.v1.GetSandboxTemplateResponse
+	41,  // 151: zonhoren.phron.v1.SandboxService.ListSandboxTemplates:output_type -> zonhoren.phron.v1.ListSandboxTemplatesResponse
+	43,  // 152: zonhoren.phron.v1.SandboxService.ListSandboxTemplateVersions:output_type -> zonhoren.phron.v1.ListSandboxTemplateVersionsResponse
+	45,  // 153: zonhoren.phron.v1.SandboxService.DeleteSandboxTemplate:output_type -> zonhoren.phron.v1.DeleteSandboxTemplateResponse
+	47,  // 154: zonhoren.phron.v1.SandboxService.GetSandboxTemplateBuildLog:output_type -> zonhoren.phron.v1.GetSandboxTemplateBuildLogResponse
+	55,  // 155: zonhoren.phron.v1.SandboxService.CreateSandbox:output_type -> zonhoren.phron.v1.CreateSandboxResponse
+	49,  // 156: zonhoren.phron.v1.SandboxService.GetSandbox:output_type -> zonhoren.phron.v1.GetSandboxResponse
+	51,  // 157: zonhoren.phron.v1.SandboxService.ListSandboxes:output_type -> zonhoren.phron.v1.ListSandboxesResponse
+	53,  // 158: zonhoren.phron.v1.SandboxService.DeleteSandbox:output_type -> zonhoren.phron.v1.DeleteSandboxResponse
+	57,  // 159: zonhoren.phron.v1.SandboxService.PauseSandbox:output_type -> zonhoren.phron.v1.PauseSandboxResponse
+	59,  // 160: zonhoren.phron.v1.SandboxService.ResumeSandbox:output_type -> zonhoren.phron.v1.ResumeSandboxResponse
+	61,  // 161: zonhoren.phron.v1.SandboxService.ForkSandbox:output_type -> zonhoren.phron.v1.ForkSandboxResponse
+	63,  // 162: zonhoren.phron.v1.SandboxService.SetSandboxTimeouts:output_type -> zonhoren.phron.v1.SetSandboxTimeoutsResponse
+	65,  // 163: zonhoren.phron.v1.SandboxService.SetSandboxEgressPolicy:output_type -> zonhoren.phron.v1.SetSandboxEgressPolicyResponse
+	69,  // 164: zonhoren.phron.v1.SandboxService.SetSandboxFileSystems:output_type -> zonhoren.phron.v1.SetSandboxFileSystemsResponse
+	67,  // 165: zonhoren.phron.v1.SandboxService.SetSandboxPrivateNetworks:output_type -> zonhoren.phron.v1.SetSandboxPrivateNetworksResponse
+	71,  // 166: zonhoren.phron.v1.SandboxService.ListSandboxPorts:output_type -> zonhoren.phron.v1.ListSandboxPortsResponse
+	73,  // 167: zonhoren.phron.v1.SandboxService.SetSandboxPortAccess:output_type -> zonhoren.phron.v1.SetSandboxPortAccessResponse
+	75,  // 168: zonhoren.phron.v1.SandboxService.RotateSandboxAccessToken:output_type -> zonhoren.phron.v1.RotateSandboxAccessTokenResponse
+	77,  // 169: zonhoren.phron.v1.SandboxService.SetSandboxStableName:output_type -> zonhoren.phron.v1.SetSandboxStableNameResponse
+	79,  // 170: zonhoren.phron.v1.SandboxService.GetSandboxLogs:output_type -> zonhoren.phron.v1.GetSandboxLogsResponse
+	82,  // 171: zonhoren.phron.v1.SandboxService.GetSandboxMetrics:output_type -> zonhoren.phron.v1.GetSandboxMetricsResponse
+	86,  // 172: zonhoren.phron.v1.SandboxService.CreateWorkspaceSecret:output_type -> zonhoren.phron.v1.CreateWorkspaceSecretResponse
+	88,  // 173: zonhoren.phron.v1.SandboxService.ListWorkspaceSecrets:output_type -> zonhoren.phron.v1.ListWorkspaceSecretsResponse
+	90,  // 174: zonhoren.phron.v1.SandboxService.DeleteWorkspaceSecret:output_type -> zonhoren.phron.v1.DeleteWorkspaceSecretResponse
+	92,  // 175: zonhoren.phron.v1.SandboxService.GetSandboxQuota:output_type -> zonhoren.phron.v1.GetSandboxQuotaResponse
+	98,  // 176: zonhoren.phron.v1.SandboxService.RunSandboxCommand:output_type -> zonhoren.phron.v1.RunSandboxCommandResponse
+	100, // 177: zonhoren.phron.v1.SandboxService.ReadSandboxFile:output_type -> zonhoren.phron.v1.ReadSandboxFileResponse
+	103, // 178: zonhoren.phron.v1.SandboxService.WriteSandboxFiles:output_type -> zonhoren.phron.v1.WriteSandboxFilesResponse
+	147, // [147:179] is the sub-list for method output_type
+	115, // [115:147] is the sub-list for method input_type
+	115, // [115:115] is the sub-list for extension type_name
+	115, // [115:115] is the sub-list for extension extendee
+	0,   // [0:115] is the sub-list for field type_name
 }
 
 func init() { file_zonhoren_phron_v1_sandboxes_proto_init() }
@@ -8227,35 +8473,35 @@ func file_zonhoren_phron_v1_sandboxes_proto_init() {
 	file_zonhoren_phron_v1_operation_proto_init()
 	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[0].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[1].OneofWrappers = []any{}
-	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[7].OneofWrappers = []any{
+	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[8].OneofWrappers = []any{
 		(*EgressRule_Domain)(nil),
 		(*EgressRule_Cidr)(nil),
 	}
-	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[8].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[9].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[10].OneofWrappers = []any{}
-	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[16].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[11].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[17].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[18].OneofWrappers = []any{}
-	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[23].OneofWrappers = []any{
+	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[19].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[24].OneofWrappers = []any{
 		(*PublishSandboxTemplateVersionRequest_Image)(nil),
 		(*PublishSandboxTemplateVersionRequest_Dockerfile)(nil),
 		(*PublishSandboxTemplateVersionRequest_Archive)(nil),
 		(*PublishSandboxTemplateVersionRequest_Sandbox)(nil),
 		(*PublishSandboxTemplateVersionRequest_Repository)(nil),
 	}
-	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[41].OneofWrappers = []any{}
-	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[49].OneofWrappers = []any{}
-	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[66].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[42].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[50].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[69].OneofWrappers = []any{}
-	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[80].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[72].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_sandboxes_proto_msgTypes[83].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_zonhoren_phron_v1_sandboxes_proto_rawDesc), len(file_zonhoren_phron_v1_sandboxes_proto_rawDesc)),
 			NumEnums:      12,
-			NumMessages:   90,
+			NumMessages:   93,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
