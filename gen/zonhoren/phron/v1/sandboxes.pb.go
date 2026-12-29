@@ -371,6 +371,61 @@ func (SandboxClass) EnumDescriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{3}
 }
 
+// The tier of the processor a Sandbox runs on. It is chosen when the Sandbox is
+// created and never changes: a paused Sandbox resumes, and a fork's copies run,
+// on the tier of the Sandbox.
+type SandboxCpu int32
+
+const (
+	// Read as SANDBOX_CPU_STANDARD.
+	SandboxCpu_SANDBOX_CPU_UNSPECIFIED SandboxCpu = 0
+	SandboxCpu_SANDBOX_CPU_STANDARD    SandboxCpu = 1
+	// The Performance tier: faster processors, at its own price. Not offered in
+	// every Location (see GetSandboxQuotaResponse.performance_locations).
+	SandboxCpu_SANDBOX_CPU_PERFORMANCE SandboxCpu = 2
+)
+
+// Enum value maps for SandboxCpu.
+var (
+	SandboxCpu_name = map[int32]string{
+		0: "SANDBOX_CPU_UNSPECIFIED",
+		1: "SANDBOX_CPU_STANDARD",
+		2: "SANDBOX_CPU_PERFORMANCE",
+	}
+	SandboxCpu_value = map[string]int32{
+		"SANDBOX_CPU_UNSPECIFIED": 0,
+		"SANDBOX_CPU_STANDARD":    1,
+		"SANDBOX_CPU_PERFORMANCE": 2,
+	}
+)
+
+func (x SandboxCpu) Enum() *SandboxCpu {
+	p := new(SandboxCpu)
+	*p = x
+	return p
+}
+
+func (x SandboxCpu) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SandboxCpu) Descriptor() protoreflect.EnumDescriptor {
+	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[4].Descriptor()
+}
+
+func (SandboxCpu) Type() protoreflect.EnumType {
+	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[4]
+}
+
+func (x SandboxCpu) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SandboxCpu.Descriptor instead.
+func (SandboxCpu) EnumDescriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{4}
+}
+
 // The standing of an Organization for Sandboxes. It sets the default quotas of its
 // Workspaces. A new Organization is NEW; Phron moves it to STANDARD.
 type SandboxStanding int32
@@ -406,11 +461,11 @@ func (x SandboxStanding) String() string {
 }
 
 func (SandboxStanding) Descriptor() protoreflect.EnumDescriptor {
-	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[4].Descriptor()
+	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[5].Descriptor()
 }
 
 func (SandboxStanding) Type() protoreflect.EnumType {
-	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[4]
+	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[5]
 }
 
 func (x SandboxStanding) Number() protoreflect.EnumNumber {
@@ -419,7 +474,7 @@ func (x SandboxStanding) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SandboxStanding.Descriptor instead.
 func (SandboxStanding) EnumDescriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{4}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{5}
 }
 
 // Whether a visible template is a ready template of Phron or one of the
@@ -459,11 +514,11 @@ func (x SandboxTemplateVisibility) String() string {
 }
 
 func (SandboxTemplateVisibility) Descriptor() protoreflect.EnumDescriptor {
-	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[5].Descriptor()
+	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[6].Descriptor()
 }
 
 func (SandboxTemplateVisibility) Type() protoreflect.EnumType {
-	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[5]
+	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[6]
 }
 
 func (x SandboxTemplateVisibility) Number() protoreflect.EnumNumber {
@@ -472,7 +527,7 @@ func (x SandboxTemplateVisibility) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SandboxTemplateVisibility.Descriptor instead.
 func (SandboxTemplateVisibility) EnumDescriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{5}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{6}
 }
 
 // The state of one version of a template.
@@ -519,11 +574,11 @@ func (x SandboxTemplateVersionState) String() string {
 }
 
 func (SandboxTemplateVersionState) Descriptor() protoreflect.EnumDescriptor {
-	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[6].Descriptor()
+	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[7].Descriptor()
 }
 
 func (SandboxTemplateVersionState) Type() protoreflect.EnumType {
-	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[6]
+	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[7]
 }
 
 func (x SandboxTemplateVersionState) Number() protoreflect.EnumNumber {
@@ -532,7 +587,7 @@ func (x SandboxTemplateVersionState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SandboxTemplateVersionState.Descriptor instead.
 func (SandboxTemplateVersionState) EnumDescriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{6}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{7}
 }
 
 // What an egress rule or the default does with a connection.
@@ -571,11 +626,11 @@ func (x EgressAction) String() string {
 }
 
 func (EgressAction) Descriptor() protoreflect.EnumDescriptor {
-	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[7].Descriptor()
+	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[8].Descriptor()
 }
 
 func (EgressAction) Type() protoreflect.EnumType {
-	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[7]
+	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[8]
 }
 
 func (x EgressAction) Number() protoreflect.EnumNumber {
@@ -584,7 +639,7 @@ func (x EgressAction) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use EgressAction.Descriptor instead.
 func (EgressAction) EnumDescriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{7}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{8}
 }
 
 // Whether a port is reachable with the access token or without it.
@@ -623,11 +678,11 @@ func (x PortAccess) String() string {
 }
 
 func (PortAccess) Descriptor() protoreflect.EnumDescriptor {
-	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[8].Descriptor()
+	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[9].Descriptor()
 }
 
 func (PortAccess) Type() protoreflect.EnumType {
-	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[8]
+	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[9]
 }
 
 func (x PortAccess) Number() protoreflect.EnumNumber {
@@ -636,7 +691,7 @@ func (x PortAccess) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PortAccess.Descriptor instead.
 func (PortAccess) EnumDescriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{8}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{9}
 }
 
 // How a request to a stable name is checked.
@@ -677,11 +732,11 @@ func (x StableNameAuth) String() string {
 }
 
 func (StableNameAuth) Descriptor() protoreflect.EnumDescriptor {
-	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[9].Descriptor()
+	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[10].Descriptor()
 }
 
 func (StableNameAuth) Type() protoreflect.EnumType {
-	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[9]
+	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[10]
 }
 
 func (x StableNameAuth) Number() protoreflect.EnumNumber {
@@ -690,7 +745,7 @@ func (x StableNameAuth) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use StableNameAuth.Descriptor instead.
 func (StableNameAuth) EnumDescriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{9}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{10}
 }
 
 // Which stream a log line came from.
@@ -733,11 +788,11 @@ func (x LogStream) String() string {
 }
 
 func (LogStream) Descriptor() protoreflect.EnumDescriptor {
-	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[10].Descriptor()
+	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[11].Descriptor()
 }
 
 func (LogStream) Type() protoreflect.EnumType {
-	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[10]
+	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[11]
 }
 
 func (x LogStream) Number() protoreflect.EnumNumber {
@@ -746,7 +801,7 @@ func (x LogStream) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use LogStream.Descriptor instead.
 func (LogStream) EnumDescriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{10}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{11}
 }
 
 // What a Sandbox may do with the files of an attached File System.
@@ -785,11 +840,11 @@ func (x SandboxFileSystemAccess) String() string {
 }
 
 func (SandboxFileSystemAccess) Descriptor() protoreflect.EnumDescriptor {
-	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[11].Descriptor()
+	return file_zonhoren_phron_v1_sandboxes_proto_enumTypes[12].Descriptor()
 }
 
 func (SandboxFileSystemAccess) Type() protoreflect.EnumType {
-	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[11]
+	return &file_zonhoren_phron_v1_sandboxes_proto_enumTypes[12]
 }
 
 func (x SandboxFileSystemAccess) Number() protoreflect.EnumNumber {
@@ -798,7 +853,7 @@ func (x SandboxFileSystemAccess) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SandboxFileSystemAccess.Descriptor instead.
 func (SandboxFileSystemAccess) EnumDescriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{11}
+	return file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP(), []int{12}
 }
 
 // The size of a Sandbox: its vCPUs, memory and disk. A size outside the rules of
@@ -1014,6 +1069,8 @@ type Sandbox struct {
 	// Set on a PAUSED Sandbox whose last resume did not work: when it failed. `state_reason` says what you can do now.
 	// Absent once a resume or a pause is asked again, and once the Sandbox runs.
 	ResumeFailedAt *timestamppb.Timestamp `protobuf:"bytes,48,opt,name=resume_failed_at,json=resumeFailedAt,proto3,oneof" json:"resume_failed_at,omitempty"`
+	// The tier it runs on.
+	Cpu SandboxCpu `protobuf:"varint,49,opt,name=cpu,proto3,enum=zonhoren.phron.v1.SandboxCpu" json:"cpu,omitempty"`
 	// The Private Networks the Sandbox is attached to, by id.
 	PrivateNetworks []*SandboxPrivateNetwork `protobuf:"bytes,50,rep,name=private_networks,json=privateNetworks,proto3" json:"private_networks,omitempty"`
 	unknownFields   protoimpl.UnknownFields
@@ -1363,6 +1420,13 @@ func (x *Sandbox) GetResumeFailedAt() *timestamppb.Timestamp {
 		return x.ResumeFailedAt
 	}
 	return nil
+}
+
+func (x *Sandbox) GetCpu() SandboxCpu {
+	if x != nil {
+		return x.Cpu
+	}
+	return SandboxCpu_SANDBOX_CPU_UNSPECIFIED
 }
 
 func (x *Sandbox) GetPrivateNetworks() []*SandboxPrivateNetwork {
@@ -4263,6 +4327,9 @@ type CreateSandboxRequest struct {
 	// Attaches no File System, whatever the template names. INVALID_ARGUMENT
 	// together with file_systems.
 	WithoutFileSystems bool `protobuf:"varint,14,opt,name=without_file_systems,json=withoutFileSystems,proto3" json:"without_file_systems,omitempty"`
+	// The tier to run on, for good. Unset is Standard. INVALID_ARGUMENT where the
+	// tier is not offered for the template's class in the Location.
+	Cpu SandboxCpu `protobuf:"varint,15,opt,name=cpu,proto3,enum=zonhoren.phron.v1.SandboxCpu" json:"cpu,omitempty"`
 	// The Private Networks to attach to, by id, at most 4; checked as
 	// SetSandboxPrivateNetworks checks them. A list that is not empty takes the place
 	// of the template's; an empty one attaches to the template's.
@@ -4393,6 +4460,13 @@ func (x *CreateSandboxRequest) GetWithoutFileSystems() bool {
 		return x.WithoutFileSystems
 	}
 	return false
+}
+
+func (x *CreateSandboxRequest) GetCpu() SandboxCpu {
+	if x != nil {
+		return x.Cpu
+	}
+	return SandboxCpu_SANDBOX_CPU_UNSPECIFIED
 }
 
 func (x *CreateSandboxRequest) GetPrivateNetworkIds() []string {
@@ -6497,8 +6571,14 @@ type GetSandboxQuotaResponse struct {
 	// size that is not listed is refused. Empty while Computer Sandboxes are not
 	// offered.
 	ComputerSizes []*ComputerSandboxSize `protobuf:"bytes,3,rep,name=computer_sizes,json=computerSizes,proto3" json:"computer_sizes,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// What a running Performance Sandbox of the code class is billed now, as rates.
+	// Absent while the Performance tier is not offered for that class.
+	PerformanceRates *SandboxRates `protobuf:"bytes,6,opt,name=performance_rates,json=performanceRates,proto3" json:"performance_rates,omitempty"`
+	// The Locations (Location.id) that offer the Performance tier. Empty while it is
+	// not offered.
+	PerformanceLocations []string `protobuf:"bytes,7,rep,name=performance_locations,json=performanceLocations,proto3" json:"performance_locations,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *GetSandboxQuotaResponse) Reset() {
@@ -6552,6 +6632,20 @@ func (x *GetSandboxQuotaResponse) GetComputerSizes() []*ComputerSandboxSize {
 	return nil
 }
 
+func (x *GetSandboxQuotaResponse) GetPerformanceRates() *SandboxRates {
+	if x != nil {
+		return x.PerformanceRates
+	}
+	return nil
+}
+
+func (x *GetSandboxQuotaResponse) GetPerformanceLocations() []string {
+	if x != nil {
+		return x.PerformanceLocations
+	}
+	return nil
+}
+
 // One size of a Computer Sandbox. Its price covers its vCPUs, its memory and the
 // disk it includes: a running Computer Sandbox is billed by the second at this
 // price, and neither its memory nor that disk is billed on top. A larger disk adds
@@ -6568,9 +6662,12 @@ type ComputerSandboxSize struct {
 	// price is set in that currency.
 	HourlyRate string `protobuf:"bytes,3,opt,name=hourly_rate,json=hourlyRate,proto3" json:"hourly_rate,omitempty"`
 	// The ISO 4217 code of hourly_rate. Empty while hourly_rate is.
-	Currency      string `protobuf:"bytes,4,opt,name=currency,proto3" json:"currency,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Currency string `protobuf:"bytes,4,opt,name=currency,proto3" json:"currency,omitempty"`
+	// hourly_rate for the Performance tier, in the same currency. Empty while that
+	// tier is not offered for Computer Sandboxes or has no price in the currency.
+	PerformanceHourlyRate string `protobuf:"bytes,5,opt,name=performance_hourly_rate,json=performanceHourlyRate,proto3" json:"performance_hourly_rate,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *ComputerSandboxSize) Reset() {
@@ -6627,6 +6724,13 @@ func (x *ComputerSandboxSize) GetHourlyRate() string {
 func (x *ComputerSandboxSize) GetCurrency() string {
 	if x != nil {
 		return x.Currency
+	}
+	return ""
+}
+
+func (x *ComputerSandboxSize) GetPerformanceHourlyRate() string {
+	if x != nil {
+		return x.PerformanceHourlyRate
 	}
 	return ""
 }
@@ -7487,7 +7591,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\n" +
 	"memory_gib\x18\x02 \x01(\x05R\tmemoryGib\x12\x1e\n" +
 	"\bdisk_gib\x18\x03 \x01(\x05H\x00R\adiskGib\x88\x01\x01B\v\n" +
-	"\t_disk_gib\"\xcb\x18\n" +
+	"\t_disk_gib\"\xfc\x18\n" +
 	"\aSandbox\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
@@ -7540,7 +7644,8 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\fcost_to_date\x18. \x01(\tR\n" +
 	"costToDate\x12K\n" +
 	"\x11resume_started_at\x18/ \x01(\v2\x1a.google.protobuf.TimestampH\x0fR\x0fresumeStartedAt\x88\x01\x01\x12I\n" +
-	"\x10resume_failed_at\x180 \x01(\v2\x1a.google.protobuf.TimestampH\x10R\x0eresumeFailedAt\x88\x01\x01\x12S\n" +
+	"\x10resume_failed_at\x180 \x01(\v2\x1a.google.protobuf.TimestampH\x10R\x0eresumeFailedAt\x88\x01\x01\x12/\n" +
+	"\x03cpu\x181 \x01(\x0e2\x1d.zonhoren.phron.v1.SandboxCpuR\x03cpu\x12S\n" +
 	"\x10private_networks\x182 \x03(\v2(.zonhoren.phron.v1.SandboxPrivateNetworkR\x0fprivateNetworksB\r\n" +
 	"\v_deleted_atB\x17\n" +
 	"\x15_max_lifetime_secondsB\x13\n" +
@@ -7781,7 +7886,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\n" +
 	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\"M\n" +
 	"\x15DeleteSandboxResponse\x124\n" +
-	"\asandbox\x18\x01 \x01(\v2\x1a.zonhoren.phron.v1.SandboxR\asandbox\"\x81\a\n" +
+	"\asandbox\x18\x01 \x01(\v2\x1a.zonhoren.phron.v1.SandboxR\asandbox\"\xb2\a\n" +
 	"\x14CreateSandboxRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1f\n" +
 	"\vtemplate_id\x18\x02 \x01(\tR\n" +
@@ -7798,7 +7903,8 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\x10template_version\x18\v \x01(\x05H\x04R\x0ftemplateVersion\x88\x01\x01\x12P\n" +
 	"\regress_policy\x18\f \x01(\v2&.zonhoren.phron.v1.SandboxEgressPolicyH\x05R\fegressPolicy\x88\x01\x01\x12G\n" +
 	"\ffile_systems\x18\r \x03(\v2$.zonhoren.phron.v1.SandboxFileSystemR\vfileSystems\x120\n" +
-	"\x14without_file_systems\x18\x0e \x01(\bR\x12withoutFileSystems\x12.\n" +
+	"\x14without_file_systems\x18\x0e \x01(\bR\x12withoutFileSystems\x12/\n" +
+	"\x03cpu\x18\x0f \x01(\x0e2\x1d.zonhoren.phron.v1.SandboxCpuR\x03cpu\x12.\n" +
 	"\x13private_network_ids\x18\x10 \x03(\tR\x11privateNetworkIds\x128\n" +
 	"\x18without_private_networks\x18\x11 \x01(\bR\x16withoutPrivateNetworksB\a\n" +
 	"\x05_sizeB\x17\n" +
@@ -7956,17 +8062,20 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\x1dDeleteWorkspaceSecretResponse\x12:\n" +
 	"\x06secret\x18\x01 \x01(\v2\".zonhoren.phron.v1.WorkspaceSecretR\x06secret\";\n" +
 	"\x16GetSandboxQuotaRequest\x12!\n" +
-	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"\xd6\x01\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"\xd9\x02\n" +
 	"\x17GetSandboxQuotaResponse\x125\n" +
 	"\x05quota\x18\x01 \x01(\v2\x1f.zonhoren.phron.v1.SandboxQuotaR\x05quota\x125\n" +
 	"\x05rates\x18\x02 \x01(\v2\x1f.zonhoren.phron.v1.SandboxRatesR\x05rates\x12M\n" +
-	"\x0ecomputer_sizes\x18\x03 \x03(\v2&.zonhoren.phron.v1.ComputerSandboxSizeR\rcomputerSizes\"\xa1\x01\n" +
+	"\x0ecomputer_sizes\x18\x03 \x03(\v2&.zonhoren.phron.v1.ComputerSandboxSizeR\rcomputerSizes\x12L\n" +
+	"\x11performance_rates\x18\x06 \x01(\v2\x1f.zonhoren.phron.v1.SandboxRatesR\x10performanceRates\x123\n" +
+	"\x15performance_locations\x18\a \x03(\tR\x14performanceLocations\"\xd9\x01\n" +
 	"\x13ComputerSandboxSize\x122\n" +
 	"\x04size\x18\x01 \x01(\v2\x1e.zonhoren.phron.v1.SandboxSizeR\x04size\x12\x19\n" +
 	"\bdisk_gib\x18\x02 \x01(\x05R\adiskGib\x12\x1f\n" +
 	"\vhourly_rate\x18\x03 \x01(\tR\n" +
 	"hourlyRate\x12\x1a\n" +
-	"\bcurrency\x18\x04 \x01(\tR\bcurrency\"\x98\x02\n" +
+	"\bcurrency\x18\x04 \x01(\tR\bcurrency\x126\n" +
+	"\x17performance_hourly_rate\x18\x05 \x01(\tR\x15performanceHourlyRate\"\x98\x02\n" +
 	"\fSandboxRates\x12\x1a\n" +
 	"\bcurrency\x18\x01 \x01(\tR\bcurrency\x12\x1b\n" +
 	"\tvcpu_hour\x18\x02 \x01(\tR\bvcpuHour\x12&\n" +
@@ -8084,7 +8193,12 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\fSandboxClass\x12\x1d\n" +
 	"\x19SANDBOX_CLASS_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12SANDBOX_CLASS_CODE\x10\x01\x12\x1a\n" +
-	"\x16SANDBOX_CLASS_COMPUTER\x10\x02*l\n" +
+	"\x16SANDBOX_CLASS_COMPUTER\x10\x02*`\n" +
+	"\n" +
+	"SandboxCpu\x12\x1b\n" +
+	"\x17SANDBOX_CPU_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14SANDBOX_CPU_STANDARD\x10\x01\x12\x1b\n" +
+	"\x17SANDBOX_CPU_PERFORMANCE\x10\x02*l\n" +
 	"\x0fSandboxStanding\x12 \n" +
 	"\x1cSANDBOX_STANDING_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14SANDBOX_STANDING_NEW\x10\x01\x12\x1d\n" +
@@ -8168,301 +8282,305 @@ func file_zonhoren_phron_v1_sandboxes_proto_rawDescGZIP() []byte {
 	return file_zonhoren_phron_v1_sandboxes_proto_rawDescData
 }
 
-var file_zonhoren_phron_v1_sandboxes_proto_enumTypes = make([]protoimpl.EnumInfo, 12)
+var file_zonhoren_phron_v1_sandboxes_proto_enumTypes = make([]protoimpl.EnumInfo, 13)
 var file_zonhoren_phron_v1_sandboxes_proto_msgTypes = make([]protoimpl.MessageInfo, 93)
 var file_zonhoren_phron_v1_sandboxes_proto_goTypes = []any{
 	(SandboxState)(0),                             // 0: zonhoren.phron.v1.SandboxState
 	(SandboxStateReason)(0),                       // 1: zonhoren.phron.v1.SandboxStateReason
 	(SandboxStop)(0),                              // 2: zonhoren.phron.v1.SandboxStop
 	(SandboxClass)(0),                             // 3: zonhoren.phron.v1.SandboxClass
-	(SandboxStanding)(0),                          // 4: zonhoren.phron.v1.SandboxStanding
-	(SandboxTemplateVisibility)(0),                // 5: zonhoren.phron.v1.SandboxTemplateVisibility
-	(SandboxTemplateVersionState)(0),              // 6: zonhoren.phron.v1.SandboxTemplateVersionState
-	(EgressAction)(0),                             // 7: zonhoren.phron.v1.EgressAction
-	(PortAccess)(0),                               // 8: zonhoren.phron.v1.PortAccess
-	(StableNameAuth)(0),                           // 9: zonhoren.phron.v1.StableNameAuth
-	(LogStream)(0),                                // 10: zonhoren.phron.v1.LogStream
-	(SandboxFileSystemAccess)(0),                  // 11: zonhoren.phron.v1.SandboxFileSystemAccess
-	(*SandboxSize)(nil),                           // 12: zonhoren.phron.v1.SandboxSize
-	(*Sandbox)(nil),                               // 13: zonhoren.phron.v1.Sandbox
-	(*SandboxFileCopy)(nil),                       // 14: zonhoren.phron.v1.SandboxFileCopy
-	(*SandboxPrivateNetwork)(nil),                 // 15: zonhoren.phron.v1.SandboxPrivateNetwork
-	(*SandboxFileSystem)(nil),                     // 16: zonhoren.phron.v1.SandboxFileSystem
-	(*SandboxStableName)(nil),                     // 17: zonhoren.phron.v1.SandboxStableName
-	(*SandboxPort)(nil),                           // 18: zonhoren.phron.v1.SandboxPort
-	(*SandboxEgressPolicy)(nil),                   // 19: zonhoren.phron.v1.SandboxEgressPolicy
-	(*EgressRule)(nil),                            // 20: zonhoren.phron.v1.EgressRule
-	(*SandboxTemplate)(nil),                       // 21: zonhoren.phron.v1.SandboxTemplate
-	(*SandboxTemplateSettings)(nil),               // 22: zonhoren.phron.v1.SandboxTemplateSettings
-	(*SandboxTemplateImage)(nil),                  // 23: zonhoren.phron.v1.SandboxTemplateImage
-	(*RegistryCredentials)(nil),                   // 24: zonhoren.phron.v1.RegistryCredentials
-	(*SandboxTemplateDockerfile)(nil),             // 25: zonhoren.phron.v1.SandboxTemplateDockerfile
-	(*SandboxTemplateBucketObject)(nil),           // 26: zonhoren.phron.v1.SandboxTemplateBucketObject
-	(*SandboxTemplateRepository)(nil),             // 27: zonhoren.phron.v1.SandboxTemplateRepository
-	(*SandboxTemplateRepositorySource)(nil),       // 28: zonhoren.phron.v1.SandboxTemplateRepositorySource
-	(*SandboxTemplateVersion)(nil),                // 29: zonhoren.phron.v1.SandboxTemplateVersion
-	(*SandboxTemplateSavedSandbox)(nil),           // 30: zonhoren.phron.v1.SandboxTemplateSavedSandbox
-	(*SandboxTemplateSandbox)(nil),                // 31: zonhoren.phron.v1.SandboxTemplateSandbox
-	(*CreateSandboxTemplateRequest)(nil),          // 32: zonhoren.phron.v1.CreateSandboxTemplateRequest
-	(*CreateSandboxTemplateResponse)(nil),         // 33: zonhoren.phron.v1.CreateSandboxTemplateResponse
-	(*BuildSandboxTemplateRequest)(nil),           // 34: zonhoren.phron.v1.BuildSandboxTemplateRequest
-	(*BuildSandboxTemplateResponse)(nil),          // 35: zonhoren.phron.v1.BuildSandboxTemplateResponse
-	(*PublishSandboxTemplateVersionRequest)(nil),  // 36: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest
-	(*PublishSandboxTemplateVersionResponse)(nil), // 37: zonhoren.phron.v1.PublishSandboxTemplateVersionResponse
-	(*GetSandboxTemplateRequest)(nil),             // 38: zonhoren.phron.v1.GetSandboxTemplateRequest
-	(*GetSandboxTemplateResponse)(nil),            // 39: zonhoren.phron.v1.GetSandboxTemplateResponse
-	(*ListSandboxTemplatesRequest)(nil),           // 40: zonhoren.phron.v1.ListSandboxTemplatesRequest
-	(*ListSandboxTemplatesResponse)(nil),          // 41: zonhoren.phron.v1.ListSandboxTemplatesResponse
-	(*ListSandboxTemplateVersionsRequest)(nil),    // 42: zonhoren.phron.v1.ListSandboxTemplateVersionsRequest
-	(*ListSandboxTemplateVersionsResponse)(nil),   // 43: zonhoren.phron.v1.ListSandboxTemplateVersionsResponse
-	(*DeleteSandboxTemplateRequest)(nil),          // 44: zonhoren.phron.v1.DeleteSandboxTemplateRequest
-	(*DeleteSandboxTemplateResponse)(nil),         // 45: zonhoren.phron.v1.DeleteSandboxTemplateResponse
-	(*GetSandboxTemplateBuildLogRequest)(nil),     // 46: zonhoren.phron.v1.GetSandboxTemplateBuildLogRequest
-	(*GetSandboxTemplateBuildLogResponse)(nil),    // 47: zonhoren.phron.v1.GetSandboxTemplateBuildLogResponse
-	(*GetSandboxRequest)(nil),                     // 48: zonhoren.phron.v1.GetSandboxRequest
-	(*GetSandboxResponse)(nil),                    // 49: zonhoren.phron.v1.GetSandboxResponse
-	(*ListSandboxesRequest)(nil),                  // 50: zonhoren.phron.v1.ListSandboxesRequest
-	(*ListSandboxesResponse)(nil),                 // 51: zonhoren.phron.v1.ListSandboxesResponse
-	(*DeleteSandboxRequest)(nil),                  // 52: zonhoren.phron.v1.DeleteSandboxRequest
-	(*DeleteSandboxResponse)(nil),                 // 53: zonhoren.phron.v1.DeleteSandboxResponse
-	(*CreateSandboxRequest)(nil),                  // 54: zonhoren.phron.v1.CreateSandboxRequest
-	(*CreateSandboxResponse)(nil),                 // 55: zonhoren.phron.v1.CreateSandboxResponse
-	(*PauseSandboxRequest)(nil),                   // 56: zonhoren.phron.v1.PauseSandboxRequest
-	(*PauseSandboxResponse)(nil),                  // 57: zonhoren.phron.v1.PauseSandboxResponse
-	(*ResumeSandboxRequest)(nil),                  // 58: zonhoren.phron.v1.ResumeSandboxRequest
-	(*ResumeSandboxResponse)(nil),                 // 59: zonhoren.phron.v1.ResumeSandboxResponse
-	(*ForkSandboxRequest)(nil),                    // 60: zonhoren.phron.v1.ForkSandboxRequest
-	(*ForkSandboxResponse)(nil),                   // 61: zonhoren.phron.v1.ForkSandboxResponse
-	(*SetSandboxTimeoutsRequest)(nil),             // 62: zonhoren.phron.v1.SetSandboxTimeoutsRequest
-	(*SetSandboxTimeoutsResponse)(nil),            // 63: zonhoren.phron.v1.SetSandboxTimeoutsResponse
-	(*SetSandboxEgressPolicyRequest)(nil),         // 64: zonhoren.phron.v1.SetSandboxEgressPolicyRequest
-	(*SetSandboxEgressPolicyResponse)(nil),        // 65: zonhoren.phron.v1.SetSandboxEgressPolicyResponse
-	(*SetSandboxPrivateNetworksRequest)(nil),      // 66: zonhoren.phron.v1.SetSandboxPrivateNetworksRequest
-	(*SetSandboxPrivateNetworksResponse)(nil),     // 67: zonhoren.phron.v1.SetSandboxPrivateNetworksResponse
-	(*SetSandboxFileSystemsRequest)(nil),          // 68: zonhoren.phron.v1.SetSandboxFileSystemsRequest
-	(*SetSandboxFileSystemsResponse)(nil),         // 69: zonhoren.phron.v1.SetSandboxFileSystemsResponse
-	(*ListSandboxPortsRequest)(nil),               // 70: zonhoren.phron.v1.ListSandboxPortsRequest
-	(*ListSandboxPortsResponse)(nil),              // 71: zonhoren.phron.v1.ListSandboxPortsResponse
-	(*SetSandboxPortAccessRequest)(nil),           // 72: zonhoren.phron.v1.SetSandboxPortAccessRequest
-	(*SetSandboxPortAccessResponse)(nil),          // 73: zonhoren.phron.v1.SetSandboxPortAccessResponse
-	(*RotateSandboxAccessTokenRequest)(nil),       // 74: zonhoren.phron.v1.RotateSandboxAccessTokenRequest
-	(*RotateSandboxAccessTokenResponse)(nil),      // 75: zonhoren.phron.v1.RotateSandboxAccessTokenResponse
-	(*SetSandboxStableNameRequest)(nil),           // 76: zonhoren.phron.v1.SetSandboxStableNameRequest
-	(*SetSandboxStableNameResponse)(nil),          // 77: zonhoren.phron.v1.SetSandboxStableNameResponse
-	(*GetSandboxLogsRequest)(nil),                 // 78: zonhoren.phron.v1.GetSandboxLogsRequest
-	(*GetSandboxLogsResponse)(nil),                // 79: zonhoren.phron.v1.GetSandboxLogsResponse
-	(*SandboxLogLine)(nil),                        // 80: zonhoren.phron.v1.SandboxLogLine
-	(*GetSandboxMetricsRequest)(nil),              // 81: zonhoren.phron.v1.GetSandboxMetricsRequest
-	(*GetSandboxMetricsResponse)(nil),             // 82: zonhoren.phron.v1.GetSandboxMetricsResponse
-	(*SandboxMetricPoint)(nil),                    // 83: zonhoren.phron.v1.SandboxMetricPoint
-	(*WorkspaceSecret)(nil),                       // 84: zonhoren.phron.v1.WorkspaceSecret
-	(*CreateWorkspaceSecretRequest)(nil),          // 85: zonhoren.phron.v1.CreateWorkspaceSecretRequest
-	(*CreateWorkspaceSecretResponse)(nil),         // 86: zonhoren.phron.v1.CreateWorkspaceSecretResponse
-	(*ListWorkspaceSecretsRequest)(nil),           // 87: zonhoren.phron.v1.ListWorkspaceSecretsRequest
-	(*ListWorkspaceSecretsResponse)(nil),          // 88: zonhoren.phron.v1.ListWorkspaceSecretsResponse
-	(*DeleteWorkspaceSecretRequest)(nil),          // 89: zonhoren.phron.v1.DeleteWorkspaceSecretRequest
-	(*DeleteWorkspaceSecretResponse)(nil),         // 90: zonhoren.phron.v1.DeleteWorkspaceSecretResponse
-	(*GetSandboxQuotaRequest)(nil),                // 91: zonhoren.phron.v1.GetSandboxQuotaRequest
-	(*GetSandboxQuotaResponse)(nil),               // 92: zonhoren.phron.v1.GetSandboxQuotaResponse
-	(*ComputerSandboxSize)(nil),                   // 93: zonhoren.phron.v1.ComputerSandboxSize
-	(*SandboxRates)(nil),                          // 94: zonhoren.phron.v1.SandboxRates
-	(*SandboxLocationQuota)(nil),                  // 95: zonhoren.phron.v1.SandboxLocationQuota
-	(*SandboxQuota)(nil),                          // 96: zonhoren.phron.v1.SandboxQuota
-	(*RunSandboxCommandRequest)(nil),              // 97: zonhoren.phron.v1.RunSandboxCommandRequest
-	(*RunSandboxCommandResponse)(nil),             // 98: zonhoren.phron.v1.RunSandboxCommandResponse
-	(*ReadSandboxFileRequest)(nil),                // 99: zonhoren.phron.v1.ReadSandboxFileRequest
-	(*ReadSandboxFileResponse)(nil),               // 100: zonhoren.phron.v1.ReadSandboxFileResponse
-	(*SandboxFile)(nil),                           // 101: zonhoren.phron.v1.SandboxFile
-	(*WriteSandboxFilesRequest)(nil),              // 102: zonhoren.phron.v1.WriteSandboxFilesRequest
-	(*WriteSandboxFilesResponse)(nil),             // 103: zonhoren.phron.v1.WriteSandboxFilesResponse
-	nil,                                           // 104: zonhoren.phron.v1.RunSandboxCommandRequest.EnvEntry
-	(*timestamppb.Timestamp)(nil),                 // 105: google.protobuf.Timestamp
+	(SandboxCpu)(0),                               // 4: zonhoren.phron.v1.SandboxCpu
+	(SandboxStanding)(0),                          // 5: zonhoren.phron.v1.SandboxStanding
+	(SandboxTemplateVisibility)(0),                // 6: zonhoren.phron.v1.SandboxTemplateVisibility
+	(SandboxTemplateVersionState)(0),              // 7: zonhoren.phron.v1.SandboxTemplateVersionState
+	(EgressAction)(0),                             // 8: zonhoren.phron.v1.EgressAction
+	(PortAccess)(0),                               // 9: zonhoren.phron.v1.PortAccess
+	(StableNameAuth)(0),                           // 10: zonhoren.phron.v1.StableNameAuth
+	(LogStream)(0),                                // 11: zonhoren.phron.v1.LogStream
+	(SandboxFileSystemAccess)(0),                  // 12: zonhoren.phron.v1.SandboxFileSystemAccess
+	(*SandboxSize)(nil),                           // 13: zonhoren.phron.v1.SandboxSize
+	(*Sandbox)(nil),                               // 14: zonhoren.phron.v1.Sandbox
+	(*SandboxFileCopy)(nil),                       // 15: zonhoren.phron.v1.SandboxFileCopy
+	(*SandboxPrivateNetwork)(nil),                 // 16: zonhoren.phron.v1.SandboxPrivateNetwork
+	(*SandboxFileSystem)(nil),                     // 17: zonhoren.phron.v1.SandboxFileSystem
+	(*SandboxStableName)(nil),                     // 18: zonhoren.phron.v1.SandboxStableName
+	(*SandboxPort)(nil),                           // 19: zonhoren.phron.v1.SandboxPort
+	(*SandboxEgressPolicy)(nil),                   // 20: zonhoren.phron.v1.SandboxEgressPolicy
+	(*EgressRule)(nil),                            // 21: zonhoren.phron.v1.EgressRule
+	(*SandboxTemplate)(nil),                       // 22: zonhoren.phron.v1.SandboxTemplate
+	(*SandboxTemplateSettings)(nil),               // 23: zonhoren.phron.v1.SandboxTemplateSettings
+	(*SandboxTemplateImage)(nil),                  // 24: zonhoren.phron.v1.SandboxTemplateImage
+	(*RegistryCredentials)(nil),                   // 25: zonhoren.phron.v1.RegistryCredentials
+	(*SandboxTemplateDockerfile)(nil),             // 26: zonhoren.phron.v1.SandboxTemplateDockerfile
+	(*SandboxTemplateBucketObject)(nil),           // 27: zonhoren.phron.v1.SandboxTemplateBucketObject
+	(*SandboxTemplateRepository)(nil),             // 28: zonhoren.phron.v1.SandboxTemplateRepository
+	(*SandboxTemplateRepositorySource)(nil),       // 29: zonhoren.phron.v1.SandboxTemplateRepositorySource
+	(*SandboxTemplateVersion)(nil),                // 30: zonhoren.phron.v1.SandboxTemplateVersion
+	(*SandboxTemplateSavedSandbox)(nil),           // 31: zonhoren.phron.v1.SandboxTemplateSavedSandbox
+	(*SandboxTemplateSandbox)(nil),                // 32: zonhoren.phron.v1.SandboxTemplateSandbox
+	(*CreateSandboxTemplateRequest)(nil),          // 33: zonhoren.phron.v1.CreateSandboxTemplateRequest
+	(*CreateSandboxTemplateResponse)(nil),         // 34: zonhoren.phron.v1.CreateSandboxTemplateResponse
+	(*BuildSandboxTemplateRequest)(nil),           // 35: zonhoren.phron.v1.BuildSandboxTemplateRequest
+	(*BuildSandboxTemplateResponse)(nil),          // 36: zonhoren.phron.v1.BuildSandboxTemplateResponse
+	(*PublishSandboxTemplateVersionRequest)(nil),  // 37: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest
+	(*PublishSandboxTemplateVersionResponse)(nil), // 38: zonhoren.phron.v1.PublishSandboxTemplateVersionResponse
+	(*GetSandboxTemplateRequest)(nil),             // 39: zonhoren.phron.v1.GetSandboxTemplateRequest
+	(*GetSandboxTemplateResponse)(nil),            // 40: zonhoren.phron.v1.GetSandboxTemplateResponse
+	(*ListSandboxTemplatesRequest)(nil),           // 41: zonhoren.phron.v1.ListSandboxTemplatesRequest
+	(*ListSandboxTemplatesResponse)(nil),          // 42: zonhoren.phron.v1.ListSandboxTemplatesResponse
+	(*ListSandboxTemplateVersionsRequest)(nil),    // 43: zonhoren.phron.v1.ListSandboxTemplateVersionsRequest
+	(*ListSandboxTemplateVersionsResponse)(nil),   // 44: zonhoren.phron.v1.ListSandboxTemplateVersionsResponse
+	(*DeleteSandboxTemplateRequest)(nil),          // 45: zonhoren.phron.v1.DeleteSandboxTemplateRequest
+	(*DeleteSandboxTemplateResponse)(nil),         // 46: zonhoren.phron.v1.DeleteSandboxTemplateResponse
+	(*GetSandboxTemplateBuildLogRequest)(nil),     // 47: zonhoren.phron.v1.GetSandboxTemplateBuildLogRequest
+	(*GetSandboxTemplateBuildLogResponse)(nil),    // 48: zonhoren.phron.v1.GetSandboxTemplateBuildLogResponse
+	(*GetSandboxRequest)(nil),                     // 49: zonhoren.phron.v1.GetSandboxRequest
+	(*GetSandboxResponse)(nil),                    // 50: zonhoren.phron.v1.GetSandboxResponse
+	(*ListSandboxesRequest)(nil),                  // 51: zonhoren.phron.v1.ListSandboxesRequest
+	(*ListSandboxesResponse)(nil),                 // 52: zonhoren.phron.v1.ListSandboxesResponse
+	(*DeleteSandboxRequest)(nil),                  // 53: zonhoren.phron.v1.DeleteSandboxRequest
+	(*DeleteSandboxResponse)(nil),                 // 54: zonhoren.phron.v1.DeleteSandboxResponse
+	(*CreateSandboxRequest)(nil),                  // 55: zonhoren.phron.v1.CreateSandboxRequest
+	(*CreateSandboxResponse)(nil),                 // 56: zonhoren.phron.v1.CreateSandboxResponse
+	(*PauseSandboxRequest)(nil),                   // 57: zonhoren.phron.v1.PauseSandboxRequest
+	(*PauseSandboxResponse)(nil),                  // 58: zonhoren.phron.v1.PauseSandboxResponse
+	(*ResumeSandboxRequest)(nil),                  // 59: zonhoren.phron.v1.ResumeSandboxRequest
+	(*ResumeSandboxResponse)(nil),                 // 60: zonhoren.phron.v1.ResumeSandboxResponse
+	(*ForkSandboxRequest)(nil),                    // 61: zonhoren.phron.v1.ForkSandboxRequest
+	(*ForkSandboxResponse)(nil),                   // 62: zonhoren.phron.v1.ForkSandboxResponse
+	(*SetSandboxTimeoutsRequest)(nil),             // 63: zonhoren.phron.v1.SetSandboxTimeoutsRequest
+	(*SetSandboxTimeoutsResponse)(nil),            // 64: zonhoren.phron.v1.SetSandboxTimeoutsResponse
+	(*SetSandboxEgressPolicyRequest)(nil),         // 65: zonhoren.phron.v1.SetSandboxEgressPolicyRequest
+	(*SetSandboxEgressPolicyResponse)(nil),        // 66: zonhoren.phron.v1.SetSandboxEgressPolicyResponse
+	(*SetSandboxPrivateNetworksRequest)(nil),      // 67: zonhoren.phron.v1.SetSandboxPrivateNetworksRequest
+	(*SetSandboxPrivateNetworksResponse)(nil),     // 68: zonhoren.phron.v1.SetSandboxPrivateNetworksResponse
+	(*SetSandboxFileSystemsRequest)(nil),          // 69: zonhoren.phron.v1.SetSandboxFileSystemsRequest
+	(*SetSandboxFileSystemsResponse)(nil),         // 70: zonhoren.phron.v1.SetSandboxFileSystemsResponse
+	(*ListSandboxPortsRequest)(nil),               // 71: zonhoren.phron.v1.ListSandboxPortsRequest
+	(*ListSandboxPortsResponse)(nil),              // 72: zonhoren.phron.v1.ListSandboxPortsResponse
+	(*SetSandboxPortAccessRequest)(nil),           // 73: zonhoren.phron.v1.SetSandboxPortAccessRequest
+	(*SetSandboxPortAccessResponse)(nil),          // 74: zonhoren.phron.v1.SetSandboxPortAccessResponse
+	(*RotateSandboxAccessTokenRequest)(nil),       // 75: zonhoren.phron.v1.RotateSandboxAccessTokenRequest
+	(*RotateSandboxAccessTokenResponse)(nil),      // 76: zonhoren.phron.v1.RotateSandboxAccessTokenResponse
+	(*SetSandboxStableNameRequest)(nil),           // 77: zonhoren.phron.v1.SetSandboxStableNameRequest
+	(*SetSandboxStableNameResponse)(nil),          // 78: zonhoren.phron.v1.SetSandboxStableNameResponse
+	(*GetSandboxLogsRequest)(nil),                 // 79: zonhoren.phron.v1.GetSandboxLogsRequest
+	(*GetSandboxLogsResponse)(nil),                // 80: zonhoren.phron.v1.GetSandboxLogsResponse
+	(*SandboxLogLine)(nil),                        // 81: zonhoren.phron.v1.SandboxLogLine
+	(*GetSandboxMetricsRequest)(nil),              // 82: zonhoren.phron.v1.GetSandboxMetricsRequest
+	(*GetSandboxMetricsResponse)(nil),             // 83: zonhoren.phron.v1.GetSandboxMetricsResponse
+	(*SandboxMetricPoint)(nil),                    // 84: zonhoren.phron.v1.SandboxMetricPoint
+	(*WorkspaceSecret)(nil),                       // 85: zonhoren.phron.v1.WorkspaceSecret
+	(*CreateWorkspaceSecretRequest)(nil),          // 86: zonhoren.phron.v1.CreateWorkspaceSecretRequest
+	(*CreateWorkspaceSecretResponse)(nil),         // 87: zonhoren.phron.v1.CreateWorkspaceSecretResponse
+	(*ListWorkspaceSecretsRequest)(nil),           // 88: zonhoren.phron.v1.ListWorkspaceSecretsRequest
+	(*ListWorkspaceSecretsResponse)(nil),          // 89: zonhoren.phron.v1.ListWorkspaceSecretsResponse
+	(*DeleteWorkspaceSecretRequest)(nil),          // 90: zonhoren.phron.v1.DeleteWorkspaceSecretRequest
+	(*DeleteWorkspaceSecretResponse)(nil),         // 91: zonhoren.phron.v1.DeleteWorkspaceSecretResponse
+	(*GetSandboxQuotaRequest)(nil),                // 92: zonhoren.phron.v1.GetSandboxQuotaRequest
+	(*GetSandboxQuotaResponse)(nil),               // 93: zonhoren.phron.v1.GetSandboxQuotaResponse
+	(*ComputerSandboxSize)(nil),                   // 94: zonhoren.phron.v1.ComputerSandboxSize
+	(*SandboxRates)(nil),                          // 95: zonhoren.phron.v1.SandboxRates
+	(*SandboxLocationQuota)(nil),                  // 96: zonhoren.phron.v1.SandboxLocationQuota
+	(*SandboxQuota)(nil),                          // 97: zonhoren.phron.v1.SandboxQuota
+	(*RunSandboxCommandRequest)(nil),              // 98: zonhoren.phron.v1.RunSandboxCommandRequest
+	(*RunSandboxCommandResponse)(nil),             // 99: zonhoren.phron.v1.RunSandboxCommandResponse
+	(*ReadSandboxFileRequest)(nil),                // 100: zonhoren.phron.v1.ReadSandboxFileRequest
+	(*ReadSandboxFileResponse)(nil),               // 101: zonhoren.phron.v1.ReadSandboxFileResponse
+	(*SandboxFile)(nil),                           // 102: zonhoren.phron.v1.SandboxFile
+	(*WriteSandboxFilesRequest)(nil),              // 103: zonhoren.phron.v1.WriteSandboxFilesRequest
+	(*WriteSandboxFilesResponse)(nil),             // 104: zonhoren.phron.v1.WriteSandboxFilesResponse
+	nil,                                           // 105: zonhoren.phron.v1.RunSandboxCommandRequest.EnvEntry
+	(*timestamppb.Timestamp)(nil),                 // 106: google.protobuf.Timestamp
 }
 var file_zonhoren_phron_v1_sandboxes_proto_depIdxs = []int32{
 	3,   // 0: zonhoren.phron.v1.Sandbox.class:type_name -> zonhoren.phron.v1.SandboxClass
-	12,  // 1: zonhoren.phron.v1.Sandbox.size:type_name -> zonhoren.phron.v1.SandboxSize
+	13,  // 1: zonhoren.phron.v1.Sandbox.size:type_name -> zonhoren.phron.v1.SandboxSize
 	0,   // 2: zonhoren.phron.v1.Sandbox.state:type_name -> zonhoren.phron.v1.SandboxState
-	105, // 3: zonhoren.phron.v1.Sandbox.created_at:type_name -> google.protobuf.Timestamp
-	105, // 4: zonhoren.phron.v1.Sandbox.deleted_at:type_name -> google.protobuf.Timestamp
+	106, // 3: zonhoren.phron.v1.Sandbox.created_at:type_name -> google.protobuf.Timestamp
+	106, // 4: zonhoren.phron.v1.Sandbox.deleted_at:type_name -> google.protobuf.Timestamp
 	1,   // 5: zonhoren.phron.v1.Sandbox.state_reason:type_name -> zonhoren.phron.v1.SandboxStateReason
-	105, // 6: zonhoren.phron.v1.Sandbox.lifetime_ends_at:type_name -> google.protobuf.Timestamp
-	105, // 7: zonhoren.phron.v1.Sandbox.last_activity_at:type_name -> google.protobuf.Timestamp
-	105, // 8: zonhoren.phron.v1.Sandbox.paused_at:type_name -> google.protobuf.Timestamp
-	105, // 9: zonhoren.phron.v1.Sandbox.retention_ends_at:type_name -> google.protobuf.Timestamp
-	19,  // 10: zonhoren.phron.v1.Sandbox.egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
-	17,  // 11: zonhoren.phron.v1.Sandbox.stable_name:type_name -> zonhoren.phron.v1.SandboxStableName
+	106, // 6: zonhoren.phron.v1.Sandbox.lifetime_ends_at:type_name -> google.protobuf.Timestamp
+	106, // 7: zonhoren.phron.v1.Sandbox.last_activity_at:type_name -> google.protobuf.Timestamp
+	106, // 8: zonhoren.phron.v1.Sandbox.paused_at:type_name -> google.protobuf.Timestamp
+	106, // 9: zonhoren.phron.v1.Sandbox.retention_ends_at:type_name -> google.protobuf.Timestamp
+	20,  // 10: zonhoren.phron.v1.Sandbox.egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
+	18,  // 11: zonhoren.phron.v1.Sandbox.stable_name:type_name -> zonhoren.phron.v1.SandboxStableName
 	2,   // 12: zonhoren.phron.v1.Sandbox.stop:type_name -> zonhoren.phron.v1.SandboxStop
-	16,  // 13: zonhoren.phron.v1.Sandbox.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
-	105, // 14: zonhoren.phron.v1.Sandbox.pause_refused_at:type_name -> google.protobuf.Timestamp
-	105, // 15: zonhoren.phron.v1.Sandbox.saved_state_refused_before:type_name -> google.protobuf.Timestamp
-	105, // 16: zonhoren.phron.v1.Sandbox.pause_started_at:type_name -> google.protobuf.Timestamp
-	105, // 17: zonhoren.phron.v1.Sandbox.kept_awake_at:type_name -> google.protobuf.Timestamp
-	14,  // 18: zonhoren.phron.v1.Sandbox.file_copy:type_name -> zonhoren.phron.v1.SandboxFileCopy
-	105, // 19: zonhoren.phron.v1.Sandbox.files_unverified_before:type_name -> google.protobuf.Timestamp
-	105, // 20: zonhoren.phron.v1.Sandbox.files_saved_at:type_name -> google.protobuf.Timestamp
-	105, // 21: zonhoren.phron.v1.Sandbox.resume_started_at:type_name -> google.protobuf.Timestamp
-	105, // 22: zonhoren.phron.v1.Sandbox.resume_failed_at:type_name -> google.protobuf.Timestamp
-	15,  // 23: zonhoren.phron.v1.Sandbox.private_networks:type_name -> zonhoren.phron.v1.SandboxPrivateNetwork
-	11,  // 24: zonhoren.phron.v1.SandboxFileSystem.access:type_name -> zonhoren.phron.v1.SandboxFileSystemAccess
-	9,   // 25: zonhoren.phron.v1.SandboxStableName.auth:type_name -> zonhoren.phron.v1.StableNameAuth
-	8,   // 26: zonhoren.phron.v1.SandboxPort.access:type_name -> zonhoren.phron.v1.PortAccess
-	7,   // 27: zonhoren.phron.v1.SandboxEgressPolicy.default_action:type_name -> zonhoren.phron.v1.EgressAction
-	20,  // 28: zonhoren.phron.v1.SandboxEgressPolicy.rules:type_name -> zonhoren.phron.v1.EgressRule
-	7,   // 29: zonhoren.phron.v1.EgressRule.action:type_name -> zonhoren.phron.v1.EgressAction
-	5,   // 30: zonhoren.phron.v1.SandboxTemplate.visibility:type_name -> zonhoren.phron.v1.SandboxTemplateVisibility
-	3,   // 31: zonhoren.phron.v1.SandboxTemplate.class:type_name -> zonhoren.phron.v1.SandboxClass
-	12,  // 32: zonhoren.phron.v1.SandboxTemplate.default_size:type_name -> zonhoren.phron.v1.SandboxSize
-	19,  // 33: zonhoren.phron.v1.SandboxTemplate.default_egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
-	105, // 34: zonhoren.phron.v1.SandboxTemplate.created_at:type_name -> google.protobuf.Timestamp
-	105, // 35: zonhoren.phron.v1.SandboxTemplate.deleted_at:type_name -> google.protobuf.Timestamp
-	16,  // 36: zonhoren.phron.v1.SandboxTemplate.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
-	3,   // 37: zonhoren.phron.v1.SandboxTemplateSettings.class:type_name -> zonhoren.phron.v1.SandboxClass
-	12,  // 38: zonhoren.phron.v1.SandboxTemplateSettings.default_size:type_name -> zonhoren.phron.v1.SandboxSize
-	19,  // 39: zonhoren.phron.v1.SandboxTemplateSettings.default_egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
-	16,  // 40: zonhoren.phron.v1.SandboxTemplateSettings.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
-	24,  // 41: zonhoren.phron.v1.SandboxTemplateImage.credentials:type_name -> zonhoren.phron.v1.RegistryCredentials
-	6,   // 42: zonhoren.phron.v1.SandboxTemplateVersion.state:type_name -> zonhoren.phron.v1.SandboxTemplateVersionState
-	105, // 43: zonhoren.phron.v1.SandboxTemplateVersion.created_at:type_name -> google.protobuf.Timestamp
-	105, // 44: zonhoren.phron.v1.SandboxTemplateVersion.published_at:type_name -> google.protobuf.Timestamp
-	26,  // 45: zonhoren.phron.v1.SandboxTemplateVersion.archive:type_name -> zonhoren.phron.v1.SandboxTemplateBucketObject
-	30,  // 46: zonhoren.phron.v1.SandboxTemplateVersion.sandbox:type_name -> zonhoren.phron.v1.SandboxTemplateSavedSandbox
-	28,  // 47: zonhoren.phron.v1.SandboxTemplateVersion.repository:type_name -> zonhoren.phron.v1.SandboxTemplateRepositorySource
-	105, // 48: zonhoren.phron.v1.SandboxTemplateSavedSandbox.files_unverified_before:type_name -> google.protobuf.Timestamp
-	105, // 49: zonhoren.phron.v1.SandboxTemplateSandbox.paused_at:type_name -> google.protobuf.Timestamp
-	22,  // 50: zonhoren.phron.v1.CreateSandboxTemplateRequest.settings:type_name -> zonhoren.phron.v1.SandboxTemplateSettings
-	23,  // 51: zonhoren.phron.v1.CreateSandboxTemplateRequest.image:type_name -> zonhoren.phron.v1.SandboxTemplateImage
-	26,  // 52: zonhoren.phron.v1.CreateSandboxTemplateRequest.archive:type_name -> zonhoren.phron.v1.SandboxTemplateBucketObject
-	31,  // 53: zonhoren.phron.v1.CreateSandboxTemplateRequest.sandbox:type_name -> zonhoren.phron.v1.SandboxTemplateSandbox
-	27,  // 54: zonhoren.phron.v1.CreateSandboxTemplateRequest.repository:type_name -> zonhoren.phron.v1.SandboxTemplateRepository
-	21,  // 55: zonhoren.phron.v1.CreateSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
-	29,  // 56: zonhoren.phron.v1.CreateSandboxTemplateResponse.version:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
-	22,  // 57: zonhoren.phron.v1.BuildSandboxTemplateRequest.settings:type_name -> zonhoren.phron.v1.SandboxTemplateSettings
-	25,  // 58: zonhoren.phron.v1.BuildSandboxTemplateRequest.dockerfile:type_name -> zonhoren.phron.v1.SandboxTemplateDockerfile
-	21,  // 59: zonhoren.phron.v1.BuildSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
-	29,  // 60: zonhoren.phron.v1.BuildSandboxTemplateResponse.version:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
-	23,  // 61: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.image:type_name -> zonhoren.phron.v1.SandboxTemplateImage
-	25,  // 62: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.dockerfile:type_name -> zonhoren.phron.v1.SandboxTemplateDockerfile
-	26,  // 63: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.archive:type_name -> zonhoren.phron.v1.SandboxTemplateBucketObject
-	31,  // 64: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.sandbox:type_name -> zonhoren.phron.v1.SandboxTemplateSandbox
-	27,  // 65: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.repository:type_name -> zonhoren.phron.v1.SandboxTemplateRepository
-	29,  // 66: zonhoren.phron.v1.PublishSandboxTemplateVersionResponse.version:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
-	21,  // 67: zonhoren.phron.v1.GetSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
-	21,  // 68: zonhoren.phron.v1.ListSandboxTemplatesResponse.templates:type_name -> zonhoren.phron.v1.SandboxTemplate
-	29,  // 69: zonhoren.phron.v1.ListSandboxTemplateVersionsResponse.versions:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
-	21,  // 70: zonhoren.phron.v1.DeleteSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
-	6,   // 71: zonhoren.phron.v1.GetSandboxTemplateBuildLogResponse.state:type_name -> zonhoren.phron.v1.SandboxTemplateVersionState
-	13,  // 72: zonhoren.phron.v1.GetSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	13,  // 73: zonhoren.phron.v1.ListSandboxesResponse.sandboxes:type_name -> zonhoren.phron.v1.Sandbox
-	13,  // 74: zonhoren.phron.v1.DeleteSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	12,  // 75: zonhoren.phron.v1.CreateSandboxRequest.size:type_name -> zonhoren.phron.v1.SandboxSize
-	19,  // 76: zonhoren.phron.v1.CreateSandboxRequest.egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
-	16,  // 77: zonhoren.phron.v1.CreateSandboxRequest.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
-	13,  // 78: zonhoren.phron.v1.CreateSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	13,  // 79: zonhoren.phron.v1.PauseSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	13,  // 80: zonhoren.phron.v1.ResumeSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	13,  // 81: zonhoren.phron.v1.ForkSandboxResponse.sandboxes:type_name -> zonhoren.phron.v1.Sandbox
-	13,  // 82: zonhoren.phron.v1.ForkSandboxResponse.source:type_name -> zonhoren.phron.v1.Sandbox
-	13,  // 83: zonhoren.phron.v1.SetSandboxTimeoutsResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	19,  // 84: zonhoren.phron.v1.SetSandboxEgressPolicyRequest.policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
-	13,  // 85: zonhoren.phron.v1.SetSandboxEgressPolicyResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	13,  // 86: zonhoren.phron.v1.SetSandboxPrivateNetworksResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	16,  // 87: zonhoren.phron.v1.SetSandboxFileSystemsRequest.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
-	13,  // 88: zonhoren.phron.v1.SetSandboxFileSystemsResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	18,  // 89: zonhoren.phron.v1.ListSandboxPortsResponse.ports:type_name -> zonhoren.phron.v1.SandboxPort
-	8,   // 90: zonhoren.phron.v1.SetSandboxPortAccessRequest.access:type_name -> zonhoren.phron.v1.PortAccess
-	18,  // 91: zonhoren.phron.v1.SetSandboxPortAccessResponse.port:type_name -> zonhoren.phron.v1.SandboxPort
-	9,   // 92: zonhoren.phron.v1.SetSandboxStableNameRequest.auth:type_name -> zonhoren.phron.v1.StableNameAuth
-	13,  // 93: zonhoren.phron.v1.SetSandboxStableNameResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
-	10,  // 94: zonhoren.phron.v1.GetSandboxLogsRequest.stream:type_name -> zonhoren.phron.v1.LogStream
-	80,  // 95: zonhoren.phron.v1.GetSandboxLogsResponse.lines:type_name -> zonhoren.phron.v1.SandboxLogLine
-	105, // 96: zonhoren.phron.v1.SandboxLogLine.time:type_name -> google.protobuf.Timestamp
-	10,  // 97: zonhoren.phron.v1.SandboxLogLine.stream:type_name -> zonhoren.phron.v1.LogStream
-	105, // 98: zonhoren.phron.v1.GetSandboxMetricsRequest.start:type_name -> google.protobuf.Timestamp
-	105, // 99: zonhoren.phron.v1.GetSandboxMetricsRequest.end:type_name -> google.protobuf.Timestamp
-	83,  // 100: zonhoren.phron.v1.GetSandboxMetricsResponse.points:type_name -> zonhoren.phron.v1.SandboxMetricPoint
-	105, // 101: zonhoren.phron.v1.SandboxMetricPoint.time:type_name -> google.protobuf.Timestamp
-	105, // 102: zonhoren.phron.v1.WorkspaceSecret.created_at:type_name -> google.protobuf.Timestamp
-	105, // 103: zonhoren.phron.v1.WorkspaceSecret.deleted_at:type_name -> google.protobuf.Timestamp
-	84,  // 104: zonhoren.phron.v1.CreateWorkspaceSecretResponse.secret:type_name -> zonhoren.phron.v1.WorkspaceSecret
-	84,  // 105: zonhoren.phron.v1.ListWorkspaceSecretsResponse.secrets:type_name -> zonhoren.phron.v1.WorkspaceSecret
-	84,  // 106: zonhoren.phron.v1.DeleteWorkspaceSecretResponse.secret:type_name -> zonhoren.phron.v1.WorkspaceSecret
-	96,  // 107: zonhoren.phron.v1.GetSandboxQuotaResponse.quota:type_name -> zonhoren.phron.v1.SandboxQuota
-	94,  // 108: zonhoren.phron.v1.GetSandboxQuotaResponse.rates:type_name -> zonhoren.phron.v1.SandboxRates
-	93,  // 109: zonhoren.phron.v1.GetSandboxQuotaResponse.computer_sizes:type_name -> zonhoren.phron.v1.ComputerSandboxSize
-	12,  // 110: zonhoren.phron.v1.ComputerSandboxSize.size:type_name -> zonhoren.phron.v1.SandboxSize
-	4,   // 111: zonhoren.phron.v1.SandboxQuota.standing:type_name -> zonhoren.phron.v1.SandboxStanding
-	95,  // 112: zonhoren.phron.v1.SandboxQuota.organization_locations:type_name -> zonhoren.phron.v1.SandboxLocationQuota
-	104, // 113: zonhoren.phron.v1.RunSandboxCommandRequest.env:type_name -> zonhoren.phron.v1.RunSandboxCommandRequest.EnvEntry
-	101, // 114: zonhoren.phron.v1.WriteSandboxFilesRequest.files:type_name -> zonhoren.phron.v1.SandboxFile
-	32,  // 115: zonhoren.phron.v1.SandboxService.CreateSandboxTemplate:input_type -> zonhoren.phron.v1.CreateSandboxTemplateRequest
-	34,  // 116: zonhoren.phron.v1.SandboxService.BuildSandboxTemplate:input_type -> zonhoren.phron.v1.BuildSandboxTemplateRequest
-	36,  // 117: zonhoren.phron.v1.SandboxService.PublishSandboxTemplateVersion:input_type -> zonhoren.phron.v1.PublishSandboxTemplateVersionRequest
-	38,  // 118: zonhoren.phron.v1.SandboxService.GetSandboxTemplate:input_type -> zonhoren.phron.v1.GetSandboxTemplateRequest
-	40,  // 119: zonhoren.phron.v1.SandboxService.ListSandboxTemplates:input_type -> zonhoren.phron.v1.ListSandboxTemplatesRequest
-	42,  // 120: zonhoren.phron.v1.SandboxService.ListSandboxTemplateVersions:input_type -> zonhoren.phron.v1.ListSandboxTemplateVersionsRequest
-	44,  // 121: zonhoren.phron.v1.SandboxService.DeleteSandboxTemplate:input_type -> zonhoren.phron.v1.DeleteSandboxTemplateRequest
-	46,  // 122: zonhoren.phron.v1.SandboxService.GetSandboxTemplateBuildLog:input_type -> zonhoren.phron.v1.GetSandboxTemplateBuildLogRequest
-	54,  // 123: zonhoren.phron.v1.SandboxService.CreateSandbox:input_type -> zonhoren.phron.v1.CreateSandboxRequest
-	48,  // 124: zonhoren.phron.v1.SandboxService.GetSandbox:input_type -> zonhoren.phron.v1.GetSandboxRequest
-	50,  // 125: zonhoren.phron.v1.SandboxService.ListSandboxes:input_type -> zonhoren.phron.v1.ListSandboxesRequest
-	52,  // 126: zonhoren.phron.v1.SandboxService.DeleteSandbox:input_type -> zonhoren.phron.v1.DeleteSandboxRequest
-	56,  // 127: zonhoren.phron.v1.SandboxService.PauseSandbox:input_type -> zonhoren.phron.v1.PauseSandboxRequest
-	58,  // 128: zonhoren.phron.v1.SandboxService.ResumeSandbox:input_type -> zonhoren.phron.v1.ResumeSandboxRequest
-	60,  // 129: zonhoren.phron.v1.SandboxService.ForkSandbox:input_type -> zonhoren.phron.v1.ForkSandboxRequest
-	62,  // 130: zonhoren.phron.v1.SandboxService.SetSandboxTimeouts:input_type -> zonhoren.phron.v1.SetSandboxTimeoutsRequest
-	64,  // 131: zonhoren.phron.v1.SandboxService.SetSandboxEgressPolicy:input_type -> zonhoren.phron.v1.SetSandboxEgressPolicyRequest
-	68,  // 132: zonhoren.phron.v1.SandboxService.SetSandboxFileSystems:input_type -> zonhoren.phron.v1.SetSandboxFileSystemsRequest
-	66,  // 133: zonhoren.phron.v1.SandboxService.SetSandboxPrivateNetworks:input_type -> zonhoren.phron.v1.SetSandboxPrivateNetworksRequest
-	70,  // 134: zonhoren.phron.v1.SandboxService.ListSandboxPorts:input_type -> zonhoren.phron.v1.ListSandboxPortsRequest
-	72,  // 135: zonhoren.phron.v1.SandboxService.SetSandboxPortAccess:input_type -> zonhoren.phron.v1.SetSandboxPortAccessRequest
-	74,  // 136: zonhoren.phron.v1.SandboxService.RotateSandboxAccessToken:input_type -> zonhoren.phron.v1.RotateSandboxAccessTokenRequest
-	76,  // 137: zonhoren.phron.v1.SandboxService.SetSandboxStableName:input_type -> zonhoren.phron.v1.SetSandboxStableNameRequest
-	78,  // 138: zonhoren.phron.v1.SandboxService.GetSandboxLogs:input_type -> zonhoren.phron.v1.GetSandboxLogsRequest
-	81,  // 139: zonhoren.phron.v1.SandboxService.GetSandboxMetrics:input_type -> zonhoren.phron.v1.GetSandboxMetricsRequest
-	85,  // 140: zonhoren.phron.v1.SandboxService.CreateWorkspaceSecret:input_type -> zonhoren.phron.v1.CreateWorkspaceSecretRequest
-	87,  // 141: zonhoren.phron.v1.SandboxService.ListWorkspaceSecrets:input_type -> zonhoren.phron.v1.ListWorkspaceSecretsRequest
-	89,  // 142: zonhoren.phron.v1.SandboxService.DeleteWorkspaceSecret:input_type -> zonhoren.phron.v1.DeleteWorkspaceSecretRequest
-	91,  // 143: zonhoren.phron.v1.SandboxService.GetSandboxQuota:input_type -> zonhoren.phron.v1.GetSandboxQuotaRequest
-	97,  // 144: zonhoren.phron.v1.SandboxService.RunSandboxCommand:input_type -> zonhoren.phron.v1.RunSandboxCommandRequest
-	99,  // 145: zonhoren.phron.v1.SandboxService.ReadSandboxFile:input_type -> zonhoren.phron.v1.ReadSandboxFileRequest
-	102, // 146: zonhoren.phron.v1.SandboxService.WriteSandboxFiles:input_type -> zonhoren.phron.v1.WriteSandboxFilesRequest
-	33,  // 147: zonhoren.phron.v1.SandboxService.CreateSandboxTemplate:output_type -> zonhoren.phron.v1.CreateSandboxTemplateResponse
-	35,  // 148: zonhoren.phron.v1.SandboxService.BuildSandboxTemplate:output_type -> zonhoren.phron.v1.BuildSandboxTemplateResponse
-	37,  // 149: zonhoren.phron.v1.SandboxService.PublishSandboxTemplateVersion:output_type -> zonhoren.phron.v1.PublishSandboxTemplateVersionResponse
-	39,  // 150: zonhoren.phron.v1.SandboxService.GetSandboxTemplate:output_type -> zonhoren.phron.v1.GetSandboxTemplateResponse
-	41,  // 151: zonhoren.phron.v1.SandboxService.ListSandboxTemplates:output_type -> zonhoren.phron.v1.ListSandboxTemplatesResponse
-	43,  // 152: zonhoren.phron.v1.SandboxService.ListSandboxTemplateVersions:output_type -> zonhoren.phron.v1.ListSandboxTemplateVersionsResponse
-	45,  // 153: zonhoren.phron.v1.SandboxService.DeleteSandboxTemplate:output_type -> zonhoren.phron.v1.DeleteSandboxTemplateResponse
-	47,  // 154: zonhoren.phron.v1.SandboxService.GetSandboxTemplateBuildLog:output_type -> zonhoren.phron.v1.GetSandboxTemplateBuildLogResponse
-	55,  // 155: zonhoren.phron.v1.SandboxService.CreateSandbox:output_type -> zonhoren.phron.v1.CreateSandboxResponse
-	49,  // 156: zonhoren.phron.v1.SandboxService.GetSandbox:output_type -> zonhoren.phron.v1.GetSandboxResponse
-	51,  // 157: zonhoren.phron.v1.SandboxService.ListSandboxes:output_type -> zonhoren.phron.v1.ListSandboxesResponse
-	53,  // 158: zonhoren.phron.v1.SandboxService.DeleteSandbox:output_type -> zonhoren.phron.v1.DeleteSandboxResponse
-	57,  // 159: zonhoren.phron.v1.SandboxService.PauseSandbox:output_type -> zonhoren.phron.v1.PauseSandboxResponse
-	59,  // 160: zonhoren.phron.v1.SandboxService.ResumeSandbox:output_type -> zonhoren.phron.v1.ResumeSandboxResponse
-	61,  // 161: zonhoren.phron.v1.SandboxService.ForkSandbox:output_type -> zonhoren.phron.v1.ForkSandboxResponse
-	63,  // 162: zonhoren.phron.v1.SandboxService.SetSandboxTimeouts:output_type -> zonhoren.phron.v1.SetSandboxTimeoutsResponse
-	65,  // 163: zonhoren.phron.v1.SandboxService.SetSandboxEgressPolicy:output_type -> zonhoren.phron.v1.SetSandboxEgressPolicyResponse
-	69,  // 164: zonhoren.phron.v1.SandboxService.SetSandboxFileSystems:output_type -> zonhoren.phron.v1.SetSandboxFileSystemsResponse
-	67,  // 165: zonhoren.phron.v1.SandboxService.SetSandboxPrivateNetworks:output_type -> zonhoren.phron.v1.SetSandboxPrivateNetworksResponse
-	71,  // 166: zonhoren.phron.v1.SandboxService.ListSandboxPorts:output_type -> zonhoren.phron.v1.ListSandboxPortsResponse
-	73,  // 167: zonhoren.phron.v1.SandboxService.SetSandboxPortAccess:output_type -> zonhoren.phron.v1.SetSandboxPortAccessResponse
-	75,  // 168: zonhoren.phron.v1.SandboxService.RotateSandboxAccessToken:output_type -> zonhoren.phron.v1.RotateSandboxAccessTokenResponse
-	77,  // 169: zonhoren.phron.v1.SandboxService.SetSandboxStableName:output_type -> zonhoren.phron.v1.SetSandboxStableNameResponse
-	79,  // 170: zonhoren.phron.v1.SandboxService.GetSandboxLogs:output_type -> zonhoren.phron.v1.GetSandboxLogsResponse
-	82,  // 171: zonhoren.phron.v1.SandboxService.GetSandboxMetrics:output_type -> zonhoren.phron.v1.GetSandboxMetricsResponse
-	86,  // 172: zonhoren.phron.v1.SandboxService.CreateWorkspaceSecret:output_type -> zonhoren.phron.v1.CreateWorkspaceSecretResponse
-	88,  // 173: zonhoren.phron.v1.SandboxService.ListWorkspaceSecrets:output_type -> zonhoren.phron.v1.ListWorkspaceSecretsResponse
-	90,  // 174: zonhoren.phron.v1.SandboxService.DeleteWorkspaceSecret:output_type -> zonhoren.phron.v1.DeleteWorkspaceSecretResponse
-	92,  // 175: zonhoren.phron.v1.SandboxService.GetSandboxQuota:output_type -> zonhoren.phron.v1.GetSandboxQuotaResponse
-	98,  // 176: zonhoren.phron.v1.SandboxService.RunSandboxCommand:output_type -> zonhoren.phron.v1.RunSandboxCommandResponse
-	100, // 177: zonhoren.phron.v1.SandboxService.ReadSandboxFile:output_type -> zonhoren.phron.v1.ReadSandboxFileResponse
-	103, // 178: zonhoren.phron.v1.SandboxService.WriteSandboxFiles:output_type -> zonhoren.phron.v1.WriteSandboxFilesResponse
-	147, // [147:179] is the sub-list for method output_type
-	115, // [115:147] is the sub-list for method input_type
-	115, // [115:115] is the sub-list for extension type_name
-	115, // [115:115] is the sub-list for extension extendee
-	0,   // [0:115] is the sub-list for field type_name
+	17,  // 13: zonhoren.phron.v1.Sandbox.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
+	106, // 14: zonhoren.phron.v1.Sandbox.pause_refused_at:type_name -> google.protobuf.Timestamp
+	106, // 15: zonhoren.phron.v1.Sandbox.saved_state_refused_before:type_name -> google.protobuf.Timestamp
+	106, // 16: zonhoren.phron.v1.Sandbox.pause_started_at:type_name -> google.protobuf.Timestamp
+	106, // 17: zonhoren.phron.v1.Sandbox.kept_awake_at:type_name -> google.protobuf.Timestamp
+	15,  // 18: zonhoren.phron.v1.Sandbox.file_copy:type_name -> zonhoren.phron.v1.SandboxFileCopy
+	106, // 19: zonhoren.phron.v1.Sandbox.files_unverified_before:type_name -> google.protobuf.Timestamp
+	106, // 20: zonhoren.phron.v1.Sandbox.files_saved_at:type_name -> google.protobuf.Timestamp
+	106, // 21: zonhoren.phron.v1.Sandbox.resume_started_at:type_name -> google.protobuf.Timestamp
+	106, // 22: zonhoren.phron.v1.Sandbox.resume_failed_at:type_name -> google.protobuf.Timestamp
+	4,   // 23: zonhoren.phron.v1.Sandbox.cpu:type_name -> zonhoren.phron.v1.SandboxCpu
+	16,  // 24: zonhoren.phron.v1.Sandbox.private_networks:type_name -> zonhoren.phron.v1.SandboxPrivateNetwork
+	12,  // 25: zonhoren.phron.v1.SandboxFileSystem.access:type_name -> zonhoren.phron.v1.SandboxFileSystemAccess
+	10,  // 26: zonhoren.phron.v1.SandboxStableName.auth:type_name -> zonhoren.phron.v1.StableNameAuth
+	9,   // 27: zonhoren.phron.v1.SandboxPort.access:type_name -> zonhoren.phron.v1.PortAccess
+	8,   // 28: zonhoren.phron.v1.SandboxEgressPolicy.default_action:type_name -> zonhoren.phron.v1.EgressAction
+	21,  // 29: zonhoren.phron.v1.SandboxEgressPolicy.rules:type_name -> zonhoren.phron.v1.EgressRule
+	8,   // 30: zonhoren.phron.v1.EgressRule.action:type_name -> zonhoren.phron.v1.EgressAction
+	6,   // 31: zonhoren.phron.v1.SandboxTemplate.visibility:type_name -> zonhoren.phron.v1.SandboxTemplateVisibility
+	3,   // 32: zonhoren.phron.v1.SandboxTemplate.class:type_name -> zonhoren.phron.v1.SandboxClass
+	13,  // 33: zonhoren.phron.v1.SandboxTemplate.default_size:type_name -> zonhoren.phron.v1.SandboxSize
+	20,  // 34: zonhoren.phron.v1.SandboxTemplate.default_egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
+	106, // 35: zonhoren.phron.v1.SandboxTemplate.created_at:type_name -> google.protobuf.Timestamp
+	106, // 36: zonhoren.phron.v1.SandboxTemplate.deleted_at:type_name -> google.protobuf.Timestamp
+	17,  // 37: zonhoren.phron.v1.SandboxTemplate.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
+	3,   // 38: zonhoren.phron.v1.SandboxTemplateSettings.class:type_name -> zonhoren.phron.v1.SandboxClass
+	13,  // 39: zonhoren.phron.v1.SandboxTemplateSettings.default_size:type_name -> zonhoren.phron.v1.SandboxSize
+	20,  // 40: zonhoren.phron.v1.SandboxTemplateSettings.default_egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
+	17,  // 41: zonhoren.phron.v1.SandboxTemplateSettings.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
+	25,  // 42: zonhoren.phron.v1.SandboxTemplateImage.credentials:type_name -> zonhoren.phron.v1.RegistryCredentials
+	7,   // 43: zonhoren.phron.v1.SandboxTemplateVersion.state:type_name -> zonhoren.phron.v1.SandboxTemplateVersionState
+	106, // 44: zonhoren.phron.v1.SandboxTemplateVersion.created_at:type_name -> google.protobuf.Timestamp
+	106, // 45: zonhoren.phron.v1.SandboxTemplateVersion.published_at:type_name -> google.protobuf.Timestamp
+	27,  // 46: zonhoren.phron.v1.SandboxTemplateVersion.archive:type_name -> zonhoren.phron.v1.SandboxTemplateBucketObject
+	31,  // 47: zonhoren.phron.v1.SandboxTemplateVersion.sandbox:type_name -> zonhoren.phron.v1.SandboxTemplateSavedSandbox
+	29,  // 48: zonhoren.phron.v1.SandboxTemplateVersion.repository:type_name -> zonhoren.phron.v1.SandboxTemplateRepositorySource
+	106, // 49: zonhoren.phron.v1.SandboxTemplateSavedSandbox.files_unverified_before:type_name -> google.protobuf.Timestamp
+	106, // 50: zonhoren.phron.v1.SandboxTemplateSandbox.paused_at:type_name -> google.protobuf.Timestamp
+	23,  // 51: zonhoren.phron.v1.CreateSandboxTemplateRequest.settings:type_name -> zonhoren.phron.v1.SandboxTemplateSettings
+	24,  // 52: zonhoren.phron.v1.CreateSandboxTemplateRequest.image:type_name -> zonhoren.phron.v1.SandboxTemplateImage
+	27,  // 53: zonhoren.phron.v1.CreateSandboxTemplateRequest.archive:type_name -> zonhoren.phron.v1.SandboxTemplateBucketObject
+	32,  // 54: zonhoren.phron.v1.CreateSandboxTemplateRequest.sandbox:type_name -> zonhoren.phron.v1.SandboxTemplateSandbox
+	28,  // 55: zonhoren.phron.v1.CreateSandboxTemplateRequest.repository:type_name -> zonhoren.phron.v1.SandboxTemplateRepository
+	22,  // 56: zonhoren.phron.v1.CreateSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
+	30,  // 57: zonhoren.phron.v1.CreateSandboxTemplateResponse.version:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
+	23,  // 58: zonhoren.phron.v1.BuildSandboxTemplateRequest.settings:type_name -> zonhoren.phron.v1.SandboxTemplateSettings
+	26,  // 59: zonhoren.phron.v1.BuildSandboxTemplateRequest.dockerfile:type_name -> zonhoren.phron.v1.SandboxTemplateDockerfile
+	22,  // 60: zonhoren.phron.v1.BuildSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
+	30,  // 61: zonhoren.phron.v1.BuildSandboxTemplateResponse.version:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
+	24,  // 62: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.image:type_name -> zonhoren.phron.v1.SandboxTemplateImage
+	26,  // 63: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.dockerfile:type_name -> zonhoren.phron.v1.SandboxTemplateDockerfile
+	27,  // 64: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.archive:type_name -> zonhoren.phron.v1.SandboxTemplateBucketObject
+	32,  // 65: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.sandbox:type_name -> zonhoren.phron.v1.SandboxTemplateSandbox
+	28,  // 66: zonhoren.phron.v1.PublishSandboxTemplateVersionRequest.repository:type_name -> zonhoren.phron.v1.SandboxTemplateRepository
+	30,  // 67: zonhoren.phron.v1.PublishSandboxTemplateVersionResponse.version:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
+	22,  // 68: zonhoren.phron.v1.GetSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
+	22,  // 69: zonhoren.phron.v1.ListSandboxTemplatesResponse.templates:type_name -> zonhoren.phron.v1.SandboxTemplate
+	30,  // 70: zonhoren.phron.v1.ListSandboxTemplateVersionsResponse.versions:type_name -> zonhoren.phron.v1.SandboxTemplateVersion
+	22,  // 71: zonhoren.phron.v1.DeleteSandboxTemplateResponse.template:type_name -> zonhoren.phron.v1.SandboxTemplate
+	7,   // 72: zonhoren.phron.v1.GetSandboxTemplateBuildLogResponse.state:type_name -> zonhoren.phron.v1.SandboxTemplateVersionState
+	14,  // 73: zonhoren.phron.v1.GetSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	14,  // 74: zonhoren.phron.v1.ListSandboxesResponse.sandboxes:type_name -> zonhoren.phron.v1.Sandbox
+	14,  // 75: zonhoren.phron.v1.DeleteSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	13,  // 76: zonhoren.phron.v1.CreateSandboxRequest.size:type_name -> zonhoren.phron.v1.SandboxSize
+	20,  // 77: zonhoren.phron.v1.CreateSandboxRequest.egress_policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
+	17,  // 78: zonhoren.phron.v1.CreateSandboxRequest.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
+	4,   // 79: zonhoren.phron.v1.CreateSandboxRequest.cpu:type_name -> zonhoren.phron.v1.SandboxCpu
+	14,  // 80: zonhoren.phron.v1.CreateSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	14,  // 81: zonhoren.phron.v1.PauseSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	14,  // 82: zonhoren.phron.v1.ResumeSandboxResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	14,  // 83: zonhoren.phron.v1.ForkSandboxResponse.sandboxes:type_name -> zonhoren.phron.v1.Sandbox
+	14,  // 84: zonhoren.phron.v1.ForkSandboxResponse.source:type_name -> zonhoren.phron.v1.Sandbox
+	14,  // 85: zonhoren.phron.v1.SetSandboxTimeoutsResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	20,  // 86: zonhoren.phron.v1.SetSandboxEgressPolicyRequest.policy:type_name -> zonhoren.phron.v1.SandboxEgressPolicy
+	14,  // 87: zonhoren.phron.v1.SetSandboxEgressPolicyResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	14,  // 88: zonhoren.phron.v1.SetSandboxPrivateNetworksResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	17,  // 89: zonhoren.phron.v1.SetSandboxFileSystemsRequest.file_systems:type_name -> zonhoren.phron.v1.SandboxFileSystem
+	14,  // 90: zonhoren.phron.v1.SetSandboxFileSystemsResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	19,  // 91: zonhoren.phron.v1.ListSandboxPortsResponse.ports:type_name -> zonhoren.phron.v1.SandboxPort
+	9,   // 92: zonhoren.phron.v1.SetSandboxPortAccessRequest.access:type_name -> zonhoren.phron.v1.PortAccess
+	19,  // 93: zonhoren.phron.v1.SetSandboxPortAccessResponse.port:type_name -> zonhoren.phron.v1.SandboxPort
+	10,  // 94: zonhoren.phron.v1.SetSandboxStableNameRequest.auth:type_name -> zonhoren.phron.v1.StableNameAuth
+	14,  // 95: zonhoren.phron.v1.SetSandboxStableNameResponse.sandbox:type_name -> zonhoren.phron.v1.Sandbox
+	11,  // 96: zonhoren.phron.v1.GetSandboxLogsRequest.stream:type_name -> zonhoren.phron.v1.LogStream
+	81,  // 97: zonhoren.phron.v1.GetSandboxLogsResponse.lines:type_name -> zonhoren.phron.v1.SandboxLogLine
+	106, // 98: zonhoren.phron.v1.SandboxLogLine.time:type_name -> google.protobuf.Timestamp
+	11,  // 99: zonhoren.phron.v1.SandboxLogLine.stream:type_name -> zonhoren.phron.v1.LogStream
+	106, // 100: zonhoren.phron.v1.GetSandboxMetricsRequest.start:type_name -> google.protobuf.Timestamp
+	106, // 101: zonhoren.phron.v1.GetSandboxMetricsRequest.end:type_name -> google.protobuf.Timestamp
+	84,  // 102: zonhoren.phron.v1.GetSandboxMetricsResponse.points:type_name -> zonhoren.phron.v1.SandboxMetricPoint
+	106, // 103: zonhoren.phron.v1.SandboxMetricPoint.time:type_name -> google.protobuf.Timestamp
+	106, // 104: zonhoren.phron.v1.WorkspaceSecret.created_at:type_name -> google.protobuf.Timestamp
+	106, // 105: zonhoren.phron.v1.WorkspaceSecret.deleted_at:type_name -> google.protobuf.Timestamp
+	85,  // 106: zonhoren.phron.v1.CreateWorkspaceSecretResponse.secret:type_name -> zonhoren.phron.v1.WorkspaceSecret
+	85,  // 107: zonhoren.phron.v1.ListWorkspaceSecretsResponse.secrets:type_name -> zonhoren.phron.v1.WorkspaceSecret
+	85,  // 108: zonhoren.phron.v1.DeleteWorkspaceSecretResponse.secret:type_name -> zonhoren.phron.v1.WorkspaceSecret
+	97,  // 109: zonhoren.phron.v1.GetSandboxQuotaResponse.quota:type_name -> zonhoren.phron.v1.SandboxQuota
+	95,  // 110: zonhoren.phron.v1.GetSandboxQuotaResponse.rates:type_name -> zonhoren.phron.v1.SandboxRates
+	94,  // 111: zonhoren.phron.v1.GetSandboxQuotaResponse.computer_sizes:type_name -> zonhoren.phron.v1.ComputerSandboxSize
+	95,  // 112: zonhoren.phron.v1.GetSandboxQuotaResponse.performance_rates:type_name -> zonhoren.phron.v1.SandboxRates
+	13,  // 113: zonhoren.phron.v1.ComputerSandboxSize.size:type_name -> zonhoren.phron.v1.SandboxSize
+	5,   // 114: zonhoren.phron.v1.SandboxQuota.standing:type_name -> zonhoren.phron.v1.SandboxStanding
+	96,  // 115: zonhoren.phron.v1.SandboxQuota.organization_locations:type_name -> zonhoren.phron.v1.SandboxLocationQuota
+	105, // 116: zonhoren.phron.v1.RunSandboxCommandRequest.env:type_name -> zonhoren.phron.v1.RunSandboxCommandRequest.EnvEntry
+	102, // 117: zonhoren.phron.v1.WriteSandboxFilesRequest.files:type_name -> zonhoren.phron.v1.SandboxFile
+	33,  // 118: zonhoren.phron.v1.SandboxService.CreateSandboxTemplate:input_type -> zonhoren.phron.v1.CreateSandboxTemplateRequest
+	35,  // 119: zonhoren.phron.v1.SandboxService.BuildSandboxTemplate:input_type -> zonhoren.phron.v1.BuildSandboxTemplateRequest
+	37,  // 120: zonhoren.phron.v1.SandboxService.PublishSandboxTemplateVersion:input_type -> zonhoren.phron.v1.PublishSandboxTemplateVersionRequest
+	39,  // 121: zonhoren.phron.v1.SandboxService.GetSandboxTemplate:input_type -> zonhoren.phron.v1.GetSandboxTemplateRequest
+	41,  // 122: zonhoren.phron.v1.SandboxService.ListSandboxTemplates:input_type -> zonhoren.phron.v1.ListSandboxTemplatesRequest
+	43,  // 123: zonhoren.phron.v1.SandboxService.ListSandboxTemplateVersions:input_type -> zonhoren.phron.v1.ListSandboxTemplateVersionsRequest
+	45,  // 124: zonhoren.phron.v1.SandboxService.DeleteSandboxTemplate:input_type -> zonhoren.phron.v1.DeleteSandboxTemplateRequest
+	47,  // 125: zonhoren.phron.v1.SandboxService.GetSandboxTemplateBuildLog:input_type -> zonhoren.phron.v1.GetSandboxTemplateBuildLogRequest
+	55,  // 126: zonhoren.phron.v1.SandboxService.CreateSandbox:input_type -> zonhoren.phron.v1.CreateSandboxRequest
+	49,  // 127: zonhoren.phron.v1.SandboxService.GetSandbox:input_type -> zonhoren.phron.v1.GetSandboxRequest
+	51,  // 128: zonhoren.phron.v1.SandboxService.ListSandboxes:input_type -> zonhoren.phron.v1.ListSandboxesRequest
+	53,  // 129: zonhoren.phron.v1.SandboxService.DeleteSandbox:input_type -> zonhoren.phron.v1.DeleteSandboxRequest
+	57,  // 130: zonhoren.phron.v1.SandboxService.PauseSandbox:input_type -> zonhoren.phron.v1.PauseSandboxRequest
+	59,  // 131: zonhoren.phron.v1.SandboxService.ResumeSandbox:input_type -> zonhoren.phron.v1.ResumeSandboxRequest
+	61,  // 132: zonhoren.phron.v1.SandboxService.ForkSandbox:input_type -> zonhoren.phron.v1.ForkSandboxRequest
+	63,  // 133: zonhoren.phron.v1.SandboxService.SetSandboxTimeouts:input_type -> zonhoren.phron.v1.SetSandboxTimeoutsRequest
+	65,  // 134: zonhoren.phron.v1.SandboxService.SetSandboxEgressPolicy:input_type -> zonhoren.phron.v1.SetSandboxEgressPolicyRequest
+	69,  // 135: zonhoren.phron.v1.SandboxService.SetSandboxFileSystems:input_type -> zonhoren.phron.v1.SetSandboxFileSystemsRequest
+	67,  // 136: zonhoren.phron.v1.SandboxService.SetSandboxPrivateNetworks:input_type -> zonhoren.phron.v1.SetSandboxPrivateNetworksRequest
+	71,  // 137: zonhoren.phron.v1.SandboxService.ListSandboxPorts:input_type -> zonhoren.phron.v1.ListSandboxPortsRequest
+	73,  // 138: zonhoren.phron.v1.SandboxService.SetSandboxPortAccess:input_type -> zonhoren.phron.v1.SetSandboxPortAccessRequest
+	75,  // 139: zonhoren.phron.v1.SandboxService.RotateSandboxAccessToken:input_type -> zonhoren.phron.v1.RotateSandboxAccessTokenRequest
+	77,  // 140: zonhoren.phron.v1.SandboxService.SetSandboxStableName:input_type -> zonhoren.phron.v1.SetSandboxStableNameRequest
+	79,  // 141: zonhoren.phron.v1.SandboxService.GetSandboxLogs:input_type -> zonhoren.phron.v1.GetSandboxLogsRequest
+	82,  // 142: zonhoren.phron.v1.SandboxService.GetSandboxMetrics:input_type -> zonhoren.phron.v1.GetSandboxMetricsRequest
+	86,  // 143: zonhoren.phron.v1.SandboxService.CreateWorkspaceSecret:input_type -> zonhoren.phron.v1.CreateWorkspaceSecretRequest
+	88,  // 144: zonhoren.phron.v1.SandboxService.ListWorkspaceSecrets:input_type -> zonhoren.phron.v1.ListWorkspaceSecretsRequest
+	90,  // 145: zonhoren.phron.v1.SandboxService.DeleteWorkspaceSecret:input_type -> zonhoren.phron.v1.DeleteWorkspaceSecretRequest
+	92,  // 146: zonhoren.phron.v1.SandboxService.GetSandboxQuota:input_type -> zonhoren.phron.v1.GetSandboxQuotaRequest
+	98,  // 147: zonhoren.phron.v1.SandboxService.RunSandboxCommand:input_type -> zonhoren.phron.v1.RunSandboxCommandRequest
+	100, // 148: zonhoren.phron.v1.SandboxService.ReadSandboxFile:input_type -> zonhoren.phron.v1.ReadSandboxFileRequest
+	103, // 149: zonhoren.phron.v1.SandboxService.WriteSandboxFiles:input_type -> zonhoren.phron.v1.WriteSandboxFilesRequest
+	34,  // 150: zonhoren.phron.v1.SandboxService.CreateSandboxTemplate:output_type -> zonhoren.phron.v1.CreateSandboxTemplateResponse
+	36,  // 151: zonhoren.phron.v1.SandboxService.BuildSandboxTemplate:output_type -> zonhoren.phron.v1.BuildSandboxTemplateResponse
+	38,  // 152: zonhoren.phron.v1.SandboxService.PublishSandboxTemplateVersion:output_type -> zonhoren.phron.v1.PublishSandboxTemplateVersionResponse
+	40,  // 153: zonhoren.phron.v1.SandboxService.GetSandboxTemplate:output_type -> zonhoren.phron.v1.GetSandboxTemplateResponse
+	42,  // 154: zonhoren.phron.v1.SandboxService.ListSandboxTemplates:output_type -> zonhoren.phron.v1.ListSandboxTemplatesResponse
+	44,  // 155: zonhoren.phron.v1.SandboxService.ListSandboxTemplateVersions:output_type -> zonhoren.phron.v1.ListSandboxTemplateVersionsResponse
+	46,  // 156: zonhoren.phron.v1.SandboxService.DeleteSandboxTemplate:output_type -> zonhoren.phron.v1.DeleteSandboxTemplateResponse
+	48,  // 157: zonhoren.phron.v1.SandboxService.GetSandboxTemplateBuildLog:output_type -> zonhoren.phron.v1.GetSandboxTemplateBuildLogResponse
+	56,  // 158: zonhoren.phron.v1.SandboxService.CreateSandbox:output_type -> zonhoren.phron.v1.CreateSandboxResponse
+	50,  // 159: zonhoren.phron.v1.SandboxService.GetSandbox:output_type -> zonhoren.phron.v1.GetSandboxResponse
+	52,  // 160: zonhoren.phron.v1.SandboxService.ListSandboxes:output_type -> zonhoren.phron.v1.ListSandboxesResponse
+	54,  // 161: zonhoren.phron.v1.SandboxService.DeleteSandbox:output_type -> zonhoren.phron.v1.DeleteSandboxResponse
+	58,  // 162: zonhoren.phron.v1.SandboxService.PauseSandbox:output_type -> zonhoren.phron.v1.PauseSandboxResponse
+	60,  // 163: zonhoren.phron.v1.SandboxService.ResumeSandbox:output_type -> zonhoren.phron.v1.ResumeSandboxResponse
+	62,  // 164: zonhoren.phron.v1.SandboxService.ForkSandbox:output_type -> zonhoren.phron.v1.ForkSandboxResponse
+	64,  // 165: zonhoren.phron.v1.SandboxService.SetSandboxTimeouts:output_type -> zonhoren.phron.v1.SetSandboxTimeoutsResponse
+	66,  // 166: zonhoren.phron.v1.SandboxService.SetSandboxEgressPolicy:output_type -> zonhoren.phron.v1.SetSandboxEgressPolicyResponse
+	70,  // 167: zonhoren.phron.v1.SandboxService.SetSandboxFileSystems:output_type -> zonhoren.phron.v1.SetSandboxFileSystemsResponse
+	68,  // 168: zonhoren.phron.v1.SandboxService.SetSandboxPrivateNetworks:output_type -> zonhoren.phron.v1.SetSandboxPrivateNetworksResponse
+	72,  // 169: zonhoren.phron.v1.SandboxService.ListSandboxPorts:output_type -> zonhoren.phron.v1.ListSandboxPortsResponse
+	74,  // 170: zonhoren.phron.v1.SandboxService.SetSandboxPortAccess:output_type -> zonhoren.phron.v1.SetSandboxPortAccessResponse
+	76,  // 171: zonhoren.phron.v1.SandboxService.RotateSandboxAccessToken:output_type -> zonhoren.phron.v1.RotateSandboxAccessTokenResponse
+	78,  // 172: zonhoren.phron.v1.SandboxService.SetSandboxStableName:output_type -> zonhoren.phron.v1.SetSandboxStableNameResponse
+	80,  // 173: zonhoren.phron.v1.SandboxService.GetSandboxLogs:output_type -> zonhoren.phron.v1.GetSandboxLogsResponse
+	83,  // 174: zonhoren.phron.v1.SandboxService.GetSandboxMetrics:output_type -> zonhoren.phron.v1.GetSandboxMetricsResponse
+	87,  // 175: zonhoren.phron.v1.SandboxService.CreateWorkspaceSecret:output_type -> zonhoren.phron.v1.CreateWorkspaceSecretResponse
+	89,  // 176: zonhoren.phron.v1.SandboxService.ListWorkspaceSecrets:output_type -> zonhoren.phron.v1.ListWorkspaceSecretsResponse
+	91,  // 177: zonhoren.phron.v1.SandboxService.DeleteWorkspaceSecret:output_type -> zonhoren.phron.v1.DeleteWorkspaceSecretResponse
+	93,  // 178: zonhoren.phron.v1.SandboxService.GetSandboxQuota:output_type -> zonhoren.phron.v1.GetSandboxQuotaResponse
+	99,  // 179: zonhoren.phron.v1.SandboxService.RunSandboxCommand:output_type -> zonhoren.phron.v1.RunSandboxCommandResponse
+	101, // 180: zonhoren.phron.v1.SandboxService.ReadSandboxFile:output_type -> zonhoren.phron.v1.ReadSandboxFileResponse
+	104, // 181: zonhoren.phron.v1.SandboxService.WriteSandboxFiles:output_type -> zonhoren.phron.v1.WriteSandboxFilesResponse
+	150, // [150:182] is the sub-list for method output_type
+	118, // [118:150] is the sub-list for method input_type
+	118, // [118:118] is the sub-list for extension type_name
+	118, // [118:118] is the sub-list for extension extendee
+	0,   // [0:118] is the sub-list for field type_name
 }
 
 func init() { file_zonhoren_phron_v1_sandboxes_proto_init() }
@@ -8500,7 +8618,7 @@ func file_zonhoren_phron_v1_sandboxes_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_zonhoren_phron_v1_sandboxes_proto_rawDesc), len(file_zonhoren_phron_v1_sandboxes_proto_rawDesc)),
-			NumEnums:      12,
+			NumEnums:      13,
 			NumMessages:   93,
 			NumExtensions: 0,
 			NumServices:   1,
