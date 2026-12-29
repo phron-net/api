@@ -265,7 +265,8 @@ service SandboxService {
   // days, counted from creation; 0 removes it. Paused retention is 1 hour to 365 days,
   // counted from the pause; 0 keeps a paused Sandbox until you delete it. A value
   // outside its range is INVALID_ARGUMENT and the message gives the range. A lifetime
-  // that has already passed deletes the Sandbox.
+  // that has already passed deletes the Sandbox. It also sets whether a connection
+  // from a Private Network wakes the Sandbox (wake_on_private_network_connection).
   rpc SetSandboxTimeouts(SetSandboxTimeoutsRequest) returns (SetSandboxTimeoutsResponse) {
     option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
   }
@@ -296,10 +297,12 @@ service SandboxService {
   // SetSandboxPrivateNetworks replaces the list of Private Networks a Sandbox is
   // attached to as a whole; an empty list detaches it from all. It works on a
   // RUNNING and on a PAUSED Sandbox and keeps its memory. A running Sandbox reaches
-  // a network it was attached to within about 10 seconds. After a detach, new
-  // connections are refused and open ones are closed within about 10 seconds; if
-  // Phron cannot check an open connection, it can take up to 10 minutes. See
-  // SandboxPrivateNetwork for what an attached Sandbox can reach. Idempotent.
+  // a network it was attached to within about 10 seconds; the first Sandbox to be
+  // attached to a network takes 1 to 3 minutes. After a detach, new connections are
+  // refused and open ones are closed within about 10 seconds; if Phron cannot check
+  // an open connection, it can take up to 10 minutes. A detach also removes the
+  // ports the Sandbox accepted on that network. See SandboxPrivateNetwork for what
+  // an attached Sandbox can reach. Idempotent.
   //
   // INVALID_ARGUMENT for more than 4 networks, one named twice, or two whose address
   // ranges overlap. NOT_FOUND for a Private Network that the Sandbox's Workspace
@@ -308,6 +311,20 @@ service SandboxService {
   // for its gateway, or when the Sandbox is neither RUNNING nor PAUSED. A list that
   // only detaches is accepted whatever the state of the networks it keeps.
   rpc SetSandboxPrivateNetworks(SetSandboxPrivateNetworksRequest) returns (SetSandboxPrivateNetworksResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
+  // SetSandboxPrivateNetworkPorts replaces the list of TCP ports a Sandbox accepts
+  // connections on from one Private Network it is attached to; an empty list closes
+  // them all. Servers and Sandboxes on that network connect to the Sandbox's
+  // ipv4_address there (see SandboxPrivateNetwork). It works on a RUNNING and on a
+  // PAUSED Sandbox and keeps its memory. A port taken from the list refuses new
+  // connections, and its open ones are closed, within about 10 seconds. Idempotent.
+  //
+  // INVALID_ARGUMENT for more than 16 ports, one named twice, a port outside 1 to
+  // 65535, or a port that cannot be accepted: 25, 80, 465 and 49983. NOT_FOUND for
+  // a network the Sandbox is not attached to. FAILED_PRECONDITION when the Sandbox
+  // is neither RUNNING nor PAUSED, or the network's range has no free address left.
+  rpc SetSandboxPrivateNetworkPorts(SetSandboxPrivateNetworkPortsRequest) returns (SetSandboxPrivateNetworkPortsResponse) {
     option (operation_tier) = OPERATION_TIER_CHANGE;
   }
   // ListSandboxPorts lists the ports the caller has set on a Sandbox, with their
@@ -811,6 +828,9 @@ message Sandbox {
   // How the setup commands of the devcontainer.json of the Sandbox's template
   // stand. Their output is in /var/lib/phron/setup/log inside the Sandbox.
   SandboxSetupState setup_state = 51;
+  // Whether a connection from a Private Network wakes the Sandbox while it is
+  // PAUSED. On unless SetSandboxTimeouts turned it off.
+  bool wake_on_private_network_connection = 52;
 }
 
 // How far the copy of a paused Sandbox's files has come.
@@ -832,18 +852,24 @@ enum SandboxFileSystemAccess {
 
 // A Private Network (ServerService) a Sandbox is attached to. The Sandbox opens
 // TCP connections and sends UDP to the Servers on the network, at their addresses
-// there. Ping does not work. A Server cannot open a connection to the Sandbox, and
-// two Sandboxes do not reach each other over the network. Ports 25 and 465 are
-// closed towards a Private Network too, for TCP and UDP, whatever the policy;
-// port 587 follows the policy. Up to 250 Mbit/s each way for one Sandbox, and
-// up to 500 Mbit/s for all the Sandboxes on a network together. Several
-// Sandboxes may have to share 250 Mbit/s.
+// there. Ping does not work. Ports 25 and 465 are closed towards a Private Network
+// too, for TCP and UDP, whatever the policy; port 587 follows the policy. Up to
+// 250 Mbit/s each way for one Sandbox, and up to 500 Mbit/s for all the Sandboxes
+// on a network together. Several Sandboxes may have to share 250 Mbit/s.
 //
-// The Sandbox has no address of its own on the network: a Server sees its
-// connections come from one of gateway_addresses. The rules of the Sandbox's egress
-// policy that name addresses apply to the network too; a policy whose default is
-// DENY needs an allow rule for the addresses to reach. A rule that names a domain
-// does not apply.
+// Connections into the Sandbox are refused unless it accepts ports on the network
+// (SetSandboxPrivateNetworkPorts). Then Servers and Sandboxes on the network open
+// TCP connections to ipv4_address on those ports; UDP is not accepted. The app has
+// to listen on IPv4 or on both families, and it does not see the caller's address.
+// A connection wakes a PAUSED Sandbox, under the rules of its URLs, unless
+// wake_on_private_network_connection is off. An open connection that carries data
+// counts as activity; a silent one does not, and ends when the Sandbox is paused.
+// A copy of a Sandbox and a new Sandbox from a template accept no port.
+//
+// A connection the Sandbox opens reaches a Server from one of gateway_addresses,
+// not from ipv4_address. The rules of the Sandbox's egress policy that name
+// addresses apply to the network too; a policy whose default is DENY needs an
+// allow rule for the addresses to reach. A rule that names a domain does not apply.
 //
 // A Phron API Key cannot name a Private Network. A Sandbox that a key creates
 // from a template is attached to the networks the template names.
@@ -855,6 +881,12 @@ message SandboxPrivateNetwork {
   // ones too when the network has an IPv6 range. They stay for as long as the
   // network exists.
   repeated string gateway_addresses = 2;
+  // The Sandbox's IPv4 address on the network, taken from the network's range.
+  // Empty while the Sandbox accepts no port there. It stays the same over a pause
+  // and a resume.
+  string ipv4_address = 3;
+  // The TCP ports the Sandbox accepts connections on from this network.
+  repeated uint32 accepted_ports = 4;
 }
 
 // A File System (FileSystemService) attached to a Sandbox. The Sandbox sees the
@@ -1482,6 +1514,9 @@ message SetSandboxTimeoutsRequest {
   // Absent keeps the current paused retention. 0 keeps a paused Sandbox until it is
   // deleted.
   optional int32 paused_retention_seconds = 4;
+  // Whether a connection from a Private Network wakes the Sandbox while it is
+  // paused (see SandboxPrivateNetwork). Absent keeps the current setting.
+  optional bool wake_on_private_network_connection = 5;
 }
 
 message SetSandboxTimeoutsResponse {
@@ -1504,6 +1539,18 @@ message SetSandboxPrivateNetworksRequest {
 }
 
 message SetSandboxPrivateNetworksResponse {
+  Sandbox sandbox = 1;
+}
+
+message SetSandboxPrivateNetworkPortsRequest {
+  string sandbox_id = 1;
+  // A Private Network the Sandbox is attached to.
+  string private_network_id = 2;
+  // The whole new list of TCP ports, at most 16. Empty accepts none.
+  repeated uint32 ports = 3;
+}
+
+message SetSandboxPrivateNetworkPortsResponse {
   Sandbox sandbox = 1;
 }
 
