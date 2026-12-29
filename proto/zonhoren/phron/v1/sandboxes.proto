@@ -1759,9 +1759,8 @@ message GetSandboxQuotaResponse {
   // size that is not listed is refused. Empty while Computer Sandboxes are not
   // offered.
   repeated ComputerSandboxSize computer_sizes = 3;
-  // What a running Performance Sandbox of the code class is billed now, as rates.
-  // Absent while the Performance tier is not offered for that class.
-  SandboxRates performance_rates = 6;
+  reserved 6;
+  reserved "performance_rates";
   // The Locations (Location.id) that offer the Performance tier. Empty while it is
   // not offered.
   repeated string performance_locations = 7;
