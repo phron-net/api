@@ -249,13 +249,22 @@ service StorageService {
   // the source has 2 rules, when it was made with Object Lock and the
   // destination was not, when the destination has objects of its own, or while
   // Phron has content of either bucket taken down.
+  // The destination can be a bucket at another provider (destination.external).
+  // It must exist, be empty and have versioning on, and Phron tries the key
+  // before it saves the rule, with one object that it writes, reads and
+  // deletes. What is sent there is billed as internet data transfer of the
+  // source's storage, as sent: also what the other provider then refuses, and
+  // what is sent again after an error there. FAILED_PRECONDITION when the
+  // Organization has 10 rules to other providers. UNAVAILABLE while copying to
+  // other providers is not offered.
   // Roles: Admin, Developer.
   rpc CreateStorageReplicationRule(CreateStorageReplicationRuleRequest) returns (CreateStorageReplicationRuleResponse) {
     option (operation_tier) = OPERATION_TIER_CHANGE;
   }
   // UpdateStorageReplicationRule pauses or resumes a rule, or changes whether
   // deletes are copied. A field left out stays as it is. What was written while a
-  // rule was paused is copied once it resumes.
+  // rule was paused is copied once it resumes. Pausing a rule to another provider
+  // deletes the key Phron holds for it, so resuming one needs external_key.
   // Roles: Admin, Developer.
   rpc UpdateStorageReplicationRule(UpdateStorageReplicationRuleRequest) returns (UpdateStorageReplicationRuleResponse) {
     option (operation_tier) = OPERATION_TIER_CHANGE;
@@ -1121,6 +1130,29 @@ message StorageBucketRef {
   // The dedicated storage (DedicatedHive.id) the bucket is in. Empty means the
   // Workspace's shared storage.
   string dedicated_hive_id = 3;
+  // The bucket is at another S3-compatible provider. Only for the destination
+  // of a rule; location and dedicated_hive_id are then empty.
+  StorageExternalBucket external = 4;
+}
+
+// A bucket at another S3-compatible provider.
+message StorageExternalBucket {
+  // The provider's S3 address, for example
+  // "https://s3.eu-central-003.example.com": https on port 443, a public host
+  // name that has an IPv6 address, no path. The bucket is not part of it.
+  string endpoint = 1;
+  // The region the provider's signatures use, for example "eu-central-003".
+  string region = 2;
+  // An access key of that provider that can list the bucket, read its settings,
+  // and read, write and delete its objects. Required when the rule is created.
+  // Never returned.
+  StorageExternalKey key = 3;
+}
+
+// An access key at another provider. Stored encrypted, never returned.
+message StorageExternalKey {
+  string access_key_id = 1;
+  string secret_access_key = 2;
 }
 
 // How far a Replication Rule's copy has got.
@@ -1153,6 +1185,15 @@ enum StorageReplicationFailure {
   STORAGE_REPLICATION_FAILURE_SOURCE_TAKEN_DOWN = 4;
   // Objects cannot be copied for a reason on Phron's side.
   STORAGE_REPLICATION_FAILURE_INTERNAL = 5;
+  // The source's storage is stopped, so nothing is sent to another provider.
+  STORAGE_REPLICATION_FAILURE_SOURCE_STOPPED = 6;
+  // Phron holds no key for the other provider any more: pausing a rule and a
+  // takedown delete it. Give it with UpdateStorageReplicationRule.external_key.
+  STORAGE_REPLICATION_FAILURE_KEY_NEEDED = 7;
+  // The other provider refuses the key.
+  STORAGE_REPLICATION_FAILURE_KEY_REFUSED = 8;
+  // The other provider does not answer.
+  STORAGE_REPLICATION_FAILURE_UNREACHABLE = 9;
 }
 
 // A Replication Rule: one bucket copied into another.
@@ -1226,6 +1267,8 @@ message ListStorageReplicationRulesResponse {
   repeated StorageReplicationRule rules = 1;
   // Oldest first.
   repeated StorageLocationReplication location_replications = 2;
+  // Whether a rule to a bucket at another provider can be created now.
+  bool external_available = 3;
 }
 
 message CreateStorageReplicationRuleRequest {
@@ -1260,6 +1303,9 @@ message UpdateStorageReplicationRuleRequest {
   string rule_id = 2;
   optional bool paused = 3;
   optional bool replicate_deletes = 4;
+  // A new key for the other provider's bucket, tried like the first one. Only for
+  // a rule with destination.external; required to resume one.
+  StorageExternalKey external_key = 5;
 }
 
 message UpdateStorageReplicationRuleResponse {
