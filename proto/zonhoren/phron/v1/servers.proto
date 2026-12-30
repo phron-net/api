@@ -785,6 +785,10 @@ message QuoteServerRequest {
   // Give the quoted Server a virtual TPM 2.0, for a Custom Operating System or
   // install media (CreateServerRequest.tpm). Absent is the record's setting.
   optional bool tpm = 13;
+  // Quote the Server with this disk type (CreateServerRequest.disk_type).
+  // UNSPECIFIED is the series' own. A type the series does not offer answers
+  // the problem "disk_type".
+  ServerDiskType disk_type = 14;
 }
 
 message QuoteServerResponse {
@@ -1047,6 +1051,11 @@ message CreateServerRequest {
   // nothing. INVALID_ARGUMENT without own_prefix. Part of what an idempotent
   // retry must repeat.
   bool fresh_own_prefix = 24;
+  // What the Server's disk is stored on. UNSPECIFIED is the series' own type;
+  // a type the series does not offer (ServerSeries.disk_types) is refused with
+  // INVALID_ARGUMENT, and no other type is used instead. A disk on hard disks
+  // is a local disk. Part of what an idempotent retry must repeat.
+  ServerDiskType disk_type = 25;
 }
 
 message CreateServerResponse {

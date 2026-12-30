@@ -483,6 +483,18 @@ enum ServerDiskKind {
   SERVER_DISK_KIND_PORTABLE = 2;
 }
 
+// What a Server's disk is stored on. Each Server series offers one disk type or
+// more (ServerSeries.disk_types); a Server never gets another type than the one
+// asked for.
+enum ServerDiskType {
+  SERVER_DISK_TYPE_UNSPECIFIED = 0;
+  // NVMe solid state drives.
+  SERVER_DISK_TYPE_NVME = 1;
+  // Hard disks: lower speed, for large volumes of data. A local disk only
+  // (SERVER_DISK_KIND_LOCAL).
+  SERVER_DISK_TYPE_HDD = 2;
+}
+
 // The bandwidth of a Server's network connection. The tier is chosen with the
 // Server.
 enum ServerUplink {
@@ -526,6 +538,9 @@ message ServerSeriesRate {
   // disk, so it does not grow with the size. A commitment does not cover it. Absent for a series that offers no Dedicated Servers, and
   // while the price has no fee for the series.
   optional ServerUnitRate dedicated_server_fee = 5;
+  // The disk rate of this series, per GiB, when its disks cost other than
+  // ServerPrice.disk_gib (a series with hard disks). Absent otherwise.
+  optional ServerUnitRate disk_gib = 6;
 }
 
 // The limits a ServerSize must keep. They can change over time, so read them
@@ -1036,6 +1051,8 @@ message Server {
   // it: nothing needs doing. Read when the Server is fetched on its own; a list
   // of Servers leaves it false.
   bool restore_waiting = 57;
+  // What the Server's disk is stored on, fixed with its series.
+  ServerDiskType disk_type = 58;
 }
 
 // An accepted start that waits for maintenance. The Server starts by itself;
@@ -1084,6 +1101,9 @@ message ServerSeries {
   // however long one waits. It says nothing about what is free now. Set only
   // beside disk_kinds; empty means no limit is told, not that nothing is sold.
   repeated ServerSeriesLargestSize largest_sizes = 8;
+  // The disk types this series offers. A form shows these for the disk, and
+  // CreateServerRequest.disk_type must be one of them.
+  repeated ServerDiskType disk_types = 9;
 }
 
 // The most vCPUs a Server with one kind of disk can have in a series and
