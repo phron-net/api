@@ -1053,6 +1053,27 @@ message Server {
   bool restore_waiting = 57;
   // What the Server's disk is stored on, fixed with its series.
   ServerDiskType disk_type = 58;
+  // The disks added to the Server beside its first one, oldest first.
+  repeated ServerExtraDisk extra_disks = 59;
+  // True when a disk can be added to this Server: its storage type and series
+  // take extra disks. AddServerDisk also needs the Server to be stopped and a
+  // host with room.
+  bool can_add_disks = 60;
+}
+
+// A disk added to a Server (AddServerDisk, or CreateServerRequest.extra_disk_gib).
+// It is a blank block device of the Server's disk type, on the Server's own host:
+// the guest partitions and formats it. It belongs to the Server, is deleted with
+// it, and is not part of the Server's disk backups or restores. A Server with
+// extra disks is not moved to another host, and a lost host loses them.
+message ServerExtraDisk {
+  string id = 1;
+  // Its size in GiB, fixed for its life.
+  int32 gib = 2;
+  // The device's serial number: in a Linux guest the disk is
+  // /dev/disk/by-id/virtio-<serial>.
+  string serial = 3;
+  google.protobuf.Timestamp create_time = 4;
 }
 
 // An accepted start that waits for maintenance. The Server starts by itself;
