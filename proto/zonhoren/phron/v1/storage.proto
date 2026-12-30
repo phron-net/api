@@ -268,7 +268,8 @@ service StorageService {
     option (operation_tier) = OPERATION_TIER_CHANGE;
   }
   // CreateStorageLocationReplication gives every bucket of the Workspace's
-  // storage in one Location a copy in another: each bucket gets a Replication
+  // shared storage in one Location a copy in another (the buckets of a dedicated
+  // storage are copied by rules of their own): each bucket gets a Replication
   // Rule into a bucket of the same name there, and so does every bucket made
   // later, within minutes. The terms of CreateStorageReplicationRule hold for
   // each rule. A bucket that already has 2 rules, or that is itself a copy, is
@@ -1114,7 +1115,8 @@ message StorageBucketRef {
   // The bucket's full name, as ListStorageBuckets returns it.
   string bucket_name = 1;
   // The Location (Location.id) of the bucket. Always set in a response. In a
-  // request it is read only for a destination bucket that is to be created.
+  // request it is read only for a destination bucket that is to be created in
+  // shared storage; a dedicated storage has one Location, so leave it out there.
   string location = 2;
   // The dedicated storage (DedicatedHive.id) the bucket is in. Empty means the
   // Workspace's shared storage.
