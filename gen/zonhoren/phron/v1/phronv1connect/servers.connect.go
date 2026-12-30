@@ -269,12 +269,13 @@ type ServerServiceClient interface {
 	// of a Server. A create or resize that names a `commitment` is final when its
 	// order is COMPLETED or REFUSED: read the order until then.
 	GetCommitmentOrder(context.Context, *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error)
-	// AddServerDisk adds a blank disk of the Server's disk type to a stopped
-	// Server; the guest sees it at the next start. It is billed by the GiB-hour
-	// at the Server's disk price until it is deleted, whether the Server runs or
-	// not. INVALID_ARGUMENT for a size outside 10 to 10240 GiB.
-	// FAILED_PRECONDITION when the Server is not stopped, has a portable disk or
-	// already has 8 extra disks, or when disks cannot be added now.
+	// AddServerDisk adds a blank hard disk to a stopped Server; the guest sees it
+	// at the next start. Extra disks are offered only on Servers whose disks are
+	// hard disks (the A-MTS series). No backup covers an extra disk. It is billed
+	// by the GiB-hour at the Server's disk price until it is deleted, whether the
+	// Server runs or not. INVALID_ARGUMENT for a size outside 10 to 10240 GiB.
+	// FAILED_PRECONDITION on a Server of another series, when the Server is not
+	// stopped or already has 8 extra disks, or when disks cannot be added now.
 	// RESOURCE_EXHAUSTED when the Server's host has no room for it.
 	AddServerDisk(context.Context, *connect.Request[v1.AddServerDiskRequest]) (*connect.Response[v1.AddServerDiskResponse], error)
 	// DeleteServerDisk deletes an extra disk of a stopped Server and everything on
@@ -1563,12 +1564,13 @@ type ServerServiceHandler interface {
 	// of a Server. A create or resize that names a `commitment` is final when its
 	// order is COMPLETED or REFUSED: read the order until then.
 	GetCommitmentOrder(context.Context, *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error)
-	// AddServerDisk adds a blank disk of the Server's disk type to a stopped
-	// Server; the guest sees it at the next start. It is billed by the GiB-hour
-	// at the Server's disk price until it is deleted, whether the Server runs or
-	// not. INVALID_ARGUMENT for a size outside 10 to 10240 GiB.
-	// FAILED_PRECONDITION when the Server is not stopped, has a portable disk or
-	// already has 8 extra disks, or when disks cannot be added now.
+	// AddServerDisk adds a blank hard disk to a stopped Server; the guest sees it
+	// at the next start. Extra disks are offered only on Servers whose disks are
+	// hard disks (the A-MTS series). No backup covers an extra disk. It is billed
+	// by the GiB-hour at the Server's disk price until it is deleted, whether the
+	// Server runs or not. INVALID_ARGUMENT for a size outside 10 to 10240 GiB.
+	// FAILED_PRECONDITION on a Server of another series, when the Server is not
+	// stopped or already has 8 extra disks, or when disks cannot be added now.
 	// RESOURCE_EXHAUSTED when the Server's host has no room for it.
 	AddServerDisk(context.Context, *connect.Request[v1.AddServerDiskRequest]) (*connect.Response[v1.AddServerDiskResponse], error)
 	// DeleteServerDisk deletes an extra disk of a stopped Server and everything on

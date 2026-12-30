@@ -1068,9 +1068,9 @@ type CreateServerRequest struct {
 	DiskType ServerDiskType `protobuf:"varint,25,opt,name=disk_type,json=diskType,proto3,enum=zonhoren.phron.v1.ServerDiskType" json:"disk_type,omitempty"`
 	// Extra disks to create the Server with, one per entry, of this size in GiB:
 	// 10 to 10240 each, at most 8 (INVALID_ARGUMENT otherwise, problem
-	// "extra_disk"). They are of the Server's disk type and need the Local
-	// storage type (ServerDiskKind). See ServerExtraDisk. Part of what an
-	// idempotent retry must repeat.
+	// "extra_disk"). They are hard disks, offered only on a series with hard
+	// disks (A-MTS); a request for any other series is refused. No backup covers
+	// them. See ServerExtraDisk. Part of what an idempotent retry must repeat.
 	ExtraDiskGib  []int32 `protobuf:"varint,26,rep,packed,name=extra_disk_gib,json=extraDiskGib,proto3" json:"extra_disk_gib,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
