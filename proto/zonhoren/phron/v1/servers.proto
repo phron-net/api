@@ -116,12 +116,13 @@ service ServerService {
   rpc GetCommitmentOrder(GetCommitmentOrderRequest) returns (GetCommitmentOrderResponse) {
     option (operation_tier) = OPERATION_TIER_READ;
   }
-  // AddServerDisk adds a blank disk of the Server's disk type to a stopped
-  // Server; the guest sees it at the next start. It is billed by the GiB-hour
-  // at the Server's disk price until it is deleted, whether the Server runs or
-  // not. INVALID_ARGUMENT for a size outside 10 to 10240 GiB.
-  // FAILED_PRECONDITION when the Server is not stopped, has a portable disk or
-  // already has 8 extra disks, or when disks cannot be added now.
+  // AddServerDisk adds a blank hard disk to a stopped Server; the guest sees it
+  // at the next start. Extra disks are offered only on Servers whose disks are
+  // hard disks (the A-MTS series). No backup covers an extra disk. It is billed
+  // by the GiB-hour at the Server's disk price until it is deleted, whether the
+  // Server runs or not. INVALID_ARGUMENT for a size outside 10 to 10240 GiB.
+  // FAILED_PRECONDITION on a Server of another series, when the Server is not
+  // stopped or already has 8 extra disks, or when disks cannot be added now.
   // RESOURCE_EXHAUSTED when the Server's host has no room for it.
   rpc AddServerDisk(AddServerDiskRequest) returns (AddServerDiskResponse) {
     option (operation_tier) = OPERATION_TIER_CHANGE;
@@ -1080,9 +1081,9 @@ message CreateServerRequest {
   ServerDiskType disk_type = 25;
   // Extra disks to create the Server with, one per entry, of this size in GiB:
   // 10 to 10240 each, at most 8 (INVALID_ARGUMENT otherwise, problem
-  // "extra_disk"). They are of the Server's disk type and need the Local
-  // storage type (ServerDiskKind). See ServerExtraDisk. Part of what an
-  // idempotent retry must repeat.
+  // "extra_disk"). They are hard disks, offered only on a series with hard
+  // disks (A-MTS); a request for any other series is refused. No backup covers
+  // them. See ServerExtraDisk. Part of what an idempotent retry must repeat.
   repeated int32 extra_disk_gib = 26;
 }
 
