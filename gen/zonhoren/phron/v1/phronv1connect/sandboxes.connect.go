@@ -423,6 +423,11 @@ type SandboxServiceClient interface {
 	// FAILED_PRECONDITION while the Sandbox is not running. A call never resumes a
 	// paused Sandbox. RESOURCE_EXHAUSTED when too many commands, file calls,
 	// terminals and SSH connections are open at once.
+	//
+	// Do not repeat a failed call blindly: a command can change things each time
+	// it runs. UNKNOWN means the command may have run and its result is lost;
+	// check what it did first. The same holds when no answer of Phron's arrives
+	// at all (a broken connection or a gateway error).
 	RunSandboxCommand(context.Context, *connect.Request[v1.RunSandboxCommandRequest]) (*connect.Response[v1.RunSandboxCommandResponse], error)
 	// ReadSandboxFile reads one file of a running Sandbox, at most 1 MiB a call.
 	// A longer file is read in several calls: `next_offset` of an answer says where the
@@ -1143,6 +1148,11 @@ type SandboxServiceHandler interface {
 	// FAILED_PRECONDITION while the Sandbox is not running. A call never resumes a
 	// paused Sandbox. RESOURCE_EXHAUSTED when too many commands, file calls,
 	// terminals and SSH connections are open at once.
+	//
+	// Do not repeat a failed call blindly: a command can change things each time
+	// it runs. UNKNOWN means the command may have run and its result is lost;
+	// check what it did first. The same holds when no answer of Phron's arrives
+	// at all (a broken connection or a gateway error).
 	RunSandboxCommand(context.Context, *connect.Request[v1.RunSandboxCommandRequest]) (*connect.Response[v1.RunSandboxCommandResponse], error)
 	// ReadSandboxFile reads one file of a running Sandbox, at most 1 MiB a call.
 	// A longer file is read in several calls: `next_offset` of an answer says where the
