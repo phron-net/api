@@ -323,7 +323,11 @@ type QuoteServerRequest struct {
 	// Quote the Server with this disk type (CreateServerRequest.disk_type).
 	// UNSPECIFIED is the series' own. A type the series does not offer answers
 	// the problem "disk_type".
-	DiskType      ServerDiskType `protobuf:"varint,14,opt,name=disk_type,json=diskType,proto3,enum=zonhoren.phron.v1.ServerDiskType" json:"disk_type,omitempty"`
+	DiskType ServerDiskType `protobuf:"varint,14,opt,name=disk_type,json=diskType,proto3,enum=zonhoren.phron.v1.ServerDiskType" json:"disk_type,omitempty"`
+	// The sizes in GiB of extra disks to quote the Server with
+	// (CreateServerRequest.extra_disk_gib): the price includes them and
+	// `available` says whether a host has room for them too.
+	ExtraDiskGib  []int32 `protobuf:"varint,15,rep,packed,name=extra_disk_gib,json=extraDiskGib,proto3" json:"extra_disk_gib,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -456,6 +460,13 @@ func (x *QuoteServerRequest) GetDiskType() ServerDiskType {
 	return ServerDiskType_SERVER_DISK_TYPE_UNSPECIFIED
 }
 
+func (x *QuoteServerRequest) GetExtraDiskGib() []int32 {
+	if x != nil {
+		return x.ExtraDiskGib
+	}
+	return nil
+}
+
 type QuoteServerResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Absent when problems is not empty, or when no Server Price is in effect.
@@ -501,9 +512,11 @@ type QuoteServerResponse struct {
 	// True when the size with this disk is not offered in the series and
 	// Location asked for, so no wait changes the answer; available is then
 	// false. False when it is offered, whether or not there is room now.
-	NotOffered    bool `protobuf:"varint,13,opt,name=not_offered,json=notOffered,proto3" json:"not_offered,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	NotOffered bool `protobuf:"varint,13,opt,name=not_offered,json=notOffered,proto3" json:"not_offered,omitempty"`
+	// Whether a Server of this series and storage type can have extra disks.
+	ExtraDisksOffered bool `protobuf:"varint,14,opt,name=extra_disks_offered,json=extraDisksOffered,proto3" json:"extra_disks_offered,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *QuoteServerResponse) Reset() {
@@ -623,6 +636,13 @@ func (x *QuoteServerResponse) GetOwnPrefixSwitchPrice() string {
 func (x *QuoteServerResponse) GetNotOffered() bool {
 	if x != nil {
 		return x.NotOffered
+	}
+	return false
+}
+
+func (x *QuoteServerResponse) GetExtraDisksOffered() bool {
+	if x != nil {
+		return x.ExtraDisksOffered
 	}
 	return false
 }
@@ -1045,7 +1065,13 @@ type CreateServerRequest struct {
 	// a type the series does not offer (ServerSeries.disk_types) is refused with
 	// INVALID_ARGUMENT, and no other type is used instead. A disk on hard disks
 	// is a local disk. Part of what an idempotent retry must repeat.
-	DiskType      ServerDiskType `protobuf:"varint,25,opt,name=disk_type,json=diskType,proto3,enum=zonhoren.phron.v1.ServerDiskType" json:"disk_type,omitempty"`
+	DiskType ServerDiskType `protobuf:"varint,25,opt,name=disk_type,json=diskType,proto3,enum=zonhoren.phron.v1.ServerDiskType" json:"disk_type,omitempty"`
+	// Extra disks to create the Server with, one per entry, of this size in GiB:
+	// 10 to 10240 each, at most 8 (INVALID_ARGUMENT otherwise, problem
+	// "extra_disk"). They are of the Server's disk type and need the Local
+	// storage type (ServerDiskKind). See ServerExtraDisk. Part of what an
+	// idempotent retry must repeat.
+	ExtraDiskGib  []int32 `protobuf:"varint,26,rep,packed,name=extra_disk_gib,json=extraDiskGib,proto3" json:"extra_disk_gib,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1246,6 +1272,13 @@ func (x *CreateServerRequest) GetDiskType() ServerDiskType {
 		return x.DiskType
 	}
 	return ServerDiskType_SERVER_DISK_TYPE_UNSPECIFIED
+}
+
+func (x *CreateServerRequest) GetExtraDiskGib() []int32 {
+	if x != nil {
+		return x.ExtraDiskGib
+	}
+	return nil
 }
 
 type CreateServerResponse struct {
@@ -1489,6 +1522,209 @@ func (x *GetServerResponse) GetServer() *Server {
 	return nil
 }
 
+type AddServerDiskRequest struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	ServerId string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
+	// The new disk's size in GiB.
+	Gib int32 `protobuf:"varint,2,opt,name=gib,proto3" json:"gib,omitempty"`
+	// A UUID the caller makes up for this attempt and sends again unchanged on a
+	// retry, so a retry cannot add a second disk. Required.
+	RequestId     string `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AddServerDiskRequest) Reset() {
+	*x = AddServerDiskRequest{}
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddServerDiskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddServerDiskRequest) ProtoMessage() {}
+
+func (x *AddServerDiskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddServerDiskRequest.ProtoReflect.Descriptor instead.
+func (*AddServerDiskRequest) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *AddServerDiskRequest) GetServerId() string {
+	if x != nil {
+		return x.ServerId
+	}
+	return ""
+}
+
+func (x *AddServerDiskRequest) GetGib() int32 {
+	if x != nil {
+		return x.Gib
+	}
+	return 0
+}
+
+func (x *AddServerDiskRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+type AddServerDiskResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Server        *Server                `protobuf:"bytes,1,opt,name=server,proto3" json:"server,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AddServerDiskResponse) Reset() {
+	*x = AddServerDiskResponse{}
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddServerDiskResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddServerDiskResponse) ProtoMessage() {}
+
+func (x *AddServerDiskResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddServerDiskResponse.ProtoReflect.Descriptor instead.
+func (*AddServerDiskResponse) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *AddServerDiskResponse) GetServer() *Server {
+	if x != nil {
+		return x.Server
+	}
+	return nil
+}
+
+type DeleteServerDiskRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServerId      string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
+	DiskId        string                 `protobuf:"bytes,2,opt,name=disk_id,json=diskId,proto3" json:"disk_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteServerDiskRequest) Reset() {
+	*x = DeleteServerDiskRequest{}
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteServerDiskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteServerDiskRequest) ProtoMessage() {}
+
+func (x *DeleteServerDiskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteServerDiskRequest.ProtoReflect.Descriptor instead.
+func (*DeleteServerDiskRequest) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *DeleteServerDiskRequest) GetServerId() string {
+	if x != nil {
+		return x.ServerId
+	}
+	return ""
+}
+
+func (x *DeleteServerDiskRequest) GetDiskId() string {
+	if x != nil {
+		return x.DiskId
+	}
+	return ""
+}
+
+type DeleteServerDiskResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Server        *Server                `protobuf:"bytes,1,opt,name=server,proto3" json:"server,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteServerDiskResponse) Reset() {
+	*x = DeleteServerDiskResponse{}
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteServerDiskResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteServerDiskResponse) ProtoMessage() {}
+
+func (x *DeleteServerDiskResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteServerDiskResponse.ProtoReflect.Descriptor instead.
+func (*DeleteServerDiskResponse) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *DeleteServerDiskResponse) GetServer() *Server {
+	if x != nil {
+		return x.Server
+	}
+	return nil
+}
+
 type DeleteServerRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	ServerId string                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
@@ -1506,7 +1742,7 @@ type DeleteServerRequest struct {
 
 func (x *DeleteServerRequest) Reset() {
 	*x = DeleteServerRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[15]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1518,7 +1754,7 @@ func (x *DeleteServerRequest) String() string {
 func (*DeleteServerRequest) ProtoMessage() {}
 
 func (x *DeleteServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[15]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1531,7 +1767,7 @@ func (x *DeleteServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteServerRequest.ProtoReflect.Descriptor instead.
 func (*DeleteServerRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{15}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *DeleteServerRequest) GetServerId() string {
@@ -1557,7 +1793,7 @@ type DeleteServerResponse struct {
 
 func (x *DeleteServerResponse) Reset() {
 	*x = DeleteServerResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[16]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1569,7 +1805,7 @@ func (x *DeleteServerResponse) String() string {
 func (*DeleteServerResponse) ProtoMessage() {}
 
 func (x *DeleteServerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[16]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1582,7 +1818,7 @@ func (x *DeleteServerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteServerResponse.ProtoReflect.Descriptor instead.
 func (*DeleteServerResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{16}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *DeleteServerResponse) GetServer() *Server {
@@ -1601,7 +1837,7 @@ type StartServerRequest struct {
 
 func (x *StartServerRequest) Reset() {
 	*x = StartServerRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[17]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1613,7 +1849,7 @@ func (x *StartServerRequest) String() string {
 func (*StartServerRequest) ProtoMessage() {}
 
 func (x *StartServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[17]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1626,7 +1862,7 @@ func (x *StartServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartServerRequest.ProtoReflect.Descriptor instead.
 func (*StartServerRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{17}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *StartServerRequest) GetServerId() string {
@@ -1645,7 +1881,7 @@ type StartServerResponse struct {
 
 func (x *StartServerResponse) Reset() {
 	*x = StartServerResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[18]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1657,7 +1893,7 @@ func (x *StartServerResponse) String() string {
 func (*StartServerResponse) ProtoMessage() {}
 
 func (x *StartServerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[18]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1670,7 +1906,7 @@ func (x *StartServerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartServerResponse.ProtoReflect.Descriptor instead.
 func (*StartServerResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{18}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *StartServerResponse) GetServer() *Server {
@@ -1692,7 +1928,7 @@ type StopServerRequest struct {
 
 func (x *StopServerRequest) Reset() {
 	*x = StopServerRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[19]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1704,7 +1940,7 @@ func (x *StopServerRequest) String() string {
 func (*StopServerRequest) ProtoMessage() {}
 
 func (x *StopServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[19]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1717,7 +1953,7 @@ func (x *StopServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopServerRequest.ProtoReflect.Descriptor instead.
 func (*StopServerRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{19}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *StopServerRequest) GetServerId() string {
@@ -1743,7 +1979,7 @@ type StopServerResponse struct {
 
 func (x *StopServerResponse) Reset() {
 	*x = StopServerResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[20]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1755,7 +1991,7 @@ func (x *StopServerResponse) String() string {
 func (*StopServerResponse) ProtoMessage() {}
 
 func (x *StopServerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[20]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1768,7 +2004,7 @@ func (x *StopServerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopServerResponse.ProtoReflect.Descriptor instead.
 func (*StopServerResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{20}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *StopServerResponse) GetServer() *Server {
@@ -1787,7 +2023,7 @@ type RebootServerRequest struct {
 
 func (x *RebootServerRequest) Reset() {
 	*x = RebootServerRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[21]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1799,7 +2035,7 @@ func (x *RebootServerRequest) String() string {
 func (*RebootServerRequest) ProtoMessage() {}
 
 func (x *RebootServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[21]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1812,7 +2048,7 @@ func (x *RebootServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RebootServerRequest.ProtoReflect.Descriptor instead.
 func (*RebootServerRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{21}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *RebootServerRequest) GetServerId() string {
@@ -1831,7 +2067,7 @@ type RebootServerResponse struct {
 
 func (x *RebootServerResponse) Reset() {
 	*x = RebootServerResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[22]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1843,7 +2079,7 @@ func (x *RebootServerResponse) String() string {
 func (*RebootServerResponse) ProtoMessage() {}
 
 func (x *RebootServerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[22]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1856,7 +2092,7 @@ func (x *RebootServerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RebootServerResponse.ProtoReflect.Descriptor instead.
 func (*RebootServerResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{22}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *RebootServerResponse) GetServer() *Server {
@@ -1910,7 +2146,7 @@ type ResizeServerRequest struct {
 
 func (x *ResizeServerRequest) Reset() {
 	*x = ResizeServerRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[23]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1922,7 +2158,7 @@ func (x *ResizeServerRequest) String() string {
 func (*ResizeServerRequest) ProtoMessage() {}
 
 func (x *ResizeServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[23]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1935,7 +2171,7 @@ func (x *ResizeServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResizeServerRequest.ProtoReflect.Descriptor instead.
 func (*ResizeServerRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{23}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ResizeServerRequest) GetServerId() string {
@@ -2000,7 +2236,7 @@ type ResizeServerResponse struct {
 
 func (x *ResizeServerResponse) Reset() {
 	*x = ResizeServerResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[24]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2012,7 +2248,7 @@ func (x *ResizeServerResponse) String() string {
 func (*ResizeServerResponse) ProtoMessage() {}
 
 func (x *ResizeServerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[24]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2025,7 +2261,7 @@ func (x *ResizeServerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResizeServerResponse.ProtoReflect.Descriptor instead.
 func (*ResizeServerResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{24}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ResizeServerResponse) GetServer() *Server {
@@ -2061,7 +2297,7 @@ type QuoteServerResizeRequest struct {
 
 func (x *QuoteServerResizeRequest) Reset() {
 	*x = QuoteServerResizeRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[25]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2073,7 +2309,7 @@ func (x *QuoteServerResizeRequest) String() string {
 func (*QuoteServerResizeRequest) ProtoMessage() {}
 
 func (x *QuoteServerResizeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[25]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2086,7 +2322,7 @@ func (x *QuoteServerResizeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuoteServerResizeRequest.ProtoReflect.Descriptor instead.
 func (*QuoteServerResizeRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{25}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *QuoteServerResizeRequest) GetServerId() string {
@@ -2185,7 +2421,7 @@ type QuoteServerResizeResponse struct {
 
 func (x *QuoteServerResizeResponse) Reset() {
 	*x = QuoteServerResizeResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[26]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2197,7 +2433,7 @@ func (x *QuoteServerResizeResponse) String() string {
 func (*QuoteServerResizeResponse) ProtoMessage() {}
 
 func (x *QuoteServerResizeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[26]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2210,7 +2446,7 @@ func (x *QuoteServerResizeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuoteServerResizeResponse.ProtoReflect.Descriptor instead.
 func (*QuoteServerResizeResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{26}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *QuoteServerResizeResponse) GetAvailable() bool {
@@ -2325,7 +2561,7 @@ type QuoteServerResizeLimitRequest struct {
 
 func (x *QuoteServerResizeLimitRequest) Reset() {
 	*x = QuoteServerResizeLimitRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[27]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2337,7 +2573,7 @@ func (x *QuoteServerResizeLimitRequest) String() string {
 func (*QuoteServerResizeLimitRequest) ProtoMessage() {}
 
 func (x *QuoteServerResizeLimitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[27]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2350,7 +2586,7 @@ func (x *QuoteServerResizeLimitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuoteServerResizeLimitRequest.ProtoReflect.Descriptor instead.
 func (*QuoteServerResizeLimitRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{27}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *QuoteServerResizeLimitRequest) GetServerId() string {
@@ -2411,7 +2647,7 @@ type QuoteServerResizeLimitResponse struct {
 
 func (x *QuoteServerResizeLimitResponse) Reset() {
 	*x = QuoteServerResizeLimitResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[28]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2423,7 +2659,7 @@ func (x *QuoteServerResizeLimitResponse) String() string {
 func (*QuoteServerResizeLimitResponse) ProtoMessage() {}
 
 func (x *QuoteServerResizeLimitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[28]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2436,7 +2672,7 @@ func (x *QuoteServerResizeLimitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuoteServerResizeLimitResponse.ProtoReflect.Descriptor instead.
 func (*QuoteServerResizeLimitResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{28}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *QuoteServerResizeLimitResponse) GetSolved() ServerResizeDimension {
@@ -2506,7 +2742,7 @@ type QuoteServerSeriesChangeRequest struct {
 
 func (x *QuoteServerSeriesChangeRequest) Reset() {
 	*x = QuoteServerSeriesChangeRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[29]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2518,7 +2754,7 @@ func (x *QuoteServerSeriesChangeRequest) String() string {
 func (*QuoteServerSeriesChangeRequest) ProtoMessage() {}
 
 func (x *QuoteServerSeriesChangeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[29]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2531,7 +2767,7 @@ func (x *QuoteServerSeriesChangeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuoteServerSeriesChangeRequest.ProtoReflect.Descriptor instead.
 func (*QuoteServerSeriesChangeRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{29}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *QuoteServerSeriesChangeRequest) GetServerId() string {
@@ -2586,7 +2822,7 @@ type ServerSeriesChangeOption struct {
 
 func (x *ServerSeriesChangeOption) Reset() {
 	*x = ServerSeriesChangeOption{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[30]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2598,7 +2834,7 @@ func (x *ServerSeriesChangeOption) String() string {
 func (*ServerSeriesChangeOption) ProtoMessage() {}
 
 func (x *ServerSeriesChangeOption) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[30]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2611,7 +2847,7 @@ func (x *ServerSeriesChangeOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerSeriesChangeOption.ProtoReflect.Descriptor instead.
 func (*ServerSeriesChangeOption) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{30}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ServerSeriesChangeOption) GetSeries() *ServerSeries {
@@ -2675,7 +2911,7 @@ type QuoteServerSeriesChangeResponse struct {
 
 func (x *QuoteServerSeriesChangeResponse) Reset() {
 	*x = QuoteServerSeriesChangeResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[31]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2687,7 +2923,7 @@ func (x *QuoteServerSeriesChangeResponse) String() string {
 func (*QuoteServerSeriesChangeResponse) ProtoMessage() {}
 
 func (x *QuoteServerSeriesChangeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[31]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2700,7 +2936,7 @@ func (x *QuoteServerSeriesChangeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuoteServerSeriesChangeResponse.ProtoReflect.Descriptor instead.
 func (*QuoteServerSeriesChangeResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{31}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *QuoteServerSeriesChangeResponse) GetCurrent() *ServerSeries {
@@ -2733,7 +2969,7 @@ type ChangeServerSeriesRequest struct {
 
 func (x *ChangeServerSeriesRequest) Reset() {
 	*x = ChangeServerSeriesRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[32]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2745,7 +2981,7 @@ func (x *ChangeServerSeriesRequest) String() string {
 func (*ChangeServerSeriesRequest) ProtoMessage() {}
 
 func (x *ChangeServerSeriesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[32]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2758,7 +2994,7 @@ func (x *ChangeServerSeriesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeServerSeriesRequest.ProtoReflect.Descriptor instead.
 func (*ChangeServerSeriesRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{32}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ChangeServerSeriesRequest) GetServerId() string {
@@ -2798,7 +3034,7 @@ type ChangeServerSeriesResponse struct {
 
 func (x *ChangeServerSeriesResponse) Reset() {
 	*x = ChangeServerSeriesResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[33]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2810,7 +3046,7 @@ func (x *ChangeServerSeriesResponse) String() string {
 func (*ChangeServerSeriesResponse) ProtoMessage() {}
 
 func (x *ChangeServerSeriesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[33]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2823,7 +3059,7 @@ func (x *ChangeServerSeriesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeServerSeriesResponse.ProtoReflect.Descriptor instead.
 func (*ChangeServerSeriesResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{33}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ChangeServerSeriesResponse) GetServer() *Server {
@@ -2844,7 +3080,7 @@ type ListSshKeysRequest struct {
 
 func (x *ListSshKeysRequest) Reset() {
 	*x = ListSshKeysRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[34]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2856,7 +3092,7 @@ func (x *ListSshKeysRequest) String() string {
 func (*ListSshKeysRequest) ProtoMessage() {}
 
 func (x *ListSshKeysRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[34]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2869,7 +3105,7 @@ func (x *ListSshKeysRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSshKeysRequest.ProtoReflect.Descriptor instead.
 func (*ListSshKeysRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{34}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ListSshKeysRequest) GetWorkspaceId() string {
@@ -2888,7 +3124,7 @@ type ListSshKeysResponse struct {
 
 func (x *ListSshKeysResponse) Reset() {
 	*x = ListSshKeysResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[35]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2900,7 +3136,7 @@ func (x *ListSshKeysResponse) String() string {
 func (*ListSshKeysResponse) ProtoMessage() {}
 
 func (x *ListSshKeysResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[35]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2913,7 +3149,7 @@ func (x *ListSshKeysResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSshKeysResponse.ProtoReflect.Descriptor instead.
 func (*ListSshKeysResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{35}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ListSshKeysResponse) GetSshKeys() []*SshKey {
@@ -2936,7 +3172,7 @@ type CreateSshKeyRequest struct {
 
 func (x *CreateSshKeyRequest) Reset() {
 	*x = CreateSshKeyRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[36]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2948,7 +3184,7 @@ func (x *CreateSshKeyRequest) String() string {
 func (*CreateSshKeyRequest) ProtoMessage() {}
 
 func (x *CreateSshKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[36]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2961,7 +3197,7 @@ func (x *CreateSshKeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSshKeyRequest.ProtoReflect.Descriptor instead.
 func (*CreateSshKeyRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{36}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *CreateSshKeyRequest) GetName() string {
@@ -2994,7 +3230,7 @@ type CreateSshKeyResponse struct {
 
 func (x *CreateSshKeyResponse) Reset() {
 	*x = CreateSshKeyResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[37]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3006,7 +3242,7 @@ func (x *CreateSshKeyResponse) String() string {
 func (*CreateSshKeyResponse) ProtoMessage() {}
 
 func (x *CreateSshKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[37]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3019,7 +3255,7 @@ func (x *CreateSshKeyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSshKeyResponse.ProtoReflect.Descriptor instead.
 func (*CreateSshKeyResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{37}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *CreateSshKeyResponse) GetSshKey() *SshKey {
@@ -3038,7 +3274,7 @@ type DeleteSshKeyRequest struct {
 
 func (x *DeleteSshKeyRequest) Reset() {
 	*x = DeleteSshKeyRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[38]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3050,7 +3286,7 @@ func (x *DeleteSshKeyRequest) String() string {
 func (*DeleteSshKeyRequest) ProtoMessage() {}
 
 func (x *DeleteSshKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[38]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3063,7 +3299,7 @@ func (x *DeleteSshKeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSshKeyRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSshKeyRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{38}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *DeleteSshKeyRequest) GetSshKeyId() string {
@@ -3082,7 +3318,7 @@ type DeleteSshKeyResponse struct {
 
 func (x *DeleteSshKeyResponse) Reset() {
 	*x = DeleteSshKeyResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[39]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3094,7 +3330,7 @@ func (x *DeleteSshKeyResponse) String() string {
 func (*DeleteSshKeyResponse) ProtoMessage() {}
 
 func (x *DeleteSshKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[39]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3107,7 +3343,7 @@ func (x *DeleteSshKeyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSshKeyResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSshKeyResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{39}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *DeleteSshKeyResponse) GetSshKeyId() string {
@@ -3128,7 +3364,7 @@ type ListIpv4AddressesRequest struct {
 
 func (x *ListIpv4AddressesRequest) Reset() {
 	*x = ListIpv4AddressesRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[40]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3140,7 +3376,7 @@ func (x *ListIpv4AddressesRequest) String() string {
 func (*ListIpv4AddressesRequest) ProtoMessage() {}
 
 func (x *ListIpv4AddressesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[40]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3153,7 +3389,7 @@ func (x *ListIpv4AddressesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIpv4AddressesRequest.ProtoReflect.Descriptor instead.
 func (*ListIpv4AddressesRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{40}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *ListIpv4AddressesRequest) GetWorkspaceId() string {
@@ -3192,7 +3428,7 @@ type ListIpv4AddressesResponse struct {
 
 func (x *ListIpv4AddressesResponse) Reset() {
 	*x = ListIpv4AddressesResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[41]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3204,7 +3440,7 @@ func (x *ListIpv4AddressesResponse) String() string {
 func (*ListIpv4AddressesResponse) ProtoMessage() {}
 
 func (x *ListIpv4AddressesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[41]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3217,7 +3453,7 @@ func (x *ListIpv4AddressesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIpv4AddressesResponse.ProtoReflect.Descriptor instead.
 func (*ListIpv4AddressesResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{41}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ListIpv4AddressesResponse) GetIpv4Addresses() []*Ipv4Address {
@@ -3281,7 +3517,7 @@ type RecentlyDeletedIpv4Address struct {
 
 func (x *RecentlyDeletedIpv4Address) Reset() {
 	*x = RecentlyDeletedIpv4Address{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[42]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3293,7 +3529,7 @@ func (x *RecentlyDeletedIpv4Address) String() string {
 func (*RecentlyDeletedIpv4Address) ProtoMessage() {}
 
 func (x *RecentlyDeletedIpv4Address) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[42]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3306,7 +3542,7 @@ func (x *RecentlyDeletedIpv4Address) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecentlyDeletedIpv4Address.ProtoReflect.Descriptor instead.
 func (*RecentlyDeletedIpv4Address) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{42}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *RecentlyDeletedIpv4Address) GetLocation() string {
@@ -3364,7 +3600,7 @@ type CreateIpv4AddressRequest struct {
 
 func (x *CreateIpv4AddressRequest) Reset() {
 	*x = CreateIpv4AddressRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[43]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3376,7 +3612,7 @@ func (x *CreateIpv4AddressRequest) String() string {
 func (*CreateIpv4AddressRequest) ProtoMessage() {}
 
 func (x *CreateIpv4AddressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[43]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3389,7 +3625,7 @@ func (x *CreateIpv4AddressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateIpv4AddressRequest.ProtoReflect.Descriptor instead.
 func (*CreateIpv4AddressRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{43}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *CreateIpv4AddressRequest) GetLocation() string {
@@ -3429,7 +3665,7 @@ type CreateIpv4AddressResponse struct {
 
 func (x *CreateIpv4AddressResponse) Reset() {
 	*x = CreateIpv4AddressResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[44]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3441,7 +3677,7 @@ func (x *CreateIpv4AddressResponse) String() string {
 func (*CreateIpv4AddressResponse) ProtoMessage() {}
 
 func (x *CreateIpv4AddressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[44]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3454,7 +3690,7 @@ func (x *CreateIpv4AddressResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateIpv4AddressResponse.ProtoReflect.Descriptor instead.
 func (*CreateIpv4AddressResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{44}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *CreateIpv4AddressResponse) GetIpv4Address() *Ipv4Address {
@@ -3477,7 +3713,7 @@ type DeleteIpv4AddressRequest struct {
 
 func (x *DeleteIpv4AddressRequest) Reset() {
 	*x = DeleteIpv4AddressRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[45]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3489,7 +3725,7 @@ func (x *DeleteIpv4AddressRequest) String() string {
 func (*DeleteIpv4AddressRequest) ProtoMessage() {}
 
 func (x *DeleteIpv4AddressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[45]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3502,7 +3738,7 @@ func (x *DeleteIpv4AddressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteIpv4AddressRequest.ProtoReflect.Descriptor instead.
 func (*DeleteIpv4AddressRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{45}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *DeleteIpv4AddressRequest) GetIpv4AddressId() string {
@@ -3521,7 +3757,7 @@ type DeleteIpv4AddressResponse struct {
 
 func (x *DeleteIpv4AddressResponse) Reset() {
 	*x = DeleteIpv4AddressResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[46]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3533,7 +3769,7 @@ func (x *DeleteIpv4AddressResponse) String() string {
 func (*DeleteIpv4AddressResponse) ProtoMessage() {}
 
 func (x *DeleteIpv4AddressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[46]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3546,7 +3782,7 @@ func (x *DeleteIpv4AddressResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteIpv4AddressResponse.ProtoReflect.Descriptor instead.
 func (*DeleteIpv4AddressResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{46}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *DeleteIpv4AddressResponse) GetIpv4AddressId() string {
@@ -3568,7 +3804,7 @@ type AttachIpv4AddressRequest struct {
 
 func (x *AttachIpv4AddressRequest) Reset() {
 	*x = AttachIpv4AddressRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[47]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3580,7 +3816,7 @@ func (x *AttachIpv4AddressRequest) String() string {
 func (*AttachIpv4AddressRequest) ProtoMessage() {}
 
 func (x *AttachIpv4AddressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[47]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3593,7 +3829,7 @@ func (x *AttachIpv4AddressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachIpv4AddressRequest.ProtoReflect.Descriptor instead.
 func (*AttachIpv4AddressRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{47}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *AttachIpv4AddressRequest) GetIpv4AddressId() string {
@@ -3619,7 +3855,7 @@ type AttachIpv4AddressResponse struct {
 
 func (x *AttachIpv4AddressResponse) Reset() {
 	*x = AttachIpv4AddressResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[48]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3631,7 +3867,7 @@ func (x *AttachIpv4AddressResponse) String() string {
 func (*AttachIpv4AddressResponse) ProtoMessage() {}
 
 func (x *AttachIpv4AddressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[48]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3644,7 +3880,7 @@ func (x *AttachIpv4AddressResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachIpv4AddressResponse.ProtoReflect.Descriptor instead.
 func (*AttachIpv4AddressResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{48}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *AttachIpv4AddressResponse) GetIpv4Address() *Ipv4Address {
@@ -3663,7 +3899,7 @@ type DetachIpv4AddressRequest struct {
 
 func (x *DetachIpv4AddressRequest) Reset() {
 	*x = DetachIpv4AddressRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[49]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3675,7 +3911,7 @@ func (x *DetachIpv4AddressRequest) String() string {
 func (*DetachIpv4AddressRequest) ProtoMessage() {}
 
 func (x *DetachIpv4AddressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[49]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3688,7 +3924,7 @@ func (x *DetachIpv4AddressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DetachIpv4AddressRequest.ProtoReflect.Descriptor instead.
 func (*DetachIpv4AddressRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{49}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *DetachIpv4AddressRequest) GetIpv4AddressId() string {
@@ -3707,7 +3943,7 @@ type DetachIpv4AddressResponse struct {
 
 func (x *DetachIpv4AddressResponse) Reset() {
 	*x = DetachIpv4AddressResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[50]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3719,7 +3955,7 @@ func (x *DetachIpv4AddressResponse) String() string {
 func (*DetachIpv4AddressResponse) ProtoMessage() {}
 
 func (x *DetachIpv4AddressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[50]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3732,7 +3968,7 @@ func (x *DetachIpv4AddressResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DetachIpv4AddressResponse.ProtoReflect.Descriptor instead.
 func (*DetachIpv4AddressResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{50}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *DetachIpv4AddressResponse) GetIpv4Address() *Ipv4Address {
@@ -3751,7 +3987,7 @@ type GetIpv4AddressRequest struct {
 
 func (x *GetIpv4AddressRequest) Reset() {
 	*x = GetIpv4AddressRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[51]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3763,7 +3999,7 @@ func (x *GetIpv4AddressRequest) String() string {
 func (*GetIpv4AddressRequest) ProtoMessage() {}
 
 func (x *GetIpv4AddressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[51]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3776,7 +4012,7 @@ func (x *GetIpv4AddressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIpv4AddressRequest.ProtoReflect.Descriptor instead.
 func (*GetIpv4AddressRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{51}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *GetIpv4AddressRequest) GetIpv4AddressId() string {
@@ -3795,7 +4031,7 @@ type GetIpv4AddressResponse struct {
 
 func (x *GetIpv4AddressResponse) Reset() {
 	*x = GetIpv4AddressResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[52]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3807,7 +4043,7 @@ func (x *GetIpv4AddressResponse) String() string {
 func (*GetIpv4AddressResponse) ProtoMessage() {}
 
 func (x *GetIpv4AddressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[52]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3820,7 +4056,7 @@ func (x *GetIpv4AddressResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIpv4AddressResponse.ProtoReflect.Descriptor instead.
 func (*GetIpv4AddressResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{52}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *GetIpv4AddressResponse) GetIpv4Address() *Ipv4Address {
@@ -3842,7 +4078,7 @@ type SetIpv4AddressReverseDnsRequest struct {
 
 func (x *SetIpv4AddressReverseDnsRequest) Reset() {
 	*x = SetIpv4AddressReverseDnsRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[53]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3854,7 +4090,7 @@ func (x *SetIpv4AddressReverseDnsRequest) String() string {
 func (*SetIpv4AddressReverseDnsRequest) ProtoMessage() {}
 
 func (x *SetIpv4AddressReverseDnsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[53]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3867,7 +4103,7 @@ func (x *SetIpv4AddressReverseDnsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIpv4AddressReverseDnsRequest.ProtoReflect.Descriptor instead.
 func (*SetIpv4AddressReverseDnsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{53}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *SetIpv4AddressReverseDnsRequest) GetIpv4AddressId() string {
@@ -3893,7 +4129,7 @@ type SetIpv4AddressReverseDnsResponse struct {
 
 func (x *SetIpv4AddressReverseDnsResponse) Reset() {
 	*x = SetIpv4AddressReverseDnsResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[54]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3905,7 +4141,7 @@ func (x *SetIpv4AddressReverseDnsResponse) String() string {
 func (*SetIpv4AddressReverseDnsResponse) ProtoMessage() {}
 
 func (x *SetIpv4AddressReverseDnsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[54]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3918,7 +4154,7 @@ func (x *SetIpv4AddressReverseDnsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIpv4AddressReverseDnsResponse.ProtoReflect.Descriptor instead.
 func (*SetIpv4AddressReverseDnsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{54}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *SetIpv4AddressReverseDnsResponse) GetIpv4Address() *Ipv4Address {
@@ -3940,7 +4176,7 @@ type SetServerIpv6ReverseDnsRequest struct {
 
 func (x *SetServerIpv6ReverseDnsRequest) Reset() {
 	*x = SetServerIpv6ReverseDnsRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[55]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3952,7 +4188,7 @@ func (x *SetServerIpv6ReverseDnsRequest) String() string {
 func (*SetServerIpv6ReverseDnsRequest) ProtoMessage() {}
 
 func (x *SetServerIpv6ReverseDnsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[55]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3965,7 +4201,7 @@ func (x *SetServerIpv6ReverseDnsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetServerIpv6ReverseDnsRequest.ProtoReflect.Descriptor instead.
 func (*SetServerIpv6ReverseDnsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{55}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *SetServerIpv6ReverseDnsRequest) GetServerId() string {
@@ -3991,7 +4227,7 @@ type SetServerIpv6ReverseDnsResponse struct {
 
 func (x *SetServerIpv6ReverseDnsResponse) Reset() {
 	*x = SetServerIpv6ReverseDnsResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[56]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4003,7 +4239,7 @@ func (x *SetServerIpv6ReverseDnsResponse) String() string {
 func (*SetServerIpv6ReverseDnsResponse) ProtoMessage() {}
 
 func (x *SetServerIpv6ReverseDnsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[56]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4016,7 +4252,7 @@ func (x *SetServerIpv6ReverseDnsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetServerIpv6ReverseDnsResponse.ProtoReflect.Descriptor instead.
 func (*SetServerIpv6ReverseDnsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{56}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *SetServerIpv6ReverseDnsResponse) GetServer() *Server {
@@ -4035,7 +4271,7 @@ type GetServerFirewallRequest struct {
 
 func (x *GetServerFirewallRequest) Reset() {
 	*x = GetServerFirewallRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[57]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4047,7 +4283,7 @@ func (x *GetServerFirewallRequest) String() string {
 func (*GetServerFirewallRequest) ProtoMessage() {}
 
 func (x *GetServerFirewallRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[57]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4060,7 +4296,7 @@ func (x *GetServerFirewallRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetServerFirewallRequest.ProtoReflect.Descriptor instead.
 func (*GetServerFirewallRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{57}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *GetServerFirewallRequest) GetServerId() string {
@@ -4079,7 +4315,7 @@ type GetServerFirewallResponse struct {
 
 func (x *GetServerFirewallResponse) Reset() {
 	*x = GetServerFirewallResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[58]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4091,7 +4327,7 @@ func (x *GetServerFirewallResponse) String() string {
 func (*GetServerFirewallResponse) ProtoMessage() {}
 
 func (x *GetServerFirewallResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[58]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4104,7 +4340,7 @@ func (x *GetServerFirewallResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetServerFirewallResponse.ProtoReflect.Descriptor instead.
 func (*GetServerFirewallResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{58}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *GetServerFirewallResponse) GetFirewall() *ServerFirewall {
@@ -4131,7 +4367,7 @@ type ReplaceServerFirewallRequest struct {
 
 func (x *ReplaceServerFirewallRequest) Reset() {
 	*x = ReplaceServerFirewallRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[59]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4143,7 +4379,7 @@ func (x *ReplaceServerFirewallRequest) String() string {
 func (*ReplaceServerFirewallRequest) ProtoMessage() {}
 
 func (x *ReplaceServerFirewallRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[59]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4156,7 +4392,7 @@ func (x *ReplaceServerFirewallRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplaceServerFirewallRequest.ProtoReflect.Descriptor instead.
 func (*ReplaceServerFirewallRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{59}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *ReplaceServerFirewallRequest) GetServerId() string {
@@ -4204,7 +4440,7 @@ type ReplaceServerFirewallResponse struct {
 
 func (x *ReplaceServerFirewallResponse) Reset() {
 	*x = ReplaceServerFirewallResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[60]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4216,7 +4452,7 @@ func (x *ReplaceServerFirewallResponse) String() string {
 func (*ReplaceServerFirewallResponse) ProtoMessage() {}
 
 func (x *ReplaceServerFirewallResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[60]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4229,7 +4465,7 @@ func (x *ReplaceServerFirewallResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplaceServerFirewallResponse.ProtoReflect.Descriptor instead.
 func (*ReplaceServerFirewallResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{60}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *ReplaceServerFirewallResponse) GetFirewall() *ServerFirewall {
@@ -4252,7 +4488,7 @@ type RequestServerMailPortsRequest struct {
 
 func (x *RequestServerMailPortsRequest) Reset() {
 	*x = RequestServerMailPortsRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[61]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4264,7 +4500,7 @@ func (x *RequestServerMailPortsRequest) String() string {
 func (*RequestServerMailPortsRequest) ProtoMessage() {}
 
 func (x *RequestServerMailPortsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[61]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4277,7 +4513,7 @@ func (x *RequestServerMailPortsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestServerMailPortsRequest.ProtoReflect.Descriptor instead.
 func (*RequestServerMailPortsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{61}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *RequestServerMailPortsRequest) GetServerId() string {
@@ -4303,7 +4539,7 @@ type RequestServerMailPortsResponse struct {
 
 func (x *RequestServerMailPortsResponse) Reset() {
 	*x = RequestServerMailPortsResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[62]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4315,7 +4551,7 @@ func (x *RequestServerMailPortsResponse) String() string {
 func (*RequestServerMailPortsResponse) ProtoMessage() {}
 
 func (x *RequestServerMailPortsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[62]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4328,7 +4564,7 @@ func (x *RequestServerMailPortsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestServerMailPortsResponse.ProtoReflect.Descriptor instead.
 func (*RequestServerMailPortsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{62}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *RequestServerMailPortsResponse) GetServer() *Server {
@@ -4347,7 +4583,7 @@ type EnrollServerDiskBackupsRequest struct {
 
 func (x *EnrollServerDiskBackupsRequest) Reset() {
 	*x = EnrollServerDiskBackupsRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[63]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4359,7 +4595,7 @@ func (x *EnrollServerDiskBackupsRequest) String() string {
 func (*EnrollServerDiskBackupsRequest) ProtoMessage() {}
 
 func (x *EnrollServerDiskBackupsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[63]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4372,7 +4608,7 @@ func (x *EnrollServerDiskBackupsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnrollServerDiskBackupsRequest.ProtoReflect.Descriptor instead.
 func (*EnrollServerDiskBackupsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{63}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *EnrollServerDiskBackupsRequest) GetServerId() string {
@@ -4391,7 +4627,7 @@ type EnrollServerDiskBackupsResponse struct {
 
 func (x *EnrollServerDiskBackupsResponse) Reset() {
 	*x = EnrollServerDiskBackupsResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[64]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4403,7 +4639,7 @@ func (x *EnrollServerDiskBackupsResponse) String() string {
 func (*EnrollServerDiskBackupsResponse) ProtoMessage() {}
 
 func (x *EnrollServerDiskBackupsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[64]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4416,7 +4652,7 @@ func (x *EnrollServerDiskBackupsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnrollServerDiskBackupsResponse.ProtoReflect.Descriptor instead.
 func (*EnrollServerDiskBackupsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{64}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *EnrollServerDiskBackupsResponse) GetServer() *Server {
@@ -4435,7 +4671,7 @@ type UnenrollServerDiskBackupsRequest struct {
 
 func (x *UnenrollServerDiskBackupsRequest) Reset() {
 	*x = UnenrollServerDiskBackupsRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[65]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4447,7 +4683,7 @@ func (x *UnenrollServerDiskBackupsRequest) String() string {
 func (*UnenrollServerDiskBackupsRequest) ProtoMessage() {}
 
 func (x *UnenrollServerDiskBackupsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[65]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4460,7 +4696,7 @@ func (x *UnenrollServerDiskBackupsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnenrollServerDiskBackupsRequest.ProtoReflect.Descriptor instead.
 func (*UnenrollServerDiskBackupsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{65}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *UnenrollServerDiskBackupsRequest) GetServerId() string {
@@ -4479,7 +4715,7 @@ type UnenrollServerDiskBackupsResponse struct {
 
 func (x *UnenrollServerDiskBackupsResponse) Reset() {
 	*x = UnenrollServerDiskBackupsResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[66]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4491,7 +4727,7 @@ func (x *UnenrollServerDiskBackupsResponse) String() string {
 func (*UnenrollServerDiskBackupsResponse) ProtoMessage() {}
 
 func (x *UnenrollServerDiskBackupsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[66]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4504,7 +4740,7 @@ func (x *UnenrollServerDiskBackupsResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use UnenrollServerDiskBackupsResponse.ProtoReflect.Descriptor instead.
 func (*UnenrollServerDiskBackupsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{66}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *UnenrollServerDiskBackupsResponse) GetServer() *Server {
@@ -4523,7 +4759,7 @@ type ListServerDiskBackupsRequest struct {
 
 func (x *ListServerDiskBackupsRequest) Reset() {
 	*x = ListServerDiskBackupsRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[67]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4535,7 +4771,7 @@ func (x *ListServerDiskBackupsRequest) String() string {
 func (*ListServerDiskBackupsRequest) ProtoMessage() {}
 
 func (x *ListServerDiskBackupsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[67]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4548,7 +4784,7 @@ func (x *ListServerDiskBackupsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListServerDiskBackupsRequest.ProtoReflect.Descriptor instead.
 func (*ListServerDiskBackupsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{67}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *ListServerDiskBackupsRequest) GetServerId() string {
@@ -4570,7 +4806,7 @@ type ListServerDiskBackupsResponse struct {
 
 func (x *ListServerDiskBackupsResponse) Reset() {
 	*x = ListServerDiskBackupsResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[68]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4582,7 +4818,7 @@ func (x *ListServerDiskBackupsResponse) String() string {
 func (*ListServerDiskBackupsResponse) ProtoMessage() {}
 
 func (x *ListServerDiskBackupsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[68]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4595,7 +4831,7 @@ func (x *ListServerDiskBackupsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListServerDiskBackupsResponse.ProtoReflect.Descriptor instead.
 func (*ListServerDiskBackupsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{68}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *ListServerDiskBackupsResponse) GetDiskBackups() []*ServerDiskBackup {
@@ -4632,7 +4868,7 @@ type CreateServerDiskBackupRequest struct {
 
 func (x *CreateServerDiskBackupRequest) Reset() {
 	*x = CreateServerDiskBackupRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[69]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4644,7 +4880,7 @@ func (x *CreateServerDiskBackupRequest) String() string {
 func (*CreateServerDiskBackupRequest) ProtoMessage() {}
 
 func (x *CreateServerDiskBackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[69]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4657,7 +4893,7 @@ func (x *CreateServerDiskBackupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateServerDiskBackupRequest.ProtoReflect.Descriptor instead.
 func (*CreateServerDiskBackupRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{69}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *CreateServerDiskBackupRequest) GetServerId() string {
@@ -4690,7 +4926,7 @@ type CreateServerDiskBackupResponse struct {
 
 func (x *CreateServerDiskBackupResponse) Reset() {
 	*x = CreateServerDiskBackupResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[70]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4702,7 +4938,7 @@ func (x *CreateServerDiskBackupResponse) String() string {
 func (*CreateServerDiskBackupResponse) ProtoMessage() {}
 
 func (x *CreateServerDiskBackupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[70]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4715,7 +4951,7 @@ func (x *CreateServerDiskBackupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateServerDiskBackupResponse.ProtoReflect.Descriptor instead.
 func (*CreateServerDiskBackupResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{70}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *CreateServerDiskBackupResponse) GetDiskBackup() *ServerDiskBackup {
@@ -4742,7 +4978,7 @@ type DeleteServerDiskBackupRequest struct {
 
 func (x *DeleteServerDiskBackupRequest) Reset() {
 	*x = DeleteServerDiskBackupRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[71]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4754,7 +4990,7 @@ func (x *DeleteServerDiskBackupRequest) String() string {
 func (*DeleteServerDiskBackupRequest) ProtoMessage() {}
 
 func (x *DeleteServerDiskBackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[71]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4767,7 +5003,7 @@ func (x *DeleteServerDiskBackupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteServerDiskBackupRequest.ProtoReflect.Descriptor instead.
 func (*DeleteServerDiskBackupRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{71}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *DeleteServerDiskBackupRequest) GetServerId() string {
@@ -4800,7 +5036,7 @@ type DeleteServerDiskBackupResponse struct {
 
 func (x *DeleteServerDiskBackupResponse) Reset() {
 	*x = DeleteServerDiskBackupResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[72]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4812,7 +5048,7 @@ func (x *DeleteServerDiskBackupResponse) String() string {
 func (*DeleteServerDiskBackupResponse) ProtoMessage() {}
 
 func (x *DeleteServerDiskBackupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[72]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4825,7 +5061,7 @@ func (x *DeleteServerDiskBackupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteServerDiskBackupResponse.ProtoReflect.Descriptor instead.
 func (*DeleteServerDiskBackupResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{72}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *DeleteServerDiskBackupResponse) GetDiskBackupId() string {
@@ -4846,7 +5082,7 @@ type RestoreServerDiskRequest struct {
 
 func (x *RestoreServerDiskRequest) Reset() {
 	*x = RestoreServerDiskRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[73]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4858,7 +5094,7 @@ func (x *RestoreServerDiskRequest) String() string {
 func (*RestoreServerDiskRequest) ProtoMessage() {}
 
 func (x *RestoreServerDiskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[73]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4871,7 +5107,7 @@ func (x *RestoreServerDiskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreServerDiskRequest.ProtoReflect.Descriptor instead.
 func (*RestoreServerDiskRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{73}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *RestoreServerDiskRequest) GetServerId() string {
@@ -4897,7 +5133,7 @@ type RestoreServerDiskResponse struct {
 
 func (x *RestoreServerDiskResponse) Reset() {
 	*x = RestoreServerDiskResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[74]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4909,7 +5145,7 @@ func (x *RestoreServerDiskResponse) String() string {
 func (*RestoreServerDiskResponse) ProtoMessage() {}
 
 func (x *RestoreServerDiskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[74]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4922,7 +5158,7 @@ func (x *RestoreServerDiskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreServerDiskResponse.ProtoReflect.Descriptor instead.
 func (*RestoreServerDiskResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{74}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *RestoreServerDiskResponse) GetServer() *Server {
@@ -4981,7 +5217,7 @@ type CreateCustomOperatingSystemRequest struct {
 
 func (x *CreateCustomOperatingSystemRequest) Reset() {
 	*x = CreateCustomOperatingSystemRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[75]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4993,7 +5229,7 @@ func (x *CreateCustomOperatingSystemRequest) String() string {
 func (*CreateCustomOperatingSystemRequest) ProtoMessage() {}
 
 func (x *CreateCustomOperatingSystemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[75]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5006,7 +5242,7 @@ func (x *CreateCustomOperatingSystemRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use CreateCustomOperatingSystemRequest.ProtoReflect.Descriptor instead.
 func (*CreateCustomOperatingSystemRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{75}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *CreateCustomOperatingSystemRequest) GetRequestId() string {
@@ -5164,7 +5400,7 @@ type CreateCustomOperatingSystemResponse struct {
 
 func (x *CreateCustomOperatingSystemResponse) Reset() {
 	*x = CreateCustomOperatingSystemResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[76]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5176,7 +5412,7 @@ func (x *CreateCustomOperatingSystemResponse) String() string {
 func (*CreateCustomOperatingSystemResponse) ProtoMessage() {}
 
 func (x *CreateCustomOperatingSystemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[76]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5189,7 +5425,7 @@ func (x *CreateCustomOperatingSystemResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use CreateCustomOperatingSystemResponse.ProtoReflect.Descriptor instead.
 func (*CreateCustomOperatingSystemResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{76}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *CreateCustomOperatingSystemResponse) GetCustomOperatingSystem() *CustomOperatingSystem {
@@ -5208,7 +5444,7 @@ type GetCustomOperatingSystemRequest struct {
 
 func (x *GetCustomOperatingSystemRequest) Reset() {
 	*x = GetCustomOperatingSystemRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[77]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5220,7 +5456,7 @@ func (x *GetCustomOperatingSystemRequest) String() string {
 func (*GetCustomOperatingSystemRequest) ProtoMessage() {}
 
 func (x *GetCustomOperatingSystemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[77]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5233,7 +5469,7 @@ func (x *GetCustomOperatingSystemRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCustomOperatingSystemRequest.ProtoReflect.Descriptor instead.
 func (*GetCustomOperatingSystemRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{77}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *GetCustomOperatingSystemRequest) GetCustomOperatingSystemId() string {
@@ -5252,7 +5488,7 @@ type GetCustomOperatingSystemResponse struct {
 
 func (x *GetCustomOperatingSystemResponse) Reset() {
 	*x = GetCustomOperatingSystemResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[78]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5264,7 +5500,7 @@ func (x *GetCustomOperatingSystemResponse) String() string {
 func (*GetCustomOperatingSystemResponse) ProtoMessage() {}
 
 func (x *GetCustomOperatingSystemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[78]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5277,7 +5513,7 @@ func (x *GetCustomOperatingSystemResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCustomOperatingSystemResponse.ProtoReflect.Descriptor instead.
 func (*GetCustomOperatingSystemResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{78}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *GetCustomOperatingSystemResponse) GetCustomOperatingSystem() *CustomOperatingSystem {
@@ -5300,7 +5536,7 @@ type ListCustomOperatingSystemsRequest struct {
 
 func (x *ListCustomOperatingSystemsRequest) Reset() {
 	*x = ListCustomOperatingSystemsRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[79]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5312,7 +5548,7 @@ func (x *ListCustomOperatingSystemsRequest) String() string {
 func (*ListCustomOperatingSystemsRequest) ProtoMessage() {}
 
 func (x *ListCustomOperatingSystemsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[79]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5325,7 +5561,7 @@ func (x *ListCustomOperatingSystemsRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ListCustomOperatingSystemsRequest.ProtoReflect.Descriptor instead.
 func (*ListCustomOperatingSystemsRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{79}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *ListCustomOperatingSystemsRequest) GetWorkspaceId() string {
@@ -5351,7 +5587,7 @@ type ListCustomOperatingSystemsResponse struct {
 
 func (x *ListCustomOperatingSystemsResponse) Reset() {
 	*x = ListCustomOperatingSystemsResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[80]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5363,7 +5599,7 @@ func (x *ListCustomOperatingSystemsResponse) String() string {
 func (*ListCustomOperatingSystemsResponse) ProtoMessage() {}
 
 func (x *ListCustomOperatingSystemsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[80]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5376,7 +5612,7 @@ func (x *ListCustomOperatingSystemsResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use ListCustomOperatingSystemsResponse.ProtoReflect.Descriptor instead.
 func (*ListCustomOperatingSystemsResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{80}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *ListCustomOperatingSystemsResponse) GetCustomOperatingSystems() []*CustomOperatingSystem {
@@ -5403,7 +5639,7 @@ type UpdateCustomOperatingSystemRequest struct {
 
 func (x *UpdateCustomOperatingSystemRequest) Reset() {
 	*x = UpdateCustomOperatingSystemRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[81]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5415,7 +5651,7 @@ func (x *UpdateCustomOperatingSystemRequest) String() string {
 func (*UpdateCustomOperatingSystemRequest) ProtoMessage() {}
 
 func (x *UpdateCustomOperatingSystemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[81]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5428,7 +5664,7 @@ func (x *UpdateCustomOperatingSystemRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use UpdateCustomOperatingSystemRequest.ProtoReflect.Descriptor instead.
 func (*UpdateCustomOperatingSystemRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{81}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *UpdateCustomOperatingSystemRequest) GetCustomOperatingSystemId() string {
@@ -5489,7 +5725,7 @@ type UpdateCustomOperatingSystemResponse struct {
 
 func (x *UpdateCustomOperatingSystemResponse) Reset() {
 	*x = UpdateCustomOperatingSystemResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[82]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5501,7 +5737,7 @@ func (x *UpdateCustomOperatingSystemResponse) String() string {
 func (*UpdateCustomOperatingSystemResponse) ProtoMessage() {}
 
 func (x *UpdateCustomOperatingSystemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[82]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5514,7 +5750,7 @@ func (x *UpdateCustomOperatingSystemResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use UpdateCustomOperatingSystemResponse.ProtoReflect.Descriptor instead.
 func (*UpdateCustomOperatingSystemResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{82}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *UpdateCustomOperatingSystemResponse) GetCustomOperatingSystem() *CustomOperatingSystem {
@@ -5533,7 +5769,7 @@ type DeleteCustomOperatingSystemRequest struct {
 
 func (x *DeleteCustomOperatingSystemRequest) Reset() {
 	*x = DeleteCustomOperatingSystemRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[83]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5545,7 +5781,7 @@ func (x *DeleteCustomOperatingSystemRequest) String() string {
 func (*DeleteCustomOperatingSystemRequest) ProtoMessage() {}
 
 func (x *DeleteCustomOperatingSystemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[83]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5558,7 +5794,7 @@ func (x *DeleteCustomOperatingSystemRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use DeleteCustomOperatingSystemRequest.ProtoReflect.Descriptor instead.
 func (*DeleteCustomOperatingSystemRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{83}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *DeleteCustomOperatingSystemRequest) GetCustomOperatingSystemId() string {
@@ -5577,7 +5813,7 @@ type DeleteCustomOperatingSystemResponse struct {
 
 func (x *DeleteCustomOperatingSystemResponse) Reset() {
 	*x = DeleteCustomOperatingSystemResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[84]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5589,7 +5825,7 @@ func (x *DeleteCustomOperatingSystemResponse) String() string {
 func (*DeleteCustomOperatingSystemResponse) ProtoMessage() {}
 
 func (x *DeleteCustomOperatingSystemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[84]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5602,7 +5838,7 @@ func (x *DeleteCustomOperatingSystemResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use DeleteCustomOperatingSystemResponse.ProtoReflect.Descriptor instead.
 func (*DeleteCustomOperatingSystemResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{84}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *DeleteCustomOperatingSystemResponse) GetCustomOperatingSystemId() string {
@@ -5636,7 +5872,7 @@ type CreatePrivateNetworkRequest struct {
 
 func (x *CreatePrivateNetworkRequest) Reset() {
 	*x = CreatePrivateNetworkRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[85]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5648,7 +5884,7 @@ func (x *CreatePrivateNetworkRequest) String() string {
 func (*CreatePrivateNetworkRequest) ProtoMessage() {}
 
 func (x *CreatePrivateNetworkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[85]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5661,7 +5897,7 @@ func (x *CreatePrivateNetworkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePrivateNetworkRequest.ProtoReflect.Descriptor instead.
 func (*CreatePrivateNetworkRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{85}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *CreatePrivateNetworkRequest) GetRequestId() string {
@@ -5715,7 +5951,7 @@ type CreatePrivateNetworkResponse struct {
 
 func (x *CreatePrivateNetworkResponse) Reset() {
 	*x = CreatePrivateNetworkResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[86]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5727,7 +5963,7 @@ func (x *CreatePrivateNetworkResponse) String() string {
 func (*CreatePrivateNetworkResponse) ProtoMessage() {}
 
 func (x *CreatePrivateNetworkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[86]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5740,7 +5976,7 @@ func (x *CreatePrivateNetworkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePrivateNetworkResponse.ProtoReflect.Descriptor instead.
 func (*CreatePrivateNetworkResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{86}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *CreatePrivateNetworkResponse) GetPrivateNetwork() *PrivateNetwork {
@@ -5759,7 +5995,7 @@ type GetPrivateNetworkRequest struct {
 
 func (x *GetPrivateNetworkRequest) Reset() {
 	*x = GetPrivateNetworkRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[87]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5771,7 +6007,7 @@ func (x *GetPrivateNetworkRequest) String() string {
 func (*GetPrivateNetworkRequest) ProtoMessage() {}
 
 func (x *GetPrivateNetworkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[87]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5784,7 +6020,7 @@ func (x *GetPrivateNetworkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPrivateNetworkRequest.ProtoReflect.Descriptor instead.
 func (*GetPrivateNetworkRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{87}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *GetPrivateNetworkRequest) GetPrivateNetworkId() string {
@@ -5803,7 +6039,7 @@ type GetPrivateNetworkResponse struct {
 
 func (x *GetPrivateNetworkResponse) Reset() {
 	*x = GetPrivateNetworkResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[88]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5815,7 +6051,7 @@ func (x *GetPrivateNetworkResponse) String() string {
 func (*GetPrivateNetworkResponse) ProtoMessage() {}
 
 func (x *GetPrivateNetworkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[88]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5828,7 +6064,7 @@ func (x *GetPrivateNetworkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPrivateNetworkResponse.ProtoReflect.Descriptor instead.
 func (*GetPrivateNetworkResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{88}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *GetPrivateNetworkResponse) GetPrivateNetwork() *PrivateNetwork {
@@ -5848,7 +6084,7 @@ type ListPrivateNetworksRequest struct {
 
 func (x *ListPrivateNetworksRequest) Reset() {
 	*x = ListPrivateNetworksRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[89]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5860,7 +6096,7 @@ func (x *ListPrivateNetworksRequest) String() string {
 func (*ListPrivateNetworksRequest) ProtoMessage() {}
 
 func (x *ListPrivateNetworksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[89]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5873,7 +6109,7 @@ func (x *ListPrivateNetworksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPrivateNetworksRequest.ProtoReflect.Descriptor instead.
 func (*ListPrivateNetworksRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{89}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *ListPrivateNetworksRequest) GetWorkspaceId() string {
@@ -5892,7 +6128,7 @@ type ListPrivateNetworksResponse struct {
 
 func (x *ListPrivateNetworksResponse) Reset() {
 	*x = ListPrivateNetworksResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[90]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5904,7 +6140,7 @@ func (x *ListPrivateNetworksResponse) String() string {
 func (*ListPrivateNetworksResponse) ProtoMessage() {}
 
 func (x *ListPrivateNetworksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[90]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5917,7 +6153,7 @@ func (x *ListPrivateNetworksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPrivateNetworksResponse.ProtoReflect.Descriptor instead.
 func (*ListPrivateNetworksResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{90}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *ListPrivateNetworksResponse) GetPrivateNetworks() []*PrivateNetwork {
@@ -5938,7 +6174,7 @@ type UpdatePrivateNetworkRequest struct {
 
 func (x *UpdatePrivateNetworkRequest) Reset() {
 	*x = UpdatePrivateNetworkRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[91]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5950,7 +6186,7 @@ func (x *UpdatePrivateNetworkRequest) String() string {
 func (*UpdatePrivateNetworkRequest) ProtoMessage() {}
 
 func (x *UpdatePrivateNetworkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[91]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5963,7 +6199,7 @@ func (x *UpdatePrivateNetworkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePrivateNetworkRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePrivateNetworkRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{91}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *UpdatePrivateNetworkRequest) GetPrivateNetworkId() string {
@@ -5989,7 +6225,7 @@ type UpdatePrivateNetworkResponse struct {
 
 func (x *UpdatePrivateNetworkResponse) Reset() {
 	*x = UpdatePrivateNetworkResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[92]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6001,7 +6237,7 @@ func (x *UpdatePrivateNetworkResponse) String() string {
 func (*UpdatePrivateNetworkResponse) ProtoMessage() {}
 
 func (x *UpdatePrivateNetworkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[92]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6014,7 +6250,7 @@ func (x *UpdatePrivateNetworkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePrivateNetworkResponse.ProtoReflect.Descriptor instead.
 func (*UpdatePrivateNetworkResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{92}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *UpdatePrivateNetworkResponse) GetPrivateNetwork() *PrivateNetwork {
@@ -6033,7 +6269,7 @@ type DeletePrivateNetworkRequest struct {
 
 func (x *DeletePrivateNetworkRequest) Reset() {
 	*x = DeletePrivateNetworkRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[93]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6045,7 +6281,7 @@ func (x *DeletePrivateNetworkRequest) String() string {
 func (*DeletePrivateNetworkRequest) ProtoMessage() {}
 
 func (x *DeletePrivateNetworkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[93]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6058,7 +6294,7 @@ func (x *DeletePrivateNetworkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePrivateNetworkRequest.ProtoReflect.Descriptor instead.
 func (*DeletePrivateNetworkRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{93}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *DeletePrivateNetworkRequest) GetPrivateNetworkId() string {
@@ -6077,7 +6313,7 @@ type DeletePrivateNetworkResponse struct {
 
 func (x *DeletePrivateNetworkResponse) Reset() {
 	*x = DeletePrivateNetworkResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[94]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6089,7 +6325,7 @@ func (x *DeletePrivateNetworkResponse) String() string {
 func (*DeletePrivateNetworkResponse) ProtoMessage() {}
 
 func (x *DeletePrivateNetworkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[94]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6102,7 +6338,7 @@ func (x *DeletePrivateNetworkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePrivateNetworkResponse.ProtoReflect.Descriptor instead.
 func (*DeletePrivateNetworkResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{94}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *DeletePrivateNetworkResponse) GetPrivateNetworkId() string {
@@ -6128,7 +6364,7 @@ type AttachServerToPrivateNetworkRequest struct {
 
 func (x *AttachServerToPrivateNetworkRequest) Reset() {
 	*x = AttachServerToPrivateNetworkRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[95]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6140,7 +6376,7 @@ func (x *AttachServerToPrivateNetworkRequest) String() string {
 func (*AttachServerToPrivateNetworkRequest) ProtoMessage() {}
 
 func (x *AttachServerToPrivateNetworkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[95]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6153,7 +6389,7 @@ func (x *AttachServerToPrivateNetworkRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use AttachServerToPrivateNetworkRequest.ProtoReflect.Descriptor instead.
 func (*AttachServerToPrivateNetworkRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{95}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *AttachServerToPrivateNetworkRequest) GetPrivateNetworkId() string {
@@ -6195,7 +6431,7 @@ type AttachServerToPrivateNetworkResponse struct {
 
 func (x *AttachServerToPrivateNetworkResponse) Reset() {
 	*x = AttachServerToPrivateNetworkResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[96]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6207,7 +6443,7 @@ func (x *AttachServerToPrivateNetworkResponse) String() string {
 func (*AttachServerToPrivateNetworkResponse) ProtoMessage() {}
 
 func (x *AttachServerToPrivateNetworkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[96]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6220,7 +6456,7 @@ func (x *AttachServerToPrivateNetworkResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use AttachServerToPrivateNetworkResponse.ProtoReflect.Descriptor instead.
 func (*AttachServerToPrivateNetworkResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{96}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *AttachServerToPrivateNetworkResponse) GetPrivateNetwork() *PrivateNetwork {
@@ -6254,7 +6490,7 @@ type UpdatePrivateNetworkAttachmentRequest struct {
 
 func (x *UpdatePrivateNetworkAttachmentRequest) Reset() {
 	*x = UpdatePrivateNetworkAttachmentRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[97]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6266,7 +6502,7 @@ func (x *UpdatePrivateNetworkAttachmentRequest) String() string {
 func (*UpdatePrivateNetworkAttachmentRequest) ProtoMessage() {}
 
 func (x *UpdatePrivateNetworkAttachmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[97]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6279,7 +6515,7 @@ func (x *UpdatePrivateNetworkAttachmentRequest) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use UpdatePrivateNetworkAttachmentRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePrivateNetworkAttachmentRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{97}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *UpdatePrivateNetworkAttachmentRequest) GetPrivateNetworkId() string {
@@ -6321,7 +6557,7 @@ type UpdatePrivateNetworkAttachmentResponse struct {
 
 func (x *UpdatePrivateNetworkAttachmentResponse) Reset() {
 	*x = UpdatePrivateNetworkAttachmentResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[98]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6333,7 +6569,7 @@ func (x *UpdatePrivateNetworkAttachmentResponse) String() string {
 func (*UpdatePrivateNetworkAttachmentResponse) ProtoMessage() {}
 
 func (x *UpdatePrivateNetworkAttachmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[98]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6346,7 +6582,7 @@ func (x *UpdatePrivateNetworkAttachmentResponse) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use UpdatePrivateNetworkAttachmentResponse.ProtoReflect.Descriptor instead.
 func (*UpdatePrivateNetworkAttachmentResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{98}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *UpdatePrivateNetworkAttachmentResponse) GetPrivateNetwork() *PrivateNetwork {
@@ -6373,7 +6609,7 @@ type DetachServerFromPrivateNetworkRequest struct {
 
 func (x *DetachServerFromPrivateNetworkRequest) Reset() {
 	*x = DetachServerFromPrivateNetworkRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[99]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6385,7 +6621,7 @@ func (x *DetachServerFromPrivateNetworkRequest) String() string {
 func (*DetachServerFromPrivateNetworkRequest) ProtoMessage() {}
 
 func (x *DetachServerFromPrivateNetworkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[99]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6398,7 +6634,7 @@ func (x *DetachServerFromPrivateNetworkRequest) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use DetachServerFromPrivateNetworkRequest.ProtoReflect.Descriptor instead.
 func (*DetachServerFromPrivateNetworkRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{99}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *DetachServerFromPrivateNetworkRequest) GetPrivateNetworkId() string {
@@ -6424,7 +6660,7 @@ type DetachServerFromPrivateNetworkResponse struct {
 
 func (x *DetachServerFromPrivateNetworkResponse) Reset() {
 	*x = DetachServerFromPrivateNetworkResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[100]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6436,7 +6672,7 @@ func (x *DetachServerFromPrivateNetworkResponse) String() string {
 func (*DetachServerFromPrivateNetworkResponse) ProtoMessage() {}
 
 func (x *DetachServerFromPrivateNetworkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[100]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6449,7 +6685,7 @@ func (x *DetachServerFromPrivateNetworkResponse) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use DetachServerFromPrivateNetworkResponse.ProtoReflect.Descriptor instead.
 func (*DetachServerFromPrivateNetworkResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{100}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *DetachServerFromPrivateNetworkResponse) GetPrivateNetwork() *PrivateNetwork {
@@ -6470,7 +6706,7 @@ type AttachInstallMediaRequest struct {
 
 func (x *AttachInstallMediaRequest) Reset() {
 	*x = AttachInstallMediaRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[101]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6482,7 +6718,7 @@ func (x *AttachInstallMediaRequest) String() string {
 func (*AttachInstallMediaRequest) ProtoMessage() {}
 
 func (x *AttachInstallMediaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[101]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6495,7 +6731,7 @@ func (x *AttachInstallMediaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachInstallMediaRequest.ProtoReflect.Descriptor instead.
 func (*AttachInstallMediaRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{101}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *AttachInstallMediaRequest) GetServerId() string {
@@ -6522,7 +6758,7 @@ type AttachInstallMediaResponse struct {
 
 func (x *AttachInstallMediaResponse) Reset() {
 	*x = AttachInstallMediaResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[102]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6534,7 +6770,7 @@ func (x *AttachInstallMediaResponse) String() string {
 func (*AttachInstallMediaResponse) ProtoMessage() {}
 
 func (x *AttachInstallMediaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[102]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6547,7 +6783,7 @@ func (x *AttachInstallMediaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachInstallMediaResponse.ProtoReflect.Descriptor instead.
 func (*AttachInstallMediaResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{102}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *AttachInstallMediaResponse) GetServer() *Server {
@@ -6567,7 +6803,7 @@ type DetachInstallMediaRequest struct {
 
 func (x *DetachInstallMediaRequest) Reset() {
 	*x = DetachInstallMediaRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[103]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6579,7 +6815,7 @@ func (x *DetachInstallMediaRequest) String() string {
 func (*DetachInstallMediaRequest) ProtoMessage() {}
 
 func (x *DetachInstallMediaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[103]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6592,7 +6828,7 @@ func (x *DetachInstallMediaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DetachInstallMediaRequest.ProtoReflect.Descriptor instead.
 func (*DetachInstallMediaRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{103}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *DetachInstallMediaRequest) GetServerId() string {
@@ -6618,7 +6854,7 @@ type DetachInstallMediaResponse struct {
 
 func (x *DetachInstallMediaResponse) Reset() {
 	*x = DetachInstallMediaResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[104]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6630,7 +6866,7 @@ func (x *DetachInstallMediaResponse) String() string {
 func (*DetachInstallMediaResponse) ProtoMessage() {}
 
 func (x *DetachInstallMediaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[104]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6643,7 +6879,7 @@ func (x *DetachInstallMediaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DetachInstallMediaResponse.ProtoReflect.Descriptor instead.
 func (*DetachInstallMediaResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{104}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *DetachInstallMediaResponse) GetServer() *Server {
@@ -6662,7 +6898,7 @@ type EnableRescueRequest struct {
 
 func (x *EnableRescueRequest) Reset() {
 	*x = EnableRescueRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[105]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6674,7 +6910,7 @@ func (x *EnableRescueRequest) String() string {
 func (*EnableRescueRequest) ProtoMessage() {}
 
 func (x *EnableRescueRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[105]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6687,7 +6923,7 @@ func (x *EnableRescueRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnableRescueRequest.ProtoReflect.Descriptor instead.
 func (*EnableRescueRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{105}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *EnableRescueRequest) GetServerId() string {
@@ -6707,7 +6943,7 @@ type EnableRescueResponse struct {
 
 func (x *EnableRescueResponse) Reset() {
 	*x = EnableRescueResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[106]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6719,7 +6955,7 @@ func (x *EnableRescueResponse) String() string {
 func (*EnableRescueResponse) ProtoMessage() {}
 
 func (x *EnableRescueResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[106]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6732,7 +6968,7 @@ func (x *EnableRescueResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnableRescueResponse.ProtoReflect.Descriptor instead.
 func (*EnableRescueResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{106}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *EnableRescueResponse) GetServer() *Server {
@@ -6751,7 +6987,7 @@ type DisableRescueRequest struct {
 
 func (x *DisableRescueRequest) Reset() {
 	*x = DisableRescueRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[107]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6763,7 +6999,7 @@ func (x *DisableRescueRequest) String() string {
 func (*DisableRescueRequest) ProtoMessage() {}
 
 func (x *DisableRescueRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[107]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6776,7 +7012,7 @@ func (x *DisableRescueRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableRescueRequest.ProtoReflect.Descriptor instead.
 func (*DisableRescueRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{107}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *DisableRescueRequest) GetServerId() string {
@@ -6795,7 +7031,7 @@ type DisableRescueResponse struct {
 
 func (x *DisableRescueResponse) Reset() {
 	*x = DisableRescueResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[108]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6807,7 +7043,7 @@ func (x *DisableRescueResponse) String() string {
 func (*DisableRescueResponse) ProtoMessage() {}
 
 func (x *DisableRescueResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[108]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6820,7 +7056,7 @@ func (x *DisableRescueResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableRescueResponse.ProtoReflect.Descriptor instead.
 func (*DisableRescueResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{108}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *DisableRescueResponse) GetServer() *Server {
@@ -6839,7 +7075,7 @@ type EnableServerBmcRequest struct {
 
 func (x *EnableServerBmcRequest) Reset() {
 	*x = EnableServerBmcRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[109]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6851,7 +7087,7 @@ func (x *EnableServerBmcRequest) String() string {
 func (*EnableServerBmcRequest) ProtoMessage() {}
 
 func (x *EnableServerBmcRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[109]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6864,7 +7100,7 @@ func (x *EnableServerBmcRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnableServerBmcRequest.ProtoReflect.Descriptor instead.
 func (*EnableServerBmcRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{109}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *EnableServerBmcRequest) GetServerId() string {
@@ -6886,7 +7122,7 @@ type EnableServerBmcResponse struct {
 
 func (x *EnableServerBmcResponse) Reset() {
 	*x = EnableServerBmcResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[110]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6898,7 +7134,7 @@ func (x *EnableServerBmcResponse) String() string {
 func (*EnableServerBmcResponse) ProtoMessage() {}
 
 func (x *EnableServerBmcResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[110]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6911,7 +7147,7 @@ func (x *EnableServerBmcResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnableServerBmcResponse.ProtoReflect.Descriptor instead.
 func (*EnableServerBmcResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{110}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *EnableServerBmcResponse) GetServer() *Server {
@@ -6937,7 +7173,7 @@ type RotateServerBmcCredentialRequest struct {
 
 func (x *RotateServerBmcCredentialRequest) Reset() {
 	*x = RotateServerBmcCredentialRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[111]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6949,7 +7185,7 @@ func (x *RotateServerBmcCredentialRequest) String() string {
 func (*RotateServerBmcCredentialRequest) ProtoMessage() {}
 
 func (x *RotateServerBmcCredentialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[111]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6962,7 +7198,7 @@ func (x *RotateServerBmcCredentialRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateServerBmcCredentialRequest.ProtoReflect.Descriptor instead.
 func (*RotateServerBmcCredentialRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{111}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *RotateServerBmcCredentialRequest) GetServerId() string {
@@ -6984,7 +7220,7 @@ type RotateServerBmcCredentialResponse struct {
 
 func (x *RotateServerBmcCredentialResponse) Reset() {
 	*x = RotateServerBmcCredentialResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[112]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6996,7 +7232,7 @@ func (x *RotateServerBmcCredentialResponse) String() string {
 func (*RotateServerBmcCredentialResponse) ProtoMessage() {}
 
 func (x *RotateServerBmcCredentialResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[112]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7009,7 +7245,7 @@ func (x *RotateServerBmcCredentialResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use RotateServerBmcCredentialResponse.ProtoReflect.Descriptor instead.
 func (*RotateServerBmcCredentialResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{112}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *RotateServerBmcCredentialResponse) GetServer() *Server {
@@ -7035,7 +7271,7 @@ type DisableServerBmcRequest struct {
 
 func (x *DisableServerBmcRequest) Reset() {
 	*x = DisableServerBmcRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[113]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7047,7 +7283,7 @@ func (x *DisableServerBmcRequest) String() string {
 func (*DisableServerBmcRequest) ProtoMessage() {}
 
 func (x *DisableServerBmcRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[113]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7060,7 +7296,7 @@ func (x *DisableServerBmcRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableServerBmcRequest.ProtoReflect.Descriptor instead.
 func (*DisableServerBmcRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{113}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *DisableServerBmcRequest) GetServerId() string {
@@ -7080,7 +7316,7 @@ type DisableServerBmcResponse struct {
 
 func (x *DisableServerBmcResponse) Reset() {
 	*x = DisableServerBmcResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[114]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7092,7 +7328,7 @@ func (x *DisableServerBmcResponse) String() string {
 func (*DisableServerBmcResponse) ProtoMessage() {}
 
 func (x *DisableServerBmcResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[114]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7105,7 +7341,7 @@ func (x *DisableServerBmcResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableServerBmcResponse.ProtoReflect.Descriptor instead.
 func (*DisableServerBmcResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{114}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *DisableServerBmcResponse) GetServer() *Server {
@@ -7129,7 +7365,7 @@ type GetServerTrafficRequest struct {
 
 func (x *GetServerTrafficRequest) Reset() {
 	*x = GetServerTrafficRequest{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[115]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7141,7 +7377,7 @@ func (x *GetServerTrafficRequest) String() string {
 func (*GetServerTrafficRequest) ProtoMessage() {}
 
 func (x *GetServerTrafficRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[115]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7154,7 +7390,7 @@ func (x *GetServerTrafficRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetServerTrafficRequest.ProtoReflect.Descriptor instead.
 func (*GetServerTrafficRequest) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{115}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *GetServerTrafficRequest) GetServerId() string {
@@ -7188,7 +7424,7 @@ type GetServerTrafficResponse struct {
 
 func (x *GetServerTrafficResponse) Reset() {
 	*x = GetServerTrafficResponse{}
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[116]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7200,7 +7436,7 @@ func (x *GetServerTrafficResponse) String() string {
 func (*GetServerTrafficResponse) ProtoMessage() {}
 
 func (x *GetServerTrafficResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[116]
+	mi := &file_zonhoren_phron_v1_servers_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7213,7 +7449,7 @@ func (x *GetServerTrafficResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetServerTrafficResponse.ProtoReflect.Descriptor instead.
 func (*GetServerTrafficResponse) Descriptor() ([]byte, []int) {
-	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{116}
+	return file_zonhoren_phron_v1_servers_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *GetServerTrafficResponse) GetBuckets() []*ServerTrafficBucket {
@@ -7235,7 +7471,7 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x05rules\x18\x02 \x01(\v2\".zonhoren.phron.v1.ServerSizeRulesH\x01R\x05rules\x88\x01\x01\x12\x1a\n" +
 	"\bcurrency\x18\x03 \x01(\tR\bcurrencyB\b\n" +
 	"\x06_priceB\b\n" +
-	"\x06_rules\"\x9a\x06\n" +
+	"\x06_rules\"\xc0\x06\n" +
 	"\x12QuoteServerRequest\x121\n" +
 	"\x04size\x18\x01 \x01(\v2\x1d.zonhoren.phron.v1.ServerSizeR\x04size\x123\n" +
 	"\x13operating_system_id\x18\x02 \x01(\tH\x00R\x11operatingSystemId\x88\x01\x01\x12\x1a\n" +
@@ -7253,11 +7489,12 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x11install_media_ids\x18\v \x03(\tR\x0finstallMediaIds\x12=\n" +
 	"\bfirmware\x18\f \x01(\x0e2!.zonhoren.phron.v1.ServerFirmwareR\bfirmware\x12\x15\n" +
 	"\x03tpm\x18\r \x01(\bH\x03R\x03tpm\x88\x01\x01\x12>\n" +
-	"\tdisk_type\x18\x0e \x01(\x0e2!.zonhoren.phron.v1.ServerDiskTypeR\bdiskTypeB\x16\n" +
+	"\tdisk_type\x18\x0e \x01(\x0e2!.zonhoren.phron.v1.ServerDiskTypeR\bdiskType\x12$\n" +
+	"\x0eextra_disk_gib\x18\x0f \x03(\x05R\fextraDiskGibB\x16\n" +
 	"\x14_operating_system_idB\x1d\n" +
 	"\x1b_custom_operating_system_idB\x1e\n" +
 	"\x1c_restore_from_disk_backup_idB\x06\n" +
-	"\x04_tpm\"\xb1\x05\n" +
+	"\x04_tpm\"\xe1\x05\n" +
 	"\x13QuoteServerResponse\x12=\n" +
 	"\x05price\x18\x01 \x01(\v2\".zonhoren.phron.v1.ServerSizePriceH\x00R\x05price\x88\x01\x01\x12@\n" +
 	"\bproblems\x18\x02 \x03(\v2$.zonhoren.phron.v1.ServerSizeProblemR\bproblems\x12\x1d\n" +
@@ -7274,7 +7511,8 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x16own_prefix_coming_back\x18\v \x01(\v2&.zonhoren.phron.v1.OwnPrefixComingBackR\x13ownPrefixComingBack\x125\n" +
 	"\x17own_prefix_switch_price\x18\f \x01(\tR\x14ownPrefixSwitchPrice\x12\x1f\n" +
 	"\vnot_offered\x18\r \x01(\bR\n" +
-	"notOfferedB\b\n" +
+	"notOffered\x12.\n" +
+	"\x13extra_disks_offered\x18\x0e \x01(\bR\x11extraDisksOfferedB\b\n" +
 	"\x06_price\"s\n" +
 	"\x13OwnPrefixComingBack\x12\x16\n" +
 	"\x06prefix\x18\x01 \x01(\tR\x06prefix\x12D\n" +
@@ -7286,7 +7524,7 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x1bListServerLocationsResponse\x129\n" +
 	"\tlocations\x18\x01 \x03(\v2\x1b.zonhoren.phron.v1.LocationR\tlocations\x12@\n" +
 	"\n" +
-	"disk_kinds\x18\x02 \x03(\x0e2!.zonhoren.phron.v1.ServerDiskKindR\tdiskKinds\"\xea\b\n" +
+	"disk_kinds\x18\x02 \x03(\x0e2!.zonhoren.phron.v1.ServerDiskKindR\tdiskKinds\"\x90\t\n" +
 	"\x13CreateServerRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12.\n" +
 	"\x13operating_system_id\x18\x03 \x01(\tR\x11operatingSystemId\x12\x1e\n" +
@@ -7317,7 +7555,8 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x10ipv4_address_ids\x18\x16 \x03(\tR\x0eipv4AddressIds\x120\n" +
 	"\x14fresh_ipv4_addresses\x18\x17 \x01(\bR\x12freshIpv4Addresses\x12(\n" +
 	"\x10fresh_own_prefix\x18\x18 \x01(\bR\x0efreshOwnPrefix\x12>\n" +
-	"\tdisk_type\x18\x19 \x01(\x0e2!.zonhoren.phron.v1.ServerDiskTypeR\bdiskTypeB\x06\n" +
+	"\tdisk_type\x18\x19 \x01(\x0e2!.zonhoren.phron.v1.ServerDiskTypeR\bdiskType\x12$\n" +
+	"\x0eextra_disk_gib\x18\x1a \x03(\x05R\fextraDiskGibB\x06\n" +
 	"\x04_tpmJ\x04\b\x02\x10\x03R\x0eserver_type_id\"\x98\x01\n" +
 	"\x14CreateServerResponse\x121\n" +
 	"\x06server\x18\x01 \x01(\v2\x19.zonhoren.phron.v1.ServerR\x06server\x12M\n" +
@@ -7330,6 +7569,18 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x10GetServerRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\"F\n" +
 	"\x11GetServerResponse\x121\n" +
+	"\x06server\x18\x01 \x01(\v2\x19.zonhoren.phron.v1.ServerR\x06server\"d\n" +
+	"\x14AddServerDiskRequest\x12\x1b\n" +
+	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12\x10\n" +
+	"\x03gib\x18\x02 \x01(\x05R\x03gib\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId\"J\n" +
+	"\x15AddServerDiskResponse\x121\n" +
+	"\x06server\x18\x01 \x01(\v2\x19.zonhoren.phron.v1.ServerR\x06server\"O\n" +
+	"\x17DeleteServerDiskRequest\x12\x1b\n" +
+	"\tserver_id\x18\x01 \x01(\tR\bserverId\x12\x17\n" +
+	"\adisk_id\x18\x02 \x01(\tR\x06diskId\"M\n" +
+	"\x18DeleteServerDiskResponse\x121\n" +
 	"\x06server\x18\x01 \x01(\v2\x19.zonhoren.phron.v1.ServerR\x06server\"f\n" +
 	"\x13DeleteServerRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\tR\bserverId\x122\n" +
@@ -7711,7 +7962,7 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"#SERVER_RESIZE_DIMENSION_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dSERVER_RESIZE_DIMENSION_VCPUS\x10\x01\x12&\n" +
 	"\"SERVER_RESIZE_DIMENSION_MEMORY_GIB\x10\x02\x12$\n" +
-	" SERVER_RESIZE_DIMENSION_DISK_GIB\x10\x032\xe48\n" +
+	" SERVER_RESIZE_DIMENSION_DISK_GIB\x10\x032\xc1:\n" +
 	"\rServerService\x12q\n" +
 	"\x10GetServerPricing\x12*.zonhoren.phron.v1.GetServerPricingRequest\x1a+.zonhoren.phron.v1.GetServerPricingResponse\"\x04\x88\xb5\x18\x01\x12b\n" +
 	"\vQuoteServer\x12%.zonhoren.phron.v1.QuoteServerRequest\x1a&.zonhoren.phron.v1.QuoteServerResponse\"\x04\x88\xb5\x18\x01\x12\x80\x01\n" +
@@ -7721,7 +7972,9 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\fCreateServer\x12&.zonhoren.phron.v1.CreateServerRequest\x1a'.zonhoren.phron.v1.CreateServerResponse\"\x04\x88\xb5\x18\x02\x12b\n" +
 	"\vListServers\x12%.zonhoren.phron.v1.ListServersRequest\x1a&.zonhoren.phron.v1.ListServersResponse\"\x04\x88\xb5\x18\x01\x12\\\n" +
 	"\tGetServer\x12#.zonhoren.phron.v1.GetServerRequest\x1a$.zonhoren.phron.v1.GetServerResponse\"\x04\x88\xb5\x18\x01\x12w\n" +
-	"\x12GetCommitmentOrder\x12,.zonhoren.phron.v1.GetCommitmentOrderRequest\x1a-.zonhoren.phron.v1.GetCommitmentOrderResponse\"\x04\x88\xb5\x18\x01\x12e\n" +
+	"\x12GetCommitmentOrder\x12,.zonhoren.phron.v1.GetCommitmentOrderRequest\x1a-.zonhoren.phron.v1.GetCommitmentOrderResponse\"\x04\x88\xb5\x18\x01\x12h\n" +
+	"\rAddServerDisk\x12'.zonhoren.phron.v1.AddServerDiskRequest\x1a(.zonhoren.phron.v1.AddServerDiskResponse\"\x04\x88\xb5\x18\x02\x12q\n" +
+	"\x10DeleteServerDisk\x12*.zonhoren.phron.v1.DeleteServerDiskRequest\x1a+.zonhoren.phron.v1.DeleteServerDiskResponse\"\x04\x88\xb5\x18\x03\x12e\n" +
 	"\fDeleteServer\x12&.zonhoren.phron.v1.DeleteServerRequest\x1a'.zonhoren.phron.v1.DeleteServerResponse\"\x04\x88\xb5\x18\x03\x12b\n" +
 	"\vStartServer\x12%.zonhoren.phron.v1.StartServerRequest\x1a&.zonhoren.phron.v1.StartServerResponse\"\x04\x88\xb5\x18\x02\x12_\n" +
 	"\n" +
@@ -7787,7 +8040,7 @@ func file_zonhoren_phron_v1_servers_proto_rawDescGZIP() []byte {
 }
 
 var file_zonhoren_phron_v1_servers_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_zonhoren_phron_v1_servers_proto_msgTypes = make([]protoimpl.MessageInfo, 117)
+var file_zonhoren_phron_v1_servers_proto_msgTypes = make([]protoimpl.MessageInfo, 121)
 var file_zonhoren_phron_v1_servers_proto_goTypes = []any{
 	(ServerResizeOutcome)(0),                       // 0: zonhoren.phron.v1.ServerResizeOutcome
 	(ServerResizeDimension)(0),                     // 1: zonhoren.phron.v1.ServerResizeDimension
@@ -7806,374 +8059,384 @@ var file_zonhoren_phron_v1_servers_proto_goTypes = []any{
 	(*ListServersResponse)(nil),                    // 14: zonhoren.phron.v1.ListServersResponse
 	(*GetServerRequest)(nil),                       // 15: zonhoren.phron.v1.GetServerRequest
 	(*GetServerResponse)(nil),                      // 16: zonhoren.phron.v1.GetServerResponse
-	(*DeleteServerRequest)(nil),                    // 17: zonhoren.phron.v1.DeleteServerRequest
-	(*DeleteServerResponse)(nil),                   // 18: zonhoren.phron.v1.DeleteServerResponse
-	(*StartServerRequest)(nil),                     // 19: zonhoren.phron.v1.StartServerRequest
-	(*StartServerResponse)(nil),                    // 20: zonhoren.phron.v1.StartServerResponse
-	(*StopServerRequest)(nil),                      // 21: zonhoren.phron.v1.StopServerRequest
-	(*StopServerResponse)(nil),                     // 22: zonhoren.phron.v1.StopServerResponse
-	(*RebootServerRequest)(nil),                    // 23: zonhoren.phron.v1.RebootServerRequest
-	(*RebootServerResponse)(nil),                   // 24: zonhoren.phron.v1.RebootServerResponse
-	(*ResizeServerRequest)(nil),                    // 25: zonhoren.phron.v1.ResizeServerRequest
-	(*ResizeServerResponse)(nil),                   // 26: zonhoren.phron.v1.ResizeServerResponse
-	(*QuoteServerResizeRequest)(nil),               // 27: zonhoren.phron.v1.QuoteServerResizeRequest
-	(*QuoteServerResizeResponse)(nil),              // 28: zonhoren.phron.v1.QuoteServerResizeResponse
-	(*QuoteServerResizeLimitRequest)(nil),          // 29: zonhoren.phron.v1.QuoteServerResizeLimitRequest
-	(*QuoteServerResizeLimitResponse)(nil),         // 30: zonhoren.phron.v1.QuoteServerResizeLimitResponse
-	(*QuoteServerSeriesChangeRequest)(nil),         // 31: zonhoren.phron.v1.QuoteServerSeriesChangeRequest
-	(*ServerSeriesChangeOption)(nil),               // 32: zonhoren.phron.v1.ServerSeriesChangeOption
-	(*QuoteServerSeriesChangeResponse)(nil),        // 33: zonhoren.phron.v1.QuoteServerSeriesChangeResponse
-	(*ChangeServerSeriesRequest)(nil),              // 34: zonhoren.phron.v1.ChangeServerSeriesRequest
-	(*ChangeServerSeriesResponse)(nil),             // 35: zonhoren.phron.v1.ChangeServerSeriesResponse
-	(*ListSshKeysRequest)(nil),                     // 36: zonhoren.phron.v1.ListSshKeysRequest
-	(*ListSshKeysResponse)(nil),                    // 37: zonhoren.phron.v1.ListSshKeysResponse
-	(*CreateSshKeyRequest)(nil),                    // 38: zonhoren.phron.v1.CreateSshKeyRequest
-	(*CreateSshKeyResponse)(nil),                   // 39: zonhoren.phron.v1.CreateSshKeyResponse
-	(*DeleteSshKeyRequest)(nil),                    // 40: zonhoren.phron.v1.DeleteSshKeyRequest
-	(*DeleteSshKeyResponse)(nil),                   // 41: zonhoren.phron.v1.DeleteSshKeyResponse
-	(*ListIpv4AddressesRequest)(nil),               // 42: zonhoren.phron.v1.ListIpv4AddressesRequest
-	(*ListIpv4AddressesResponse)(nil),              // 43: zonhoren.phron.v1.ListIpv4AddressesResponse
-	(*RecentlyDeletedIpv4Address)(nil),             // 44: zonhoren.phron.v1.RecentlyDeletedIpv4Address
-	(*CreateIpv4AddressRequest)(nil),               // 45: zonhoren.phron.v1.CreateIpv4AddressRequest
-	(*CreateIpv4AddressResponse)(nil),              // 46: zonhoren.phron.v1.CreateIpv4AddressResponse
-	(*DeleteIpv4AddressRequest)(nil),               // 47: zonhoren.phron.v1.DeleteIpv4AddressRequest
-	(*DeleteIpv4AddressResponse)(nil),              // 48: zonhoren.phron.v1.DeleteIpv4AddressResponse
-	(*AttachIpv4AddressRequest)(nil),               // 49: zonhoren.phron.v1.AttachIpv4AddressRequest
-	(*AttachIpv4AddressResponse)(nil),              // 50: zonhoren.phron.v1.AttachIpv4AddressResponse
-	(*DetachIpv4AddressRequest)(nil),               // 51: zonhoren.phron.v1.DetachIpv4AddressRequest
-	(*DetachIpv4AddressResponse)(nil),              // 52: zonhoren.phron.v1.DetachIpv4AddressResponse
-	(*GetIpv4AddressRequest)(nil),                  // 53: zonhoren.phron.v1.GetIpv4AddressRequest
-	(*GetIpv4AddressResponse)(nil),                 // 54: zonhoren.phron.v1.GetIpv4AddressResponse
-	(*SetIpv4AddressReverseDnsRequest)(nil),        // 55: zonhoren.phron.v1.SetIpv4AddressReverseDnsRequest
-	(*SetIpv4AddressReverseDnsResponse)(nil),       // 56: zonhoren.phron.v1.SetIpv4AddressReverseDnsResponse
-	(*SetServerIpv6ReverseDnsRequest)(nil),         // 57: zonhoren.phron.v1.SetServerIpv6ReverseDnsRequest
-	(*SetServerIpv6ReverseDnsResponse)(nil),        // 58: zonhoren.phron.v1.SetServerIpv6ReverseDnsResponse
-	(*GetServerFirewallRequest)(nil),               // 59: zonhoren.phron.v1.GetServerFirewallRequest
-	(*GetServerFirewallResponse)(nil),              // 60: zonhoren.phron.v1.GetServerFirewallResponse
-	(*ReplaceServerFirewallRequest)(nil),           // 61: zonhoren.phron.v1.ReplaceServerFirewallRequest
-	(*ReplaceServerFirewallResponse)(nil),          // 62: zonhoren.phron.v1.ReplaceServerFirewallResponse
-	(*RequestServerMailPortsRequest)(nil),          // 63: zonhoren.phron.v1.RequestServerMailPortsRequest
-	(*RequestServerMailPortsResponse)(nil),         // 64: zonhoren.phron.v1.RequestServerMailPortsResponse
-	(*EnrollServerDiskBackupsRequest)(nil),         // 65: zonhoren.phron.v1.EnrollServerDiskBackupsRequest
-	(*EnrollServerDiskBackupsResponse)(nil),        // 66: zonhoren.phron.v1.EnrollServerDiskBackupsResponse
-	(*UnenrollServerDiskBackupsRequest)(nil),       // 67: zonhoren.phron.v1.UnenrollServerDiskBackupsRequest
-	(*UnenrollServerDiskBackupsResponse)(nil),      // 68: zonhoren.phron.v1.UnenrollServerDiskBackupsResponse
-	(*ListServerDiskBackupsRequest)(nil),           // 69: zonhoren.phron.v1.ListServerDiskBackupsRequest
-	(*ListServerDiskBackupsResponse)(nil),          // 70: zonhoren.phron.v1.ListServerDiskBackupsResponse
-	(*CreateServerDiskBackupRequest)(nil),          // 71: zonhoren.phron.v1.CreateServerDiskBackupRequest
-	(*CreateServerDiskBackupResponse)(nil),         // 72: zonhoren.phron.v1.CreateServerDiskBackupResponse
-	(*DeleteServerDiskBackupRequest)(nil),          // 73: zonhoren.phron.v1.DeleteServerDiskBackupRequest
-	(*DeleteServerDiskBackupResponse)(nil),         // 74: zonhoren.phron.v1.DeleteServerDiskBackupResponse
-	(*RestoreServerDiskRequest)(nil),               // 75: zonhoren.phron.v1.RestoreServerDiskRequest
-	(*RestoreServerDiskResponse)(nil),              // 76: zonhoren.phron.v1.RestoreServerDiskResponse
-	(*CreateCustomOperatingSystemRequest)(nil),     // 77: zonhoren.phron.v1.CreateCustomOperatingSystemRequest
-	(*CreateCustomOperatingSystemResponse)(nil),    // 78: zonhoren.phron.v1.CreateCustomOperatingSystemResponse
-	(*GetCustomOperatingSystemRequest)(nil),        // 79: zonhoren.phron.v1.GetCustomOperatingSystemRequest
-	(*GetCustomOperatingSystemResponse)(nil),       // 80: zonhoren.phron.v1.GetCustomOperatingSystemResponse
-	(*ListCustomOperatingSystemsRequest)(nil),      // 81: zonhoren.phron.v1.ListCustomOperatingSystemsRequest
-	(*ListCustomOperatingSystemsResponse)(nil),     // 82: zonhoren.phron.v1.ListCustomOperatingSystemsResponse
-	(*UpdateCustomOperatingSystemRequest)(nil),     // 83: zonhoren.phron.v1.UpdateCustomOperatingSystemRequest
-	(*UpdateCustomOperatingSystemResponse)(nil),    // 84: zonhoren.phron.v1.UpdateCustomOperatingSystemResponse
-	(*DeleteCustomOperatingSystemRequest)(nil),     // 85: zonhoren.phron.v1.DeleteCustomOperatingSystemRequest
-	(*DeleteCustomOperatingSystemResponse)(nil),    // 86: zonhoren.phron.v1.DeleteCustomOperatingSystemResponse
-	(*CreatePrivateNetworkRequest)(nil),            // 87: zonhoren.phron.v1.CreatePrivateNetworkRequest
-	(*CreatePrivateNetworkResponse)(nil),           // 88: zonhoren.phron.v1.CreatePrivateNetworkResponse
-	(*GetPrivateNetworkRequest)(nil),               // 89: zonhoren.phron.v1.GetPrivateNetworkRequest
-	(*GetPrivateNetworkResponse)(nil),              // 90: zonhoren.phron.v1.GetPrivateNetworkResponse
-	(*ListPrivateNetworksRequest)(nil),             // 91: zonhoren.phron.v1.ListPrivateNetworksRequest
-	(*ListPrivateNetworksResponse)(nil),            // 92: zonhoren.phron.v1.ListPrivateNetworksResponse
-	(*UpdatePrivateNetworkRequest)(nil),            // 93: zonhoren.phron.v1.UpdatePrivateNetworkRequest
-	(*UpdatePrivateNetworkResponse)(nil),           // 94: zonhoren.phron.v1.UpdatePrivateNetworkResponse
-	(*DeletePrivateNetworkRequest)(nil),            // 95: zonhoren.phron.v1.DeletePrivateNetworkRequest
-	(*DeletePrivateNetworkResponse)(nil),           // 96: zonhoren.phron.v1.DeletePrivateNetworkResponse
-	(*AttachServerToPrivateNetworkRequest)(nil),    // 97: zonhoren.phron.v1.AttachServerToPrivateNetworkRequest
-	(*AttachServerToPrivateNetworkResponse)(nil),   // 98: zonhoren.phron.v1.AttachServerToPrivateNetworkResponse
-	(*UpdatePrivateNetworkAttachmentRequest)(nil),  // 99: zonhoren.phron.v1.UpdatePrivateNetworkAttachmentRequest
-	(*UpdatePrivateNetworkAttachmentResponse)(nil), // 100: zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse
-	(*DetachServerFromPrivateNetworkRequest)(nil),  // 101: zonhoren.phron.v1.DetachServerFromPrivateNetworkRequest
-	(*DetachServerFromPrivateNetworkResponse)(nil), // 102: zonhoren.phron.v1.DetachServerFromPrivateNetworkResponse
-	(*AttachInstallMediaRequest)(nil),              // 103: zonhoren.phron.v1.AttachInstallMediaRequest
-	(*AttachInstallMediaResponse)(nil),             // 104: zonhoren.phron.v1.AttachInstallMediaResponse
-	(*DetachInstallMediaRequest)(nil),              // 105: zonhoren.phron.v1.DetachInstallMediaRequest
-	(*DetachInstallMediaResponse)(nil),             // 106: zonhoren.phron.v1.DetachInstallMediaResponse
-	(*EnableRescueRequest)(nil),                    // 107: zonhoren.phron.v1.EnableRescueRequest
-	(*EnableRescueResponse)(nil),                   // 108: zonhoren.phron.v1.EnableRescueResponse
-	(*DisableRescueRequest)(nil),                   // 109: zonhoren.phron.v1.DisableRescueRequest
-	(*DisableRescueResponse)(nil),                  // 110: zonhoren.phron.v1.DisableRescueResponse
-	(*EnableServerBmcRequest)(nil),                 // 111: zonhoren.phron.v1.EnableServerBmcRequest
-	(*EnableServerBmcResponse)(nil),                // 112: zonhoren.phron.v1.EnableServerBmcResponse
-	(*RotateServerBmcCredentialRequest)(nil),       // 113: zonhoren.phron.v1.RotateServerBmcCredentialRequest
-	(*RotateServerBmcCredentialResponse)(nil),      // 114: zonhoren.phron.v1.RotateServerBmcCredentialResponse
-	(*DisableServerBmcRequest)(nil),                // 115: zonhoren.phron.v1.DisableServerBmcRequest
-	(*DisableServerBmcResponse)(nil),               // 116: zonhoren.phron.v1.DisableServerBmcResponse
-	(*GetServerTrafficRequest)(nil),                // 117: zonhoren.phron.v1.GetServerTrafficRequest
-	(*GetServerTrafficResponse)(nil),               // 118: zonhoren.phron.v1.GetServerTrafficResponse
-	(*ServerPrice)(nil),                            // 119: zonhoren.phron.v1.ServerPrice
-	(*ServerSizeRules)(nil),                        // 120: zonhoren.phron.v1.ServerSizeRules
-	(*ServerSize)(nil),                             // 121: zonhoren.phron.v1.ServerSize
-	(ServerUplink)(0),                              // 122: zonhoren.phron.v1.ServerUplink
-	(ServerDiskKind)(0),                            // 123: zonhoren.phron.v1.ServerDiskKind
-	(ServerFirmware)(0),                            // 124: zonhoren.phron.v1.ServerFirmware
-	(ServerDiskType)(0),                            // 125: zonhoren.phron.v1.ServerDiskType
-	(*ServerSizePrice)(nil),                        // 126: zonhoren.phron.v1.ServerSizePrice
-	(*ServerSizeProblem)(nil),                      // 127: zonhoren.phron.v1.ServerSizeProblem
-	(*ServerSeries)(nil),                           // 128: zonhoren.phron.v1.ServerSeries
-	(*timestamppb.Timestamp)(nil),                  // 129: google.protobuf.Timestamp
-	(*OperatingSystem)(nil),                        // 130: zonhoren.phron.v1.OperatingSystem
-	(*Location)(nil),                               // 131: zonhoren.phron.v1.Location
-	(*ServerCommitmentChoice)(nil),                 // 132: zonhoren.phron.v1.ServerCommitmentChoice
-	(*Server)(nil),                                 // 133: zonhoren.phron.v1.Server
-	(*CommitmentOrder)(nil),                        // 134: zonhoren.phron.v1.CommitmentOrder
-	(*SshKey)(nil),                                 // 135: zonhoren.phron.v1.SshKey
-	(*Ipv4Address)(nil),                            // 136: zonhoren.phron.v1.Ipv4Address
-	(*ServerFirewall)(nil),                         // 137: zonhoren.phron.v1.ServerFirewall
-	(*ServerFirewallRule)(nil),                     // 138: zonhoren.phron.v1.ServerFirewallRule
-	(ServerFirewallAction)(0),                      // 139: zonhoren.phron.v1.ServerFirewallAction
-	(*ServerDiskBackup)(nil),                       // 140: zonhoren.phron.v1.ServerDiskBackup
-	(*ServerDiskBackupLimits)(nil),                 // 141: zonhoren.phron.v1.ServerDiskBackupLimits
-	(*CustomOperatingSystemDiskBackupSource)(nil),  // 142: zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
-	(*CustomOperatingSystemBucketSource)(nil),      // 143: zonhoren.phron.v1.CustomOperatingSystemBucketSource
-	(*CustomOperatingSystemUrlSource)(nil),         // 144: zonhoren.phron.v1.CustomOperatingSystemUrlSource
-	(CustomOperatingSystemKind)(0),                 // 145: zonhoren.phron.v1.CustomOperatingSystemKind
-	(*CustomOperatingSystem)(nil),                  // 146: zonhoren.phron.v1.CustomOperatingSystem
-	(*PrivateNetwork)(nil),                         // 147: zonhoren.phron.v1.PrivateNetwork
-	(*PrivateNetworkMember)(nil),                   // 148: zonhoren.phron.v1.PrivateNetworkMember
-	(*ServerTrafficBucket)(nil),                    // 149: zonhoren.phron.v1.ServerTrafficBucket
-	(*QuoteServerCommitmentRequest)(nil),           // 150: zonhoren.phron.v1.QuoteServerCommitmentRequest
-	(*GetCommitmentOrderRequest)(nil),              // 151: zonhoren.phron.v1.GetCommitmentOrderRequest
-	(*QuoteServerCommitmentResponse)(nil),          // 152: zonhoren.phron.v1.QuoteServerCommitmentResponse
-	(*GetCommitmentOrderResponse)(nil),             // 153: zonhoren.phron.v1.GetCommitmentOrderResponse
+	(*AddServerDiskRequest)(nil),                   // 17: zonhoren.phron.v1.AddServerDiskRequest
+	(*AddServerDiskResponse)(nil),                  // 18: zonhoren.phron.v1.AddServerDiskResponse
+	(*DeleteServerDiskRequest)(nil),                // 19: zonhoren.phron.v1.DeleteServerDiskRequest
+	(*DeleteServerDiskResponse)(nil),               // 20: zonhoren.phron.v1.DeleteServerDiskResponse
+	(*DeleteServerRequest)(nil),                    // 21: zonhoren.phron.v1.DeleteServerRequest
+	(*DeleteServerResponse)(nil),                   // 22: zonhoren.phron.v1.DeleteServerResponse
+	(*StartServerRequest)(nil),                     // 23: zonhoren.phron.v1.StartServerRequest
+	(*StartServerResponse)(nil),                    // 24: zonhoren.phron.v1.StartServerResponse
+	(*StopServerRequest)(nil),                      // 25: zonhoren.phron.v1.StopServerRequest
+	(*StopServerResponse)(nil),                     // 26: zonhoren.phron.v1.StopServerResponse
+	(*RebootServerRequest)(nil),                    // 27: zonhoren.phron.v1.RebootServerRequest
+	(*RebootServerResponse)(nil),                   // 28: zonhoren.phron.v1.RebootServerResponse
+	(*ResizeServerRequest)(nil),                    // 29: zonhoren.phron.v1.ResizeServerRequest
+	(*ResizeServerResponse)(nil),                   // 30: zonhoren.phron.v1.ResizeServerResponse
+	(*QuoteServerResizeRequest)(nil),               // 31: zonhoren.phron.v1.QuoteServerResizeRequest
+	(*QuoteServerResizeResponse)(nil),              // 32: zonhoren.phron.v1.QuoteServerResizeResponse
+	(*QuoteServerResizeLimitRequest)(nil),          // 33: zonhoren.phron.v1.QuoteServerResizeLimitRequest
+	(*QuoteServerResizeLimitResponse)(nil),         // 34: zonhoren.phron.v1.QuoteServerResizeLimitResponse
+	(*QuoteServerSeriesChangeRequest)(nil),         // 35: zonhoren.phron.v1.QuoteServerSeriesChangeRequest
+	(*ServerSeriesChangeOption)(nil),               // 36: zonhoren.phron.v1.ServerSeriesChangeOption
+	(*QuoteServerSeriesChangeResponse)(nil),        // 37: zonhoren.phron.v1.QuoteServerSeriesChangeResponse
+	(*ChangeServerSeriesRequest)(nil),              // 38: zonhoren.phron.v1.ChangeServerSeriesRequest
+	(*ChangeServerSeriesResponse)(nil),             // 39: zonhoren.phron.v1.ChangeServerSeriesResponse
+	(*ListSshKeysRequest)(nil),                     // 40: zonhoren.phron.v1.ListSshKeysRequest
+	(*ListSshKeysResponse)(nil),                    // 41: zonhoren.phron.v1.ListSshKeysResponse
+	(*CreateSshKeyRequest)(nil),                    // 42: zonhoren.phron.v1.CreateSshKeyRequest
+	(*CreateSshKeyResponse)(nil),                   // 43: zonhoren.phron.v1.CreateSshKeyResponse
+	(*DeleteSshKeyRequest)(nil),                    // 44: zonhoren.phron.v1.DeleteSshKeyRequest
+	(*DeleteSshKeyResponse)(nil),                   // 45: zonhoren.phron.v1.DeleteSshKeyResponse
+	(*ListIpv4AddressesRequest)(nil),               // 46: zonhoren.phron.v1.ListIpv4AddressesRequest
+	(*ListIpv4AddressesResponse)(nil),              // 47: zonhoren.phron.v1.ListIpv4AddressesResponse
+	(*RecentlyDeletedIpv4Address)(nil),             // 48: zonhoren.phron.v1.RecentlyDeletedIpv4Address
+	(*CreateIpv4AddressRequest)(nil),               // 49: zonhoren.phron.v1.CreateIpv4AddressRequest
+	(*CreateIpv4AddressResponse)(nil),              // 50: zonhoren.phron.v1.CreateIpv4AddressResponse
+	(*DeleteIpv4AddressRequest)(nil),               // 51: zonhoren.phron.v1.DeleteIpv4AddressRequest
+	(*DeleteIpv4AddressResponse)(nil),              // 52: zonhoren.phron.v1.DeleteIpv4AddressResponse
+	(*AttachIpv4AddressRequest)(nil),               // 53: zonhoren.phron.v1.AttachIpv4AddressRequest
+	(*AttachIpv4AddressResponse)(nil),              // 54: zonhoren.phron.v1.AttachIpv4AddressResponse
+	(*DetachIpv4AddressRequest)(nil),               // 55: zonhoren.phron.v1.DetachIpv4AddressRequest
+	(*DetachIpv4AddressResponse)(nil),              // 56: zonhoren.phron.v1.DetachIpv4AddressResponse
+	(*GetIpv4AddressRequest)(nil),                  // 57: zonhoren.phron.v1.GetIpv4AddressRequest
+	(*GetIpv4AddressResponse)(nil),                 // 58: zonhoren.phron.v1.GetIpv4AddressResponse
+	(*SetIpv4AddressReverseDnsRequest)(nil),        // 59: zonhoren.phron.v1.SetIpv4AddressReverseDnsRequest
+	(*SetIpv4AddressReverseDnsResponse)(nil),       // 60: zonhoren.phron.v1.SetIpv4AddressReverseDnsResponse
+	(*SetServerIpv6ReverseDnsRequest)(nil),         // 61: zonhoren.phron.v1.SetServerIpv6ReverseDnsRequest
+	(*SetServerIpv6ReverseDnsResponse)(nil),        // 62: zonhoren.phron.v1.SetServerIpv6ReverseDnsResponse
+	(*GetServerFirewallRequest)(nil),               // 63: zonhoren.phron.v1.GetServerFirewallRequest
+	(*GetServerFirewallResponse)(nil),              // 64: zonhoren.phron.v1.GetServerFirewallResponse
+	(*ReplaceServerFirewallRequest)(nil),           // 65: zonhoren.phron.v1.ReplaceServerFirewallRequest
+	(*ReplaceServerFirewallResponse)(nil),          // 66: zonhoren.phron.v1.ReplaceServerFirewallResponse
+	(*RequestServerMailPortsRequest)(nil),          // 67: zonhoren.phron.v1.RequestServerMailPortsRequest
+	(*RequestServerMailPortsResponse)(nil),         // 68: zonhoren.phron.v1.RequestServerMailPortsResponse
+	(*EnrollServerDiskBackupsRequest)(nil),         // 69: zonhoren.phron.v1.EnrollServerDiskBackupsRequest
+	(*EnrollServerDiskBackupsResponse)(nil),        // 70: zonhoren.phron.v1.EnrollServerDiskBackupsResponse
+	(*UnenrollServerDiskBackupsRequest)(nil),       // 71: zonhoren.phron.v1.UnenrollServerDiskBackupsRequest
+	(*UnenrollServerDiskBackupsResponse)(nil),      // 72: zonhoren.phron.v1.UnenrollServerDiskBackupsResponse
+	(*ListServerDiskBackupsRequest)(nil),           // 73: zonhoren.phron.v1.ListServerDiskBackupsRequest
+	(*ListServerDiskBackupsResponse)(nil),          // 74: zonhoren.phron.v1.ListServerDiskBackupsResponse
+	(*CreateServerDiskBackupRequest)(nil),          // 75: zonhoren.phron.v1.CreateServerDiskBackupRequest
+	(*CreateServerDiskBackupResponse)(nil),         // 76: zonhoren.phron.v1.CreateServerDiskBackupResponse
+	(*DeleteServerDiskBackupRequest)(nil),          // 77: zonhoren.phron.v1.DeleteServerDiskBackupRequest
+	(*DeleteServerDiskBackupResponse)(nil),         // 78: zonhoren.phron.v1.DeleteServerDiskBackupResponse
+	(*RestoreServerDiskRequest)(nil),               // 79: zonhoren.phron.v1.RestoreServerDiskRequest
+	(*RestoreServerDiskResponse)(nil),              // 80: zonhoren.phron.v1.RestoreServerDiskResponse
+	(*CreateCustomOperatingSystemRequest)(nil),     // 81: zonhoren.phron.v1.CreateCustomOperatingSystemRequest
+	(*CreateCustomOperatingSystemResponse)(nil),    // 82: zonhoren.phron.v1.CreateCustomOperatingSystemResponse
+	(*GetCustomOperatingSystemRequest)(nil),        // 83: zonhoren.phron.v1.GetCustomOperatingSystemRequest
+	(*GetCustomOperatingSystemResponse)(nil),       // 84: zonhoren.phron.v1.GetCustomOperatingSystemResponse
+	(*ListCustomOperatingSystemsRequest)(nil),      // 85: zonhoren.phron.v1.ListCustomOperatingSystemsRequest
+	(*ListCustomOperatingSystemsResponse)(nil),     // 86: zonhoren.phron.v1.ListCustomOperatingSystemsResponse
+	(*UpdateCustomOperatingSystemRequest)(nil),     // 87: zonhoren.phron.v1.UpdateCustomOperatingSystemRequest
+	(*UpdateCustomOperatingSystemResponse)(nil),    // 88: zonhoren.phron.v1.UpdateCustomOperatingSystemResponse
+	(*DeleteCustomOperatingSystemRequest)(nil),     // 89: zonhoren.phron.v1.DeleteCustomOperatingSystemRequest
+	(*DeleteCustomOperatingSystemResponse)(nil),    // 90: zonhoren.phron.v1.DeleteCustomOperatingSystemResponse
+	(*CreatePrivateNetworkRequest)(nil),            // 91: zonhoren.phron.v1.CreatePrivateNetworkRequest
+	(*CreatePrivateNetworkResponse)(nil),           // 92: zonhoren.phron.v1.CreatePrivateNetworkResponse
+	(*GetPrivateNetworkRequest)(nil),               // 93: zonhoren.phron.v1.GetPrivateNetworkRequest
+	(*GetPrivateNetworkResponse)(nil),              // 94: zonhoren.phron.v1.GetPrivateNetworkResponse
+	(*ListPrivateNetworksRequest)(nil),             // 95: zonhoren.phron.v1.ListPrivateNetworksRequest
+	(*ListPrivateNetworksResponse)(nil),            // 96: zonhoren.phron.v1.ListPrivateNetworksResponse
+	(*UpdatePrivateNetworkRequest)(nil),            // 97: zonhoren.phron.v1.UpdatePrivateNetworkRequest
+	(*UpdatePrivateNetworkResponse)(nil),           // 98: zonhoren.phron.v1.UpdatePrivateNetworkResponse
+	(*DeletePrivateNetworkRequest)(nil),            // 99: zonhoren.phron.v1.DeletePrivateNetworkRequest
+	(*DeletePrivateNetworkResponse)(nil),           // 100: zonhoren.phron.v1.DeletePrivateNetworkResponse
+	(*AttachServerToPrivateNetworkRequest)(nil),    // 101: zonhoren.phron.v1.AttachServerToPrivateNetworkRequest
+	(*AttachServerToPrivateNetworkResponse)(nil),   // 102: zonhoren.phron.v1.AttachServerToPrivateNetworkResponse
+	(*UpdatePrivateNetworkAttachmentRequest)(nil),  // 103: zonhoren.phron.v1.UpdatePrivateNetworkAttachmentRequest
+	(*UpdatePrivateNetworkAttachmentResponse)(nil), // 104: zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse
+	(*DetachServerFromPrivateNetworkRequest)(nil),  // 105: zonhoren.phron.v1.DetachServerFromPrivateNetworkRequest
+	(*DetachServerFromPrivateNetworkResponse)(nil), // 106: zonhoren.phron.v1.DetachServerFromPrivateNetworkResponse
+	(*AttachInstallMediaRequest)(nil),              // 107: zonhoren.phron.v1.AttachInstallMediaRequest
+	(*AttachInstallMediaResponse)(nil),             // 108: zonhoren.phron.v1.AttachInstallMediaResponse
+	(*DetachInstallMediaRequest)(nil),              // 109: zonhoren.phron.v1.DetachInstallMediaRequest
+	(*DetachInstallMediaResponse)(nil),             // 110: zonhoren.phron.v1.DetachInstallMediaResponse
+	(*EnableRescueRequest)(nil),                    // 111: zonhoren.phron.v1.EnableRescueRequest
+	(*EnableRescueResponse)(nil),                   // 112: zonhoren.phron.v1.EnableRescueResponse
+	(*DisableRescueRequest)(nil),                   // 113: zonhoren.phron.v1.DisableRescueRequest
+	(*DisableRescueResponse)(nil),                  // 114: zonhoren.phron.v1.DisableRescueResponse
+	(*EnableServerBmcRequest)(nil),                 // 115: zonhoren.phron.v1.EnableServerBmcRequest
+	(*EnableServerBmcResponse)(nil),                // 116: zonhoren.phron.v1.EnableServerBmcResponse
+	(*RotateServerBmcCredentialRequest)(nil),       // 117: zonhoren.phron.v1.RotateServerBmcCredentialRequest
+	(*RotateServerBmcCredentialResponse)(nil),      // 118: zonhoren.phron.v1.RotateServerBmcCredentialResponse
+	(*DisableServerBmcRequest)(nil),                // 119: zonhoren.phron.v1.DisableServerBmcRequest
+	(*DisableServerBmcResponse)(nil),               // 120: zonhoren.phron.v1.DisableServerBmcResponse
+	(*GetServerTrafficRequest)(nil),                // 121: zonhoren.phron.v1.GetServerTrafficRequest
+	(*GetServerTrafficResponse)(nil),               // 122: zonhoren.phron.v1.GetServerTrafficResponse
+	(*ServerPrice)(nil),                            // 123: zonhoren.phron.v1.ServerPrice
+	(*ServerSizeRules)(nil),                        // 124: zonhoren.phron.v1.ServerSizeRules
+	(*ServerSize)(nil),                             // 125: zonhoren.phron.v1.ServerSize
+	(ServerUplink)(0),                              // 126: zonhoren.phron.v1.ServerUplink
+	(ServerDiskKind)(0),                            // 127: zonhoren.phron.v1.ServerDiskKind
+	(ServerFirmware)(0),                            // 128: zonhoren.phron.v1.ServerFirmware
+	(ServerDiskType)(0),                            // 129: zonhoren.phron.v1.ServerDiskType
+	(*ServerSizePrice)(nil),                        // 130: zonhoren.phron.v1.ServerSizePrice
+	(*ServerSizeProblem)(nil),                      // 131: zonhoren.phron.v1.ServerSizeProblem
+	(*ServerSeries)(nil),                           // 132: zonhoren.phron.v1.ServerSeries
+	(*timestamppb.Timestamp)(nil),                  // 133: google.protobuf.Timestamp
+	(*OperatingSystem)(nil),                        // 134: zonhoren.phron.v1.OperatingSystem
+	(*Location)(nil),                               // 135: zonhoren.phron.v1.Location
+	(*ServerCommitmentChoice)(nil),                 // 136: zonhoren.phron.v1.ServerCommitmentChoice
+	(*Server)(nil),                                 // 137: zonhoren.phron.v1.Server
+	(*CommitmentOrder)(nil),                        // 138: zonhoren.phron.v1.CommitmentOrder
+	(*SshKey)(nil),                                 // 139: zonhoren.phron.v1.SshKey
+	(*Ipv4Address)(nil),                            // 140: zonhoren.phron.v1.Ipv4Address
+	(*ServerFirewall)(nil),                         // 141: zonhoren.phron.v1.ServerFirewall
+	(*ServerFirewallRule)(nil),                     // 142: zonhoren.phron.v1.ServerFirewallRule
+	(ServerFirewallAction)(0),                      // 143: zonhoren.phron.v1.ServerFirewallAction
+	(*ServerDiskBackup)(nil),                       // 144: zonhoren.phron.v1.ServerDiskBackup
+	(*ServerDiskBackupLimits)(nil),                 // 145: zonhoren.phron.v1.ServerDiskBackupLimits
+	(*CustomOperatingSystemDiskBackupSource)(nil),  // 146: zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
+	(*CustomOperatingSystemBucketSource)(nil),      // 147: zonhoren.phron.v1.CustomOperatingSystemBucketSource
+	(*CustomOperatingSystemUrlSource)(nil),         // 148: zonhoren.phron.v1.CustomOperatingSystemUrlSource
+	(CustomOperatingSystemKind)(0),                 // 149: zonhoren.phron.v1.CustomOperatingSystemKind
+	(*CustomOperatingSystem)(nil),                  // 150: zonhoren.phron.v1.CustomOperatingSystem
+	(*PrivateNetwork)(nil),                         // 151: zonhoren.phron.v1.PrivateNetwork
+	(*PrivateNetworkMember)(nil),                   // 152: zonhoren.phron.v1.PrivateNetworkMember
+	(*ServerTrafficBucket)(nil),                    // 153: zonhoren.phron.v1.ServerTrafficBucket
+	(*QuoteServerCommitmentRequest)(nil),           // 154: zonhoren.phron.v1.QuoteServerCommitmentRequest
+	(*GetCommitmentOrderRequest)(nil),              // 155: zonhoren.phron.v1.GetCommitmentOrderRequest
+	(*QuoteServerCommitmentResponse)(nil),          // 156: zonhoren.phron.v1.QuoteServerCommitmentResponse
+	(*GetCommitmentOrderResponse)(nil),             // 157: zonhoren.phron.v1.GetCommitmentOrderResponse
 }
 var file_zonhoren_phron_v1_servers_proto_depIdxs = []int32{
-	119, // 0: zonhoren.phron.v1.GetServerPricingResponse.price:type_name -> zonhoren.phron.v1.ServerPrice
-	120, // 1: zonhoren.phron.v1.GetServerPricingResponse.rules:type_name -> zonhoren.phron.v1.ServerSizeRules
-	121, // 2: zonhoren.phron.v1.QuoteServerRequest.size:type_name -> zonhoren.phron.v1.ServerSize
-	122, // 3: zonhoren.phron.v1.QuoteServerRequest.uplink:type_name -> zonhoren.phron.v1.ServerUplink
-	123, // 4: zonhoren.phron.v1.QuoteServerRequest.disk_kind:type_name -> zonhoren.phron.v1.ServerDiskKind
-	124, // 5: zonhoren.phron.v1.QuoteServerRequest.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
-	125, // 6: zonhoren.phron.v1.QuoteServerRequest.disk_type:type_name -> zonhoren.phron.v1.ServerDiskType
-	126, // 7: zonhoren.phron.v1.QuoteServerResponse.price:type_name -> zonhoren.phron.v1.ServerSizePrice
-	127, // 8: zonhoren.phron.v1.QuoteServerResponse.problems:type_name -> zonhoren.phron.v1.ServerSizeProblem
-	128, // 9: zonhoren.phron.v1.QuoteServerResponse.series:type_name -> zonhoren.phron.v1.ServerSeries
-	122, // 10: zonhoren.phron.v1.QuoteServerResponse.uplink:type_name -> zonhoren.phron.v1.ServerUplink
+	123, // 0: zonhoren.phron.v1.GetServerPricingResponse.price:type_name -> zonhoren.phron.v1.ServerPrice
+	124, // 1: zonhoren.phron.v1.GetServerPricingResponse.rules:type_name -> zonhoren.phron.v1.ServerSizeRules
+	125, // 2: zonhoren.phron.v1.QuoteServerRequest.size:type_name -> zonhoren.phron.v1.ServerSize
+	126, // 3: zonhoren.phron.v1.QuoteServerRequest.uplink:type_name -> zonhoren.phron.v1.ServerUplink
+	127, // 4: zonhoren.phron.v1.QuoteServerRequest.disk_kind:type_name -> zonhoren.phron.v1.ServerDiskKind
+	128, // 5: zonhoren.phron.v1.QuoteServerRequest.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
+	129, // 6: zonhoren.phron.v1.QuoteServerRequest.disk_type:type_name -> zonhoren.phron.v1.ServerDiskType
+	130, // 7: zonhoren.phron.v1.QuoteServerResponse.price:type_name -> zonhoren.phron.v1.ServerSizePrice
+	131, // 8: zonhoren.phron.v1.QuoteServerResponse.problems:type_name -> zonhoren.phron.v1.ServerSizeProblem
+	132, // 9: zonhoren.phron.v1.QuoteServerResponse.series:type_name -> zonhoren.phron.v1.ServerSeries
+	126, // 10: zonhoren.phron.v1.QuoteServerResponse.uplink:type_name -> zonhoren.phron.v1.ServerUplink
 	6,   // 11: zonhoren.phron.v1.QuoteServerResponse.own_prefix_coming_back:type_name -> zonhoren.phron.v1.OwnPrefixComingBack
-	129, // 12: zonhoren.phron.v1.OwnPrefixComingBack.comes_back_until:type_name -> google.protobuf.Timestamp
-	130, // 13: zonhoren.phron.v1.ListOperatingSystemsResponse.operating_systems:type_name -> zonhoren.phron.v1.OperatingSystem
-	131, // 14: zonhoren.phron.v1.ListServerLocationsResponse.locations:type_name -> zonhoren.phron.v1.Location
-	123, // 15: zonhoren.phron.v1.ListServerLocationsResponse.disk_kinds:type_name -> zonhoren.phron.v1.ServerDiskKind
-	121, // 16: zonhoren.phron.v1.CreateServerRequest.size:type_name -> zonhoren.phron.v1.ServerSize
-	132, // 17: zonhoren.phron.v1.CreateServerRequest.commitment:type_name -> zonhoren.phron.v1.ServerCommitmentChoice
-	122, // 18: zonhoren.phron.v1.CreateServerRequest.uplink:type_name -> zonhoren.phron.v1.ServerUplink
-	124, // 19: zonhoren.phron.v1.CreateServerRequest.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
-	123, // 20: zonhoren.phron.v1.CreateServerRequest.disk_kind:type_name -> zonhoren.phron.v1.ServerDiskKind
-	125, // 21: zonhoren.phron.v1.CreateServerRequest.disk_type:type_name -> zonhoren.phron.v1.ServerDiskType
-	133, // 22: zonhoren.phron.v1.CreateServerResponse.server:type_name -> zonhoren.phron.v1.Server
-	134, // 23: zonhoren.phron.v1.CreateServerResponse.commitment_order:type_name -> zonhoren.phron.v1.CommitmentOrder
-	133, // 24: zonhoren.phron.v1.ListServersResponse.servers:type_name -> zonhoren.phron.v1.Server
-	133, // 25: zonhoren.phron.v1.GetServerResponse.server:type_name -> zonhoren.phron.v1.Server
-	133, // 26: zonhoren.phron.v1.DeleteServerResponse.server:type_name -> zonhoren.phron.v1.Server
-	133, // 27: zonhoren.phron.v1.StartServerResponse.server:type_name -> zonhoren.phron.v1.Server
-	133, // 28: zonhoren.phron.v1.StopServerResponse.server:type_name -> zonhoren.phron.v1.Server
-	133, // 29: zonhoren.phron.v1.RebootServerResponse.server:type_name -> zonhoren.phron.v1.Server
-	121, // 30: zonhoren.phron.v1.ResizeServerRequest.size:type_name -> zonhoren.phron.v1.ServerSize
-	132, // 31: zonhoren.phron.v1.ResizeServerRequest.commitment:type_name -> zonhoren.phron.v1.ServerCommitmentChoice
-	122, // 32: zonhoren.phron.v1.ResizeServerRequest.uplink:type_name -> zonhoren.phron.v1.ServerUplink
-	133, // 33: zonhoren.phron.v1.ResizeServerResponse.server:type_name -> zonhoren.phron.v1.Server
-	134, // 34: zonhoren.phron.v1.ResizeServerResponse.commitment_order:type_name -> zonhoren.phron.v1.CommitmentOrder
-	121, // 35: zonhoren.phron.v1.QuoteServerResizeRequest.size:type_name -> zonhoren.phron.v1.ServerSize
-	122, // 36: zonhoren.phron.v1.QuoteServerResizeRequest.uplink:type_name -> zonhoren.phron.v1.ServerUplink
-	0,   // 37: zonhoren.phron.v1.QuoteServerResizeResponse.outcome:type_name -> zonhoren.phron.v1.ServerResizeOutcome
-	127, // 38: zonhoren.phron.v1.QuoteServerResizeResponse.problems:type_name -> zonhoren.phron.v1.ServerSizeProblem
-	126, // 39: zonhoren.phron.v1.QuoteServerResizeResponse.price:type_name -> zonhoren.phron.v1.ServerSizePrice
-	6,   // 40: zonhoren.phron.v1.QuoteServerResizeResponse.own_prefix_coming_back:type_name -> zonhoren.phron.v1.OwnPrefixComingBack
-	1,   // 41: zonhoren.phron.v1.QuoteServerResizeLimitResponse.solved:type_name -> zonhoren.phron.v1.ServerResizeDimension
-	0,   // 42: zonhoren.phron.v1.QuoteServerResizeLimitResponse.outcome:type_name -> zonhoren.phron.v1.ServerResizeOutcome
-	127, // 43: zonhoren.phron.v1.QuoteServerResizeLimitResponse.problems:type_name -> zonhoren.phron.v1.ServerSizeProblem
-	121, // 44: zonhoren.phron.v1.QuoteServerSeriesChangeRequest.size:type_name -> zonhoren.phron.v1.ServerSize
-	128, // 45: zonhoren.phron.v1.ServerSeriesChangeOption.series:type_name -> zonhoren.phron.v1.ServerSeries
-	126, // 46: zonhoren.phron.v1.ServerSeriesChangeOption.price:type_name -> zonhoren.phron.v1.ServerSizePrice
-	121, // 47: zonhoren.phron.v1.ServerSeriesChangeOption.target_size:type_name -> zonhoren.phron.v1.ServerSize
-	128, // 48: zonhoren.phron.v1.QuoteServerSeriesChangeResponse.current:type_name -> zonhoren.phron.v1.ServerSeries
-	32,  // 49: zonhoren.phron.v1.QuoteServerSeriesChangeResponse.options:type_name -> zonhoren.phron.v1.ServerSeriesChangeOption
-	121, // 50: zonhoren.phron.v1.ChangeServerSeriesRequest.size:type_name -> zonhoren.phron.v1.ServerSize
-	133, // 51: zonhoren.phron.v1.ChangeServerSeriesResponse.server:type_name -> zonhoren.phron.v1.Server
-	135, // 52: zonhoren.phron.v1.ListSshKeysResponse.ssh_keys:type_name -> zonhoren.phron.v1.SshKey
-	135, // 53: zonhoren.phron.v1.CreateSshKeyResponse.ssh_key:type_name -> zonhoren.phron.v1.SshKey
-	136, // 54: zonhoren.phron.v1.ListIpv4AddressesResponse.ipv4_addresses:type_name -> zonhoren.phron.v1.Ipv4Address
-	44,  // 55: zonhoren.phron.v1.ListIpv4AddressesResponse.recently_deleted:type_name -> zonhoren.phron.v1.RecentlyDeletedIpv4Address
-	129, // 56: zonhoren.phron.v1.RecentlyDeletedIpv4Address.deleted_at:type_name -> google.protobuf.Timestamp
-	129, // 57: zonhoren.phron.v1.RecentlyDeletedIpv4Address.comes_back_until:type_name -> google.protobuf.Timestamp
-	136, // 58: zonhoren.phron.v1.CreateIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
-	136, // 59: zonhoren.phron.v1.AttachIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
-	136, // 60: zonhoren.phron.v1.DetachIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
-	136, // 61: zonhoren.phron.v1.GetIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
-	136, // 62: zonhoren.phron.v1.SetIpv4AddressReverseDnsResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
-	133, // 63: zonhoren.phron.v1.SetServerIpv6ReverseDnsResponse.server:type_name -> zonhoren.phron.v1.Server
-	137, // 64: zonhoren.phron.v1.GetServerFirewallResponse.firewall:type_name -> zonhoren.phron.v1.ServerFirewall
-	138, // 65: zonhoren.phron.v1.ReplaceServerFirewallRequest.rules:type_name -> zonhoren.phron.v1.ServerFirewallRule
-	139, // 66: zonhoren.phron.v1.ReplaceServerFirewallRequest.default_inbound_action:type_name -> zonhoren.phron.v1.ServerFirewallAction
-	139, // 67: zonhoren.phron.v1.ReplaceServerFirewallRequest.default_outbound_action:type_name -> zonhoren.phron.v1.ServerFirewallAction
-	137, // 68: zonhoren.phron.v1.ReplaceServerFirewallResponse.firewall:type_name -> zonhoren.phron.v1.ServerFirewall
-	133, // 69: zonhoren.phron.v1.RequestServerMailPortsResponse.server:type_name -> zonhoren.phron.v1.Server
-	133, // 70: zonhoren.phron.v1.EnrollServerDiskBackupsResponse.server:type_name -> zonhoren.phron.v1.Server
-	133, // 71: zonhoren.phron.v1.UnenrollServerDiskBackupsResponse.server:type_name -> zonhoren.phron.v1.Server
-	140, // 72: zonhoren.phron.v1.ListServerDiskBackupsResponse.disk_backups:type_name -> zonhoren.phron.v1.ServerDiskBackup
-	141, // 73: zonhoren.phron.v1.ListServerDiskBackupsResponse.limits:type_name -> zonhoren.phron.v1.ServerDiskBackupLimits
-	140, // 74: zonhoren.phron.v1.CreateServerDiskBackupResponse.disk_backup:type_name -> zonhoren.phron.v1.ServerDiskBackup
-	133, // 75: zonhoren.phron.v1.RestoreServerDiskResponse.server:type_name -> zonhoren.phron.v1.Server
-	142, // 76: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.disk_backup:type_name -> zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
-	143, // 77: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.bucket_object:type_name -> zonhoren.phron.v1.CustomOperatingSystemBucketSource
-	144, // 78: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.url:type_name -> zonhoren.phron.v1.CustomOperatingSystemUrlSource
-	145, // 79: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.kind:type_name -> zonhoren.phron.v1.CustomOperatingSystemKind
-	124, // 80: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
-	146, // 81: zonhoren.phron.v1.CreateCustomOperatingSystemResponse.custom_operating_system:type_name -> zonhoren.phron.v1.CustomOperatingSystem
-	146, // 82: zonhoren.phron.v1.GetCustomOperatingSystemResponse.custom_operating_system:type_name -> zonhoren.phron.v1.CustomOperatingSystem
-	145, // 83: zonhoren.phron.v1.ListCustomOperatingSystemsRequest.kind:type_name -> zonhoren.phron.v1.CustomOperatingSystemKind
-	146, // 84: zonhoren.phron.v1.ListCustomOperatingSystemsResponse.custom_operating_systems:type_name -> zonhoren.phron.v1.CustomOperatingSystem
-	124, // 85: zonhoren.phron.v1.UpdateCustomOperatingSystemRequest.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
-	146, // 86: zonhoren.phron.v1.UpdateCustomOperatingSystemResponse.custom_operating_system:type_name -> zonhoren.phron.v1.CustomOperatingSystem
-	147, // 87: zonhoren.phron.v1.CreatePrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
-	147, // 88: zonhoren.phron.v1.GetPrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
-	147, // 89: zonhoren.phron.v1.ListPrivateNetworksResponse.private_networks:type_name -> zonhoren.phron.v1.PrivateNetwork
-	147, // 90: zonhoren.phron.v1.UpdatePrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
-	147, // 91: zonhoren.phron.v1.AttachServerToPrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
-	148, // 92: zonhoren.phron.v1.AttachServerToPrivateNetworkResponse.member:type_name -> zonhoren.phron.v1.PrivateNetworkMember
-	147, // 93: zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
-	148, // 94: zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse.member:type_name -> zonhoren.phron.v1.PrivateNetworkMember
-	147, // 95: zonhoren.phron.v1.DetachServerFromPrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
-	133, // 96: zonhoren.phron.v1.AttachInstallMediaResponse.server:type_name -> zonhoren.phron.v1.Server
-	133, // 97: zonhoren.phron.v1.DetachInstallMediaResponse.server:type_name -> zonhoren.phron.v1.Server
-	133, // 98: zonhoren.phron.v1.EnableRescueResponse.server:type_name -> zonhoren.phron.v1.Server
-	133, // 99: zonhoren.phron.v1.DisableRescueResponse.server:type_name -> zonhoren.phron.v1.Server
-	133, // 100: zonhoren.phron.v1.EnableServerBmcResponse.server:type_name -> zonhoren.phron.v1.Server
-	133, // 101: zonhoren.phron.v1.RotateServerBmcCredentialResponse.server:type_name -> zonhoren.phron.v1.Server
-	133, // 102: zonhoren.phron.v1.DisableServerBmcResponse.server:type_name -> zonhoren.phron.v1.Server
-	129, // 103: zonhoren.phron.v1.GetServerTrafficRequest.start_time:type_name -> google.protobuf.Timestamp
-	129, // 104: zonhoren.phron.v1.GetServerTrafficRequest.end_time:type_name -> google.protobuf.Timestamp
-	149, // 105: zonhoren.phron.v1.GetServerTrafficResponse.buckets:type_name -> zonhoren.phron.v1.ServerTrafficBucket
-	2,   // 106: zonhoren.phron.v1.ServerService.GetServerPricing:input_type -> zonhoren.phron.v1.GetServerPricingRequest
-	4,   // 107: zonhoren.phron.v1.ServerService.QuoteServer:input_type -> zonhoren.phron.v1.QuoteServerRequest
-	150, // 108: zonhoren.phron.v1.ServerService.QuoteServerCommitment:input_type -> zonhoren.phron.v1.QuoteServerCommitmentRequest
-	7,   // 109: zonhoren.phron.v1.ServerService.ListOperatingSystems:input_type -> zonhoren.phron.v1.ListOperatingSystemsRequest
-	9,   // 110: zonhoren.phron.v1.ServerService.ListServerLocations:input_type -> zonhoren.phron.v1.ListServerLocationsRequest
-	11,  // 111: zonhoren.phron.v1.ServerService.CreateServer:input_type -> zonhoren.phron.v1.CreateServerRequest
-	13,  // 112: zonhoren.phron.v1.ServerService.ListServers:input_type -> zonhoren.phron.v1.ListServersRequest
-	15,  // 113: zonhoren.phron.v1.ServerService.GetServer:input_type -> zonhoren.phron.v1.GetServerRequest
-	151, // 114: zonhoren.phron.v1.ServerService.GetCommitmentOrder:input_type -> zonhoren.phron.v1.GetCommitmentOrderRequest
-	17,  // 115: zonhoren.phron.v1.ServerService.DeleteServer:input_type -> zonhoren.phron.v1.DeleteServerRequest
-	19,  // 116: zonhoren.phron.v1.ServerService.StartServer:input_type -> zonhoren.phron.v1.StartServerRequest
-	21,  // 117: zonhoren.phron.v1.ServerService.StopServer:input_type -> zonhoren.phron.v1.StopServerRequest
-	23,  // 118: zonhoren.phron.v1.ServerService.RebootServer:input_type -> zonhoren.phron.v1.RebootServerRequest
-	25,  // 119: zonhoren.phron.v1.ServerService.ResizeServer:input_type -> zonhoren.phron.v1.ResizeServerRequest
-	27,  // 120: zonhoren.phron.v1.ServerService.QuoteServerResize:input_type -> zonhoren.phron.v1.QuoteServerResizeRequest
-	29,  // 121: zonhoren.phron.v1.ServerService.QuoteServerResizeLimit:input_type -> zonhoren.phron.v1.QuoteServerResizeLimitRequest
-	31,  // 122: zonhoren.phron.v1.ServerService.QuoteServerSeriesChange:input_type -> zonhoren.phron.v1.QuoteServerSeriesChangeRequest
-	34,  // 123: zonhoren.phron.v1.ServerService.ChangeServerSeries:input_type -> zonhoren.phron.v1.ChangeServerSeriesRequest
-	36,  // 124: zonhoren.phron.v1.ServerService.ListSshKeys:input_type -> zonhoren.phron.v1.ListSshKeysRequest
-	38,  // 125: zonhoren.phron.v1.ServerService.CreateSshKey:input_type -> zonhoren.phron.v1.CreateSshKeyRequest
-	40,  // 126: zonhoren.phron.v1.ServerService.DeleteSshKey:input_type -> zonhoren.phron.v1.DeleteSshKeyRequest
-	42,  // 127: zonhoren.phron.v1.ServerService.ListIpv4Addresses:input_type -> zonhoren.phron.v1.ListIpv4AddressesRequest
-	45,  // 128: zonhoren.phron.v1.ServerService.CreateIpv4Address:input_type -> zonhoren.phron.v1.CreateIpv4AddressRequest
-	47,  // 129: zonhoren.phron.v1.ServerService.DeleteIpv4Address:input_type -> zonhoren.phron.v1.DeleteIpv4AddressRequest
-	49,  // 130: zonhoren.phron.v1.ServerService.AttachIpv4Address:input_type -> zonhoren.phron.v1.AttachIpv4AddressRequest
-	51,  // 131: zonhoren.phron.v1.ServerService.DetachIpv4Address:input_type -> zonhoren.phron.v1.DetachIpv4AddressRequest
-	53,  // 132: zonhoren.phron.v1.ServerService.GetIpv4Address:input_type -> zonhoren.phron.v1.GetIpv4AddressRequest
-	55,  // 133: zonhoren.phron.v1.ServerService.SetIpv4AddressReverseDns:input_type -> zonhoren.phron.v1.SetIpv4AddressReverseDnsRequest
-	57,  // 134: zonhoren.phron.v1.ServerService.SetServerIpv6ReverseDns:input_type -> zonhoren.phron.v1.SetServerIpv6ReverseDnsRequest
-	59,  // 135: zonhoren.phron.v1.ServerService.GetServerFirewall:input_type -> zonhoren.phron.v1.GetServerFirewallRequest
-	61,  // 136: zonhoren.phron.v1.ServerService.ReplaceServerFirewall:input_type -> zonhoren.phron.v1.ReplaceServerFirewallRequest
-	63,  // 137: zonhoren.phron.v1.ServerService.RequestServerMailPorts:input_type -> zonhoren.phron.v1.RequestServerMailPortsRequest
-	65,  // 138: zonhoren.phron.v1.ServerService.EnrollServerDiskBackups:input_type -> zonhoren.phron.v1.EnrollServerDiskBackupsRequest
-	67,  // 139: zonhoren.phron.v1.ServerService.UnenrollServerDiskBackups:input_type -> zonhoren.phron.v1.UnenrollServerDiskBackupsRequest
-	69,  // 140: zonhoren.phron.v1.ServerService.ListServerDiskBackups:input_type -> zonhoren.phron.v1.ListServerDiskBackupsRequest
-	71,  // 141: zonhoren.phron.v1.ServerService.CreateServerDiskBackup:input_type -> zonhoren.phron.v1.CreateServerDiskBackupRequest
-	73,  // 142: zonhoren.phron.v1.ServerService.DeleteServerDiskBackup:input_type -> zonhoren.phron.v1.DeleteServerDiskBackupRequest
-	75,  // 143: zonhoren.phron.v1.ServerService.RestoreServerDisk:input_type -> zonhoren.phron.v1.RestoreServerDiskRequest
-	77,  // 144: zonhoren.phron.v1.ServerService.CreateCustomOperatingSystem:input_type -> zonhoren.phron.v1.CreateCustomOperatingSystemRequest
-	79,  // 145: zonhoren.phron.v1.ServerService.GetCustomOperatingSystem:input_type -> zonhoren.phron.v1.GetCustomOperatingSystemRequest
-	81,  // 146: zonhoren.phron.v1.ServerService.ListCustomOperatingSystems:input_type -> zonhoren.phron.v1.ListCustomOperatingSystemsRequest
-	83,  // 147: zonhoren.phron.v1.ServerService.UpdateCustomOperatingSystem:input_type -> zonhoren.phron.v1.UpdateCustomOperatingSystemRequest
-	85,  // 148: zonhoren.phron.v1.ServerService.DeleteCustomOperatingSystem:input_type -> zonhoren.phron.v1.DeleteCustomOperatingSystemRequest
-	87,  // 149: zonhoren.phron.v1.ServerService.CreatePrivateNetwork:input_type -> zonhoren.phron.v1.CreatePrivateNetworkRequest
-	89,  // 150: zonhoren.phron.v1.ServerService.GetPrivateNetwork:input_type -> zonhoren.phron.v1.GetPrivateNetworkRequest
-	91,  // 151: zonhoren.phron.v1.ServerService.ListPrivateNetworks:input_type -> zonhoren.phron.v1.ListPrivateNetworksRequest
-	93,  // 152: zonhoren.phron.v1.ServerService.UpdatePrivateNetwork:input_type -> zonhoren.phron.v1.UpdatePrivateNetworkRequest
-	95,  // 153: zonhoren.phron.v1.ServerService.DeletePrivateNetwork:input_type -> zonhoren.phron.v1.DeletePrivateNetworkRequest
-	97,  // 154: zonhoren.phron.v1.ServerService.AttachServerToPrivateNetwork:input_type -> zonhoren.phron.v1.AttachServerToPrivateNetworkRequest
-	99,  // 155: zonhoren.phron.v1.ServerService.UpdatePrivateNetworkAttachment:input_type -> zonhoren.phron.v1.UpdatePrivateNetworkAttachmentRequest
-	101, // 156: zonhoren.phron.v1.ServerService.DetachServerFromPrivateNetwork:input_type -> zonhoren.phron.v1.DetachServerFromPrivateNetworkRequest
-	103, // 157: zonhoren.phron.v1.ServerService.AttachInstallMedia:input_type -> zonhoren.phron.v1.AttachInstallMediaRequest
-	105, // 158: zonhoren.phron.v1.ServerService.DetachInstallMedia:input_type -> zonhoren.phron.v1.DetachInstallMediaRequest
-	107, // 159: zonhoren.phron.v1.ServerService.EnableRescue:input_type -> zonhoren.phron.v1.EnableRescueRequest
-	109, // 160: zonhoren.phron.v1.ServerService.DisableRescue:input_type -> zonhoren.phron.v1.DisableRescueRequest
-	111, // 161: zonhoren.phron.v1.ServerService.EnableServerBmc:input_type -> zonhoren.phron.v1.EnableServerBmcRequest
-	113, // 162: zonhoren.phron.v1.ServerService.RotateServerBmcCredential:input_type -> zonhoren.phron.v1.RotateServerBmcCredentialRequest
-	115, // 163: zonhoren.phron.v1.ServerService.DisableServerBmc:input_type -> zonhoren.phron.v1.DisableServerBmcRequest
-	117, // 164: zonhoren.phron.v1.ServerService.GetServerTraffic:input_type -> zonhoren.phron.v1.GetServerTrafficRequest
-	3,   // 165: zonhoren.phron.v1.ServerService.GetServerPricing:output_type -> zonhoren.phron.v1.GetServerPricingResponse
-	5,   // 166: zonhoren.phron.v1.ServerService.QuoteServer:output_type -> zonhoren.phron.v1.QuoteServerResponse
-	152, // 167: zonhoren.phron.v1.ServerService.QuoteServerCommitment:output_type -> zonhoren.phron.v1.QuoteServerCommitmentResponse
-	8,   // 168: zonhoren.phron.v1.ServerService.ListOperatingSystems:output_type -> zonhoren.phron.v1.ListOperatingSystemsResponse
-	10,  // 169: zonhoren.phron.v1.ServerService.ListServerLocations:output_type -> zonhoren.phron.v1.ListServerLocationsResponse
-	12,  // 170: zonhoren.phron.v1.ServerService.CreateServer:output_type -> zonhoren.phron.v1.CreateServerResponse
-	14,  // 171: zonhoren.phron.v1.ServerService.ListServers:output_type -> zonhoren.phron.v1.ListServersResponse
-	16,  // 172: zonhoren.phron.v1.ServerService.GetServer:output_type -> zonhoren.phron.v1.GetServerResponse
-	153, // 173: zonhoren.phron.v1.ServerService.GetCommitmentOrder:output_type -> zonhoren.phron.v1.GetCommitmentOrderResponse
-	18,  // 174: zonhoren.phron.v1.ServerService.DeleteServer:output_type -> zonhoren.phron.v1.DeleteServerResponse
-	20,  // 175: zonhoren.phron.v1.ServerService.StartServer:output_type -> zonhoren.phron.v1.StartServerResponse
-	22,  // 176: zonhoren.phron.v1.ServerService.StopServer:output_type -> zonhoren.phron.v1.StopServerResponse
-	24,  // 177: zonhoren.phron.v1.ServerService.RebootServer:output_type -> zonhoren.phron.v1.RebootServerResponse
-	26,  // 178: zonhoren.phron.v1.ServerService.ResizeServer:output_type -> zonhoren.phron.v1.ResizeServerResponse
-	28,  // 179: zonhoren.phron.v1.ServerService.QuoteServerResize:output_type -> zonhoren.phron.v1.QuoteServerResizeResponse
-	30,  // 180: zonhoren.phron.v1.ServerService.QuoteServerResizeLimit:output_type -> zonhoren.phron.v1.QuoteServerResizeLimitResponse
-	33,  // 181: zonhoren.phron.v1.ServerService.QuoteServerSeriesChange:output_type -> zonhoren.phron.v1.QuoteServerSeriesChangeResponse
-	35,  // 182: zonhoren.phron.v1.ServerService.ChangeServerSeries:output_type -> zonhoren.phron.v1.ChangeServerSeriesResponse
-	37,  // 183: zonhoren.phron.v1.ServerService.ListSshKeys:output_type -> zonhoren.phron.v1.ListSshKeysResponse
-	39,  // 184: zonhoren.phron.v1.ServerService.CreateSshKey:output_type -> zonhoren.phron.v1.CreateSshKeyResponse
-	41,  // 185: zonhoren.phron.v1.ServerService.DeleteSshKey:output_type -> zonhoren.phron.v1.DeleteSshKeyResponse
-	43,  // 186: zonhoren.phron.v1.ServerService.ListIpv4Addresses:output_type -> zonhoren.phron.v1.ListIpv4AddressesResponse
-	46,  // 187: zonhoren.phron.v1.ServerService.CreateIpv4Address:output_type -> zonhoren.phron.v1.CreateIpv4AddressResponse
-	48,  // 188: zonhoren.phron.v1.ServerService.DeleteIpv4Address:output_type -> zonhoren.phron.v1.DeleteIpv4AddressResponse
-	50,  // 189: zonhoren.phron.v1.ServerService.AttachIpv4Address:output_type -> zonhoren.phron.v1.AttachIpv4AddressResponse
-	52,  // 190: zonhoren.phron.v1.ServerService.DetachIpv4Address:output_type -> zonhoren.phron.v1.DetachIpv4AddressResponse
-	54,  // 191: zonhoren.phron.v1.ServerService.GetIpv4Address:output_type -> zonhoren.phron.v1.GetIpv4AddressResponse
-	56,  // 192: zonhoren.phron.v1.ServerService.SetIpv4AddressReverseDns:output_type -> zonhoren.phron.v1.SetIpv4AddressReverseDnsResponse
-	58,  // 193: zonhoren.phron.v1.ServerService.SetServerIpv6ReverseDns:output_type -> zonhoren.phron.v1.SetServerIpv6ReverseDnsResponse
-	60,  // 194: zonhoren.phron.v1.ServerService.GetServerFirewall:output_type -> zonhoren.phron.v1.GetServerFirewallResponse
-	62,  // 195: zonhoren.phron.v1.ServerService.ReplaceServerFirewall:output_type -> zonhoren.phron.v1.ReplaceServerFirewallResponse
-	64,  // 196: zonhoren.phron.v1.ServerService.RequestServerMailPorts:output_type -> zonhoren.phron.v1.RequestServerMailPortsResponse
-	66,  // 197: zonhoren.phron.v1.ServerService.EnrollServerDiskBackups:output_type -> zonhoren.phron.v1.EnrollServerDiskBackupsResponse
-	68,  // 198: zonhoren.phron.v1.ServerService.UnenrollServerDiskBackups:output_type -> zonhoren.phron.v1.UnenrollServerDiskBackupsResponse
-	70,  // 199: zonhoren.phron.v1.ServerService.ListServerDiskBackups:output_type -> zonhoren.phron.v1.ListServerDiskBackupsResponse
-	72,  // 200: zonhoren.phron.v1.ServerService.CreateServerDiskBackup:output_type -> zonhoren.phron.v1.CreateServerDiskBackupResponse
-	74,  // 201: zonhoren.phron.v1.ServerService.DeleteServerDiskBackup:output_type -> zonhoren.phron.v1.DeleteServerDiskBackupResponse
-	76,  // 202: zonhoren.phron.v1.ServerService.RestoreServerDisk:output_type -> zonhoren.phron.v1.RestoreServerDiskResponse
-	78,  // 203: zonhoren.phron.v1.ServerService.CreateCustomOperatingSystem:output_type -> zonhoren.phron.v1.CreateCustomOperatingSystemResponse
-	80,  // 204: zonhoren.phron.v1.ServerService.GetCustomOperatingSystem:output_type -> zonhoren.phron.v1.GetCustomOperatingSystemResponse
-	82,  // 205: zonhoren.phron.v1.ServerService.ListCustomOperatingSystems:output_type -> zonhoren.phron.v1.ListCustomOperatingSystemsResponse
-	84,  // 206: zonhoren.phron.v1.ServerService.UpdateCustomOperatingSystem:output_type -> zonhoren.phron.v1.UpdateCustomOperatingSystemResponse
-	86,  // 207: zonhoren.phron.v1.ServerService.DeleteCustomOperatingSystem:output_type -> zonhoren.phron.v1.DeleteCustomOperatingSystemResponse
-	88,  // 208: zonhoren.phron.v1.ServerService.CreatePrivateNetwork:output_type -> zonhoren.phron.v1.CreatePrivateNetworkResponse
-	90,  // 209: zonhoren.phron.v1.ServerService.GetPrivateNetwork:output_type -> zonhoren.phron.v1.GetPrivateNetworkResponse
-	92,  // 210: zonhoren.phron.v1.ServerService.ListPrivateNetworks:output_type -> zonhoren.phron.v1.ListPrivateNetworksResponse
-	94,  // 211: zonhoren.phron.v1.ServerService.UpdatePrivateNetwork:output_type -> zonhoren.phron.v1.UpdatePrivateNetworkResponse
-	96,  // 212: zonhoren.phron.v1.ServerService.DeletePrivateNetwork:output_type -> zonhoren.phron.v1.DeletePrivateNetworkResponse
-	98,  // 213: zonhoren.phron.v1.ServerService.AttachServerToPrivateNetwork:output_type -> zonhoren.phron.v1.AttachServerToPrivateNetworkResponse
-	100, // 214: zonhoren.phron.v1.ServerService.UpdatePrivateNetworkAttachment:output_type -> zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse
-	102, // 215: zonhoren.phron.v1.ServerService.DetachServerFromPrivateNetwork:output_type -> zonhoren.phron.v1.DetachServerFromPrivateNetworkResponse
-	104, // 216: zonhoren.phron.v1.ServerService.AttachInstallMedia:output_type -> zonhoren.phron.v1.AttachInstallMediaResponse
-	106, // 217: zonhoren.phron.v1.ServerService.DetachInstallMedia:output_type -> zonhoren.phron.v1.DetachInstallMediaResponse
-	108, // 218: zonhoren.phron.v1.ServerService.EnableRescue:output_type -> zonhoren.phron.v1.EnableRescueResponse
-	110, // 219: zonhoren.phron.v1.ServerService.DisableRescue:output_type -> zonhoren.phron.v1.DisableRescueResponse
-	112, // 220: zonhoren.phron.v1.ServerService.EnableServerBmc:output_type -> zonhoren.phron.v1.EnableServerBmcResponse
-	114, // 221: zonhoren.phron.v1.ServerService.RotateServerBmcCredential:output_type -> zonhoren.phron.v1.RotateServerBmcCredentialResponse
-	116, // 222: zonhoren.phron.v1.ServerService.DisableServerBmc:output_type -> zonhoren.phron.v1.DisableServerBmcResponse
-	118, // 223: zonhoren.phron.v1.ServerService.GetServerTraffic:output_type -> zonhoren.phron.v1.GetServerTrafficResponse
-	165, // [165:224] is the sub-list for method output_type
-	106, // [106:165] is the sub-list for method input_type
-	106, // [106:106] is the sub-list for extension type_name
-	106, // [106:106] is the sub-list for extension extendee
-	0,   // [0:106] is the sub-list for field type_name
+	133, // 12: zonhoren.phron.v1.OwnPrefixComingBack.comes_back_until:type_name -> google.protobuf.Timestamp
+	134, // 13: zonhoren.phron.v1.ListOperatingSystemsResponse.operating_systems:type_name -> zonhoren.phron.v1.OperatingSystem
+	135, // 14: zonhoren.phron.v1.ListServerLocationsResponse.locations:type_name -> zonhoren.phron.v1.Location
+	127, // 15: zonhoren.phron.v1.ListServerLocationsResponse.disk_kinds:type_name -> zonhoren.phron.v1.ServerDiskKind
+	125, // 16: zonhoren.phron.v1.CreateServerRequest.size:type_name -> zonhoren.phron.v1.ServerSize
+	136, // 17: zonhoren.phron.v1.CreateServerRequest.commitment:type_name -> zonhoren.phron.v1.ServerCommitmentChoice
+	126, // 18: zonhoren.phron.v1.CreateServerRequest.uplink:type_name -> zonhoren.phron.v1.ServerUplink
+	128, // 19: zonhoren.phron.v1.CreateServerRequest.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
+	127, // 20: zonhoren.phron.v1.CreateServerRequest.disk_kind:type_name -> zonhoren.phron.v1.ServerDiskKind
+	129, // 21: zonhoren.phron.v1.CreateServerRequest.disk_type:type_name -> zonhoren.phron.v1.ServerDiskType
+	137, // 22: zonhoren.phron.v1.CreateServerResponse.server:type_name -> zonhoren.phron.v1.Server
+	138, // 23: zonhoren.phron.v1.CreateServerResponse.commitment_order:type_name -> zonhoren.phron.v1.CommitmentOrder
+	137, // 24: zonhoren.phron.v1.ListServersResponse.servers:type_name -> zonhoren.phron.v1.Server
+	137, // 25: zonhoren.phron.v1.GetServerResponse.server:type_name -> zonhoren.phron.v1.Server
+	137, // 26: zonhoren.phron.v1.AddServerDiskResponse.server:type_name -> zonhoren.phron.v1.Server
+	137, // 27: zonhoren.phron.v1.DeleteServerDiskResponse.server:type_name -> zonhoren.phron.v1.Server
+	137, // 28: zonhoren.phron.v1.DeleteServerResponse.server:type_name -> zonhoren.phron.v1.Server
+	137, // 29: zonhoren.phron.v1.StartServerResponse.server:type_name -> zonhoren.phron.v1.Server
+	137, // 30: zonhoren.phron.v1.StopServerResponse.server:type_name -> zonhoren.phron.v1.Server
+	137, // 31: zonhoren.phron.v1.RebootServerResponse.server:type_name -> zonhoren.phron.v1.Server
+	125, // 32: zonhoren.phron.v1.ResizeServerRequest.size:type_name -> zonhoren.phron.v1.ServerSize
+	136, // 33: zonhoren.phron.v1.ResizeServerRequest.commitment:type_name -> zonhoren.phron.v1.ServerCommitmentChoice
+	126, // 34: zonhoren.phron.v1.ResizeServerRequest.uplink:type_name -> zonhoren.phron.v1.ServerUplink
+	137, // 35: zonhoren.phron.v1.ResizeServerResponse.server:type_name -> zonhoren.phron.v1.Server
+	138, // 36: zonhoren.phron.v1.ResizeServerResponse.commitment_order:type_name -> zonhoren.phron.v1.CommitmentOrder
+	125, // 37: zonhoren.phron.v1.QuoteServerResizeRequest.size:type_name -> zonhoren.phron.v1.ServerSize
+	126, // 38: zonhoren.phron.v1.QuoteServerResizeRequest.uplink:type_name -> zonhoren.phron.v1.ServerUplink
+	0,   // 39: zonhoren.phron.v1.QuoteServerResizeResponse.outcome:type_name -> zonhoren.phron.v1.ServerResizeOutcome
+	131, // 40: zonhoren.phron.v1.QuoteServerResizeResponse.problems:type_name -> zonhoren.phron.v1.ServerSizeProblem
+	130, // 41: zonhoren.phron.v1.QuoteServerResizeResponse.price:type_name -> zonhoren.phron.v1.ServerSizePrice
+	6,   // 42: zonhoren.phron.v1.QuoteServerResizeResponse.own_prefix_coming_back:type_name -> zonhoren.phron.v1.OwnPrefixComingBack
+	1,   // 43: zonhoren.phron.v1.QuoteServerResizeLimitResponse.solved:type_name -> zonhoren.phron.v1.ServerResizeDimension
+	0,   // 44: zonhoren.phron.v1.QuoteServerResizeLimitResponse.outcome:type_name -> zonhoren.phron.v1.ServerResizeOutcome
+	131, // 45: zonhoren.phron.v1.QuoteServerResizeLimitResponse.problems:type_name -> zonhoren.phron.v1.ServerSizeProblem
+	125, // 46: zonhoren.phron.v1.QuoteServerSeriesChangeRequest.size:type_name -> zonhoren.phron.v1.ServerSize
+	132, // 47: zonhoren.phron.v1.ServerSeriesChangeOption.series:type_name -> zonhoren.phron.v1.ServerSeries
+	130, // 48: zonhoren.phron.v1.ServerSeriesChangeOption.price:type_name -> zonhoren.phron.v1.ServerSizePrice
+	125, // 49: zonhoren.phron.v1.ServerSeriesChangeOption.target_size:type_name -> zonhoren.phron.v1.ServerSize
+	132, // 50: zonhoren.phron.v1.QuoteServerSeriesChangeResponse.current:type_name -> zonhoren.phron.v1.ServerSeries
+	36,  // 51: zonhoren.phron.v1.QuoteServerSeriesChangeResponse.options:type_name -> zonhoren.phron.v1.ServerSeriesChangeOption
+	125, // 52: zonhoren.phron.v1.ChangeServerSeriesRequest.size:type_name -> zonhoren.phron.v1.ServerSize
+	137, // 53: zonhoren.phron.v1.ChangeServerSeriesResponse.server:type_name -> zonhoren.phron.v1.Server
+	139, // 54: zonhoren.phron.v1.ListSshKeysResponse.ssh_keys:type_name -> zonhoren.phron.v1.SshKey
+	139, // 55: zonhoren.phron.v1.CreateSshKeyResponse.ssh_key:type_name -> zonhoren.phron.v1.SshKey
+	140, // 56: zonhoren.phron.v1.ListIpv4AddressesResponse.ipv4_addresses:type_name -> zonhoren.phron.v1.Ipv4Address
+	48,  // 57: zonhoren.phron.v1.ListIpv4AddressesResponse.recently_deleted:type_name -> zonhoren.phron.v1.RecentlyDeletedIpv4Address
+	133, // 58: zonhoren.phron.v1.RecentlyDeletedIpv4Address.deleted_at:type_name -> google.protobuf.Timestamp
+	133, // 59: zonhoren.phron.v1.RecentlyDeletedIpv4Address.comes_back_until:type_name -> google.protobuf.Timestamp
+	140, // 60: zonhoren.phron.v1.CreateIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
+	140, // 61: zonhoren.phron.v1.AttachIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
+	140, // 62: zonhoren.phron.v1.DetachIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
+	140, // 63: zonhoren.phron.v1.GetIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
+	140, // 64: zonhoren.phron.v1.SetIpv4AddressReverseDnsResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
+	137, // 65: zonhoren.phron.v1.SetServerIpv6ReverseDnsResponse.server:type_name -> zonhoren.phron.v1.Server
+	141, // 66: zonhoren.phron.v1.GetServerFirewallResponse.firewall:type_name -> zonhoren.phron.v1.ServerFirewall
+	142, // 67: zonhoren.phron.v1.ReplaceServerFirewallRequest.rules:type_name -> zonhoren.phron.v1.ServerFirewallRule
+	143, // 68: zonhoren.phron.v1.ReplaceServerFirewallRequest.default_inbound_action:type_name -> zonhoren.phron.v1.ServerFirewallAction
+	143, // 69: zonhoren.phron.v1.ReplaceServerFirewallRequest.default_outbound_action:type_name -> zonhoren.phron.v1.ServerFirewallAction
+	141, // 70: zonhoren.phron.v1.ReplaceServerFirewallResponse.firewall:type_name -> zonhoren.phron.v1.ServerFirewall
+	137, // 71: zonhoren.phron.v1.RequestServerMailPortsResponse.server:type_name -> zonhoren.phron.v1.Server
+	137, // 72: zonhoren.phron.v1.EnrollServerDiskBackupsResponse.server:type_name -> zonhoren.phron.v1.Server
+	137, // 73: zonhoren.phron.v1.UnenrollServerDiskBackupsResponse.server:type_name -> zonhoren.phron.v1.Server
+	144, // 74: zonhoren.phron.v1.ListServerDiskBackupsResponse.disk_backups:type_name -> zonhoren.phron.v1.ServerDiskBackup
+	145, // 75: zonhoren.phron.v1.ListServerDiskBackupsResponse.limits:type_name -> zonhoren.phron.v1.ServerDiskBackupLimits
+	144, // 76: zonhoren.phron.v1.CreateServerDiskBackupResponse.disk_backup:type_name -> zonhoren.phron.v1.ServerDiskBackup
+	137, // 77: zonhoren.phron.v1.RestoreServerDiskResponse.server:type_name -> zonhoren.phron.v1.Server
+	146, // 78: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.disk_backup:type_name -> zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
+	147, // 79: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.bucket_object:type_name -> zonhoren.phron.v1.CustomOperatingSystemBucketSource
+	148, // 80: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.url:type_name -> zonhoren.phron.v1.CustomOperatingSystemUrlSource
+	149, // 81: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.kind:type_name -> zonhoren.phron.v1.CustomOperatingSystemKind
+	128, // 82: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
+	150, // 83: zonhoren.phron.v1.CreateCustomOperatingSystemResponse.custom_operating_system:type_name -> zonhoren.phron.v1.CustomOperatingSystem
+	150, // 84: zonhoren.phron.v1.GetCustomOperatingSystemResponse.custom_operating_system:type_name -> zonhoren.phron.v1.CustomOperatingSystem
+	149, // 85: zonhoren.phron.v1.ListCustomOperatingSystemsRequest.kind:type_name -> zonhoren.phron.v1.CustomOperatingSystemKind
+	150, // 86: zonhoren.phron.v1.ListCustomOperatingSystemsResponse.custom_operating_systems:type_name -> zonhoren.phron.v1.CustomOperatingSystem
+	128, // 87: zonhoren.phron.v1.UpdateCustomOperatingSystemRequest.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
+	150, // 88: zonhoren.phron.v1.UpdateCustomOperatingSystemResponse.custom_operating_system:type_name -> zonhoren.phron.v1.CustomOperatingSystem
+	151, // 89: zonhoren.phron.v1.CreatePrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
+	151, // 90: zonhoren.phron.v1.GetPrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
+	151, // 91: zonhoren.phron.v1.ListPrivateNetworksResponse.private_networks:type_name -> zonhoren.phron.v1.PrivateNetwork
+	151, // 92: zonhoren.phron.v1.UpdatePrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
+	151, // 93: zonhoren.phron.v1.AttachServerToPrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
+	152, // 94: zonhoren.phron.v1.AttachServerToPrivateNetworkResponse.member:type_name -> zonhoren.phron.v1.PrivateNetworkMember
+	151, // 95: zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
+	152, // 96: zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse.member:type_name -> zonhoren.phron.v1.PrivateNetworkMember
+	151, // 97: zonhoren.phron.v1.DetachServerFromPrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
+	137, // 98: zonhoren.phron.v1.AttachInstallMediaResponse.server:type_name -> zonhoren.phron.v1.Server
+	137, // 99: zonhoren.phron.v1.DetachInstallMediaResponse.server:type_name -> zonhoren.phron.v1.Server
+	137, // 100: zonhoren.phron.v1.EnableRescueResponse.server:type_name -> zonhoren.phron.v1.Server
+	137, // 101: zonhoren.phron.v1.DisableRescueResponse.server:type_name -> zonhoren.phron.v1.Server
+	137, // 102: zonhoren.phron.v1.EnableServerBmcResponse.server:type_name -> zonhoren.phron.v1.Server
+	137, // 103: zonhoren.phron.v1.RotateServerBmcCredentialResponse.server:type_name -> zonhoren.phron.v1.Server
+	137, // 104: zonhoren.phron.v1.DisableServerBmcResponse.server:type_name -> zonhoren.phron.v1.Server
+	133, // 105: zonhoren.phron.v1.GetServerTrafficRequest.start_time:type_name -> google.protobuf.Timestamp
+	133, // 106: zonhoren.phron.v1.GetServerTrafficRequest.end_time:type_name -> google.protobuf.Timestamp
+	153, // 107: zonhoren.phron.v1.GetServerTrafficResponse.buckets:type_name -> zonhoren.phron.v1.ServerTrafficBucket
+	2,   // 108: zonhoren.phron.v1.ServerService.GetServerPricing:input_type -> zonhoren.phron.v1.GetServerPricingRequest
+	4,   // 109: zonhoren.phron.v1.ServerService.QuoteServer:input_type -> zonhoren.phron.v1.QuoteServerRequest
+	154, // 110: zonhoren.phron.v1.ServerService.QuoteServerCommitment:input_type -> zonhoren.phron.v1.QuoteServerCommitmentRequest
+	7,   // 111: zonhoren.phron.v1.ServerService.ListOperatingSystems:input_type -> zonhoren.phron.v1.ListOperatingSystemsRequest
+	9,   // 112: zonhoren.phron.v1.ServerService.ListServerLocations:input_type -> zonhoren.phron.v1.ListServerLocationsRequest
+	11,  // 113: zonhoren.phron.v1.ServerService.CreateServer:input_type -> zonhoren.phron.v1.CreateServerRequest
+	13,  // 114: zonhoren.phron.v1.ServerService.ListServers:input_type -> zonhoren.phron.v1.ListServersRequest
+	15,  // 115: zonhoren.phron.v1.ServerService.GetServer:input_type -> zonhoren.phron.v1.GetServerRequest
+	155, // 116: zonhoren.phron.v1.ServerService.GetCommitmentOrder:input_type -> zonhoren.phron.v1.GetCommitmentOrderRequest
+	17,  // 117: zonhoren.phron.v1.ServerService.AddServerDisk:input_type -> zonhoren.phron.v1.AddServerDiskRequest
+	19,  // 118: zonhoren.phron.v1.ServerService.DeleteServerDisk:input_type -> zonhoren.phron.v1.DeleteServerDiskRequest
+	21,  // 119: zonhoren.phron.v1.ServerService.DeleteServer:input_type -> zonhoren.phron.v1.DeleteServerRequest
+	23,  // 120: zonhoren.phron.v1.ServerService.StartServer:input_type -> zonhoren.phron.v1.StartServerRequest
+	25,  // 121: zonhoren.phron.v1.ServerService.StopServer:input_type -> zonhoren.phron.v1.StopServerRequest
+	27,  // 122: zonhoren.phron.v1.ServerService.RebootServer:input_type -> zonhoren.phron.v1.RebootServerRequest
+	29,  // 123: zonhoren.phron.v1.ServerService.ResizeServer:input_type -> zonhoren.phron.v1.ResizeServerRequest
+	31,  // 124: zonhoren.phron.v1.ServerService.QuoteServerResize:input_type -> zonhoren.phron.v1.QuoteServerResizeRequest
+	33,  // 125: zonhoren.phron.v1.ServerService.QuoteServerResizeLimit:input_type -> zonhoren.phron.v1.QuoteServerResizeLimitRequest
+	35,  // 126: zonhoren.phron.v1.ServerService.QuoteServerSeriesChange:input_type -> zonhoren.phron.v1.QuoteServerSeriesChangeRequest
+	38,  // 127: zonhoren.phron.v1.ServerService.ChangeServerSeries:input_type -> zonhoren.phron.v1.ChangeServerSeriesRequest
+	40,  // 128: zonhoren.phron.v1.ServerService.ListSshKeys:input_type -> zonhoren.phron.v1.ListSshKeysRequest
+	42,  // 129: zonhoren.phron.v1.ServerService.CreateSshKey:input_type -> zonhoren.phron.v1.CreateSshKeyRequest
+	44,  // 130: zonhoren.phron.v1.ServerService.DeleteSshKey:input_type -> zonhoren.phron.v1.DeleteSshKeyRequest
+	46,  // 131: zonhoren.phron.v1.ServerService.ListIpv4Addresses:input_type -> zonhoren.phron.v1.ListIpv4AddressesRequest
+	49,  // 132: zonhoren.phron.v1.ServerService.CreateIpv4Address:input_type -> zonhoren.phron.v1.CreateIpv4AddressRequest
+	51,  // 133: zonhoren.phron.v1.ServerService.DeleteIpv4Address:input_type -> zonhoren.phron.v1.DeleteIpv4AddressRequest
+	53,  // 134: zonhoren.phron.v1.ServerService.AttachIpv4Address:input_type -> zonhoren.phron.v1.AttachIpv4AddressRequest
+	55,  // 135: zonhoren.phron.v1.ServerService.DetachIpv4Address:input_type -> zonhoren.phron.v1.DetachIpv4AddressRequest
+	57,  // 136: zonhoren.phron.v1.ServerService.GetIpv4Address:input_type -> zonhoren.phron.v1.GetIpv4AddressRequest
+	59,  // 137: zonhoren.phron.v1.ServerService.SetIpv4AddressReverseDns:input_type -> zonhoren.phron.v1.SetIpv4AddressReverseDnsRequest
+	61,  // 138: zonhoren.phron.v1.ServerService.SetServerIpv6ReverseDns:input_type -> zonhoren.phron.v1.SetServerIpv6ReverseDnsRequest
+	63,  // 139: zonhoren.phron.v1.ServerService.GetServerFirewall:input_type -> zonhoren.phron.v1.GetServerFirewallRequest
+	65,  // 140: zonhoren.phron.v1.ServerService.ReplaceServerFirewall:input_type -> zonhoren.phron.v1.ReplaceServerFirewallRequest
+	67,  // 141: zonhoren.phron.v1.ServerService.RequestServerMailPorts:input_type -> zonhoren.phron.v1.RequestServerMailPortsRequest
+	69,  // 142: zonhoren.phron.v1.ServerService.EnrollServerDiskBackups:input_type -> zonhoren.phron.v1.EnrollServerDiskBackupsRequest
+	71,  // 143: zonhoren.phron.v1.ServerService.UnenrollServerDiskBackups:input_type -> zonhoren.phron.v1.UnenrollServerDiskBackupsRequest
+	73,  // 144: zonhoren.phron.v1.ServerService.ListServerDiskBackups:input_type -> zonhoren.phron.v1.ListServerDiskBackupsRequest
+	75,  // 145: zonhoren.phron.v1.ServerService.CreateServerDiskBackup:input_type -> zonhoren.phron.v1.CreateServerDiskBackupRequest
+	77,  // 146: zonhoren.phron.v1.ServerService.DeleteServerDiskBackup:input_type -> zonhoren.phron.v1.DeleteServerDiskBackupRequest
+	79,  // 147: zonhoren.phron.v1.ServerService.RestoreServerDisk:input_type -> zonhoren.phron.v1.RestoreServerDiskRequest
+	81,  // 148: zonhoren.phron.v1.ServerService.CreateCustomOperatingSystem:input_type -> zonhoren.phron.v1.CreateCustomOperatingSystemRequest
+	83,  // 149: zonhoren.phron.v1.ServerService.GetCustomOperatingSystem:input_type -> zonhoren.phron.v1.GetCustomOperatingSystemRequest
+	85,  // 150: zonhoren.phron.v1.ServerService.ListCustomOperatingSystems:input_type -> zonhoren.phron.v1.ListCustomOperatingSystemsRequest
+	87,  // 151: zonhoren.phron.v1.ServerService.UpdateCustomOperatingSystem:input_type -> zonhoren.phron.v1.UpdateCustomOperatingSystemRequest
+	89,  // 152: zonhoren.phron.v1.ServerService.DeleteCustomOperatingSystem:input_type -> zonhoren.phron.v1.DeleteCustomOperatingSystemRequest
+	91,  // 153: zonhoren.phron.v1.ServerService.CreatePrivateNetwork:input_type -> zonhoren.phron.v1.CreatePrivateNetworkRequest
+	93,  // 154: zonhoren.phron.v1.ServerService.GetPrivateNetwork:input_type -> zonhoren.phron.v1.GetPrivateNetworkRequest
+	95,  // 155: zonhoren.phron.v1.ServerService.ListPrivateNetworks:input_type -> zonhoren.phron.v1.ListPrivateNetworksRequest
+	97,  // 156: zonhoren.phron.v1.ServerService.UpdatePrivateNetwork:input_type -> zonhoren.phron.v1.UpdatePrivateNetworkRequest
+	99,  // 157: zonhoren.phron.v1.ServerService.DeletePrivateNetwork:input_type -> zonhoren.phron.v1.DeletePrivateNetworkRequest
+	101, // 158: zonhoren.phron.v1.ServerService.AttachServerToPrivateNetwork:input_type -> zonhoren.phron.v1.AttachServerToPrivateNetworkRequest
+	103, // 159: zonhoren.phron.v1.ServerService.UpdatePrivateNetworkAttachment:input_type -> zonhoren.phron.v1.UpdatePrivateNetworkAttachmentRequest
+	105, // 160: zonhoren.phron.v1.ServerService.DetachServerFromPrivateNetwork:input_type -> zonhoren.phron.v1.DetachServerFromPrivateNetworkRequest
+	107, // 161: zonhoren.phron.v1.ServerService.AttachInstallMedia:input_type -> zonhoren.phron.v1.AttachInstallMediaRequest
+	109, // 162: zonhoren.phron.v1.ServerService.DetachInstallMedia:input_type -> zonhoren.phron.v1.DetachInstallMediaRequest
+	111, // 163: zonhoren.phron.v1.ServerService.EnableRescue:input_type -> zonhoren.phron.v1.EnableRescueRequest
+	113, // 164: zonhoren.phron.v1.ServerService.DisableRescue:input_type -> zonhoren.phron.v1.DisableRescueRequest
+	115, // 165: zonhoren.phron.v1.ServerService.EnableServerBmc:input_type -> zonhoren.phron.v1.EnableServerBmcRequest
+	117, // 166: zonhoren.phron.v1.ServerService.RotateServerBmcCredential:input_type -> zonhoren.phron.v1.RotateServerBmcCredentialRequest
+	119, // 167: zonhoren.phron.v1.ServerService.DisableServerBmc:input_type -> zonhoren.phron.v1.DisableServerBmcRequest
+	121, // 168: zonhoren.phron.v1.ServerService.GetServerTraffic:input_type -> zonhoren.phron.v1.GetServerTrafficRequest
+	3,   // 169: zonhoren.phron.v1.ServerService.GetServerPricing:output_type -> zonhoren.phron.v1.GetServerPricingResponse
+	5,   // 170: zonhoren.phron.v1.ServerService.QuoteServer:output_type -> zonhoren.phron.v1.QuoteServerResponse
+	156, // 171: zonhoren.phron.v1.ServerService.QuoteServerCommitment:output_type -> zonhoren.phron.v1.QuoteServerCommitmentResponse
+	8,   // 172: zonhoren.phron.v1.ServerService.ListOperatingSystems:output_type -> zonhoren.phron.v1.ListOperatingSystemsResponse
+	10,  // 173: zonhoren.phron.v1.ServerService.ListServerLocations:output_type -> zonhoren.phron.v1.ListServerLocationsResponse
+	12,  // 174: zonhoren.phron.v1.ServerService.CreateServer:output_type -> zonhoren.phron.v1.CreateServerResponse
+	14,  // 175: zonhoren.phron.v1.ServerService.ListServers:output_type -> zonhoren.phron.v1.ListServersResponse
+	16,  // 176: zonhoren.phron.v1.ServerService.GetServer:output_type -> zonhoren.phron.v1.GetServerResponse
+	157, // 177: zonhoren.phron.v1.ServerService.GetCommitmentOrder:output_type -> zonhoren.phron.v1.GetCommitmentOrderResponse
+	18,  // 178: zonhoren.phron.v1.ServerService.AddServerDisk:output_type -> zonhoren.phron.v1.AddServerDiskResponse
+	20,  // 179: zonhoren.phron.v1.ServerService.DeleteServerDisk:output_type -> zonhoren.phron.v1.DeleteServerDiskResponse
+	22,  // 180: zonhoren.phron.v1.ServerService.DeleteServer:output_type -> zonhoren.phron.v1.DeleteServerResponse
+	24,  // 181: zonhoren.phron.v1.ServerService.StartServer:output_type -> zonhoren.phron.v1.StartServerResponse
+	26,  // 182: zonhoren.phron.v1.ServerService.StopServer:output_type -> zonhoren.phron.v1.StopServerResponse
+	28,  // 183: zonhoren.phron.v1.ServerService.RebootServer:output_type -> zonhoren.phron.v1.RebootServerResponse
+	30,  // 184: zonhoren.phron.v1.ServerService.ResizeServer:output_type -> zonhoren.phron.v1.ResizeServerResponse
+	32,  // 185: zonhoren.phron.v1.ServerService.QuoteServerResize:output_type -> zonhoren.phron.v1.QuoteServerResizeResponse
+	34,  // 186: zonhoren.phron.v1.ServerService.QuoteServerResizeLimit:output_type -> zonhoren.phron.v1.QuoteServerResizeLimitResponse
+	37,  // 187: zonhoren.phron.v1.ServerService.QuoteServerSeriesChange:output_type -> zonhoren.phron.v1.QuoteServerSeriesChangeResponse
+	39,  // 188: zonhoren.phron.v1.ServerService.ChangeServerSeries:output_type -> zonhoren.phron.v1.ChangeServerSeriesResponse
+	41,  // 189: zonhoren.phron.v1.ServerService.ListSshKeys:output_type -> zonhoren.phron.v1.ListSshKeysResponse
+	43,  // 190: zonhoren.phron.v1.ServerService.CreateSshKey:output_type -> zonhoren.phron.v1.CreateSshKeyResponse
+	45,  // 191: zonhoren.phron.v1.ServerService.DeleteSshKey:output_type -> zonhoren.phron.v1.DeleteSshKeyResponse
+	47,  // 192: zonhoren.phron.v1.ServerService.ListIpv4Addresses:output_type -> zonhoren.phron.v1.ListIpv4AddressesResponse
+	50,  // 193: zonhoren.phron.v1.ServerService.CreateIpv4Address:output_type -> zonhoren.phron.v1.CreateIpv4AddressResponse
+	52,  // 194: zonhoren.phron.v1.ServerService.DeleteIpv4Address:output_type -> zonhoren.phron.v1.DeleteIpv4AddressResponse
+	54,  // 195: zonhoren.phron.v1.ServerService.AttachIpv4Address:output_type -> zonhoren.phron.v1.AttachIpv4AddressResponse
+	56,  // 196: zonhoren.phron.v1.ServerService.DetachIpv4Address:output_type -> zonhoren.phron.v1.DetachIpv4AddressResponse
+	58,  // 197: zonhoren.phron.v1.ServerService.GetIpv4Address:output_type -> zonhoren.phron.v1.GetIpv4AddressResponse
+	60,  // 198: zonhoren.phron.v1.ServerService.SetIpv4AddressReverseDns:output_type -> zonhoren.phron.v1.SetIpv4AddressReverseDnsResponse
+	62,  // 199: zonhoren.phron.v1.ServerService.SetServerIpv6ReverseDns:output_type -> zonhoren.phron.v1.SetServerIpv6ReverseDnsResponse
+	64,  // 200: zonhoren.phron.v1.ServerService.GetServerFirewall:output_type -> zonhoren.phron.v1.GetServerFirewallResponse
+	66,  // 201: zonhoren.phron.v1.ServerService.ReplaceServerFirewall:output_type -> zonhoren.phron.v1.ReplaceServerFirewallResponse
+	68,  // 202: zonhoren.phron.v1.ServerService.RequestServerMailPorts:output_type -> zonhoren.phron.v1.RequestServerMailPortsResponse
+	70,  // 203: zonhoren.phron.v1.ServerService.EnrollServerDiskBackups:output_type -> zonhoren.phron.v1.EnrollServerDiskBackupsResponse
+	72,  // 204: zonhoren.phron.v1.ServerService.UnenrollServerDiskBackups:output_type -> zonhoren.phron.v1.UnenrollServerDiskBackupsResponse
+	74,  // 205: zonhoren.phron.v1.ServerService.ListServerDiskBackups:output_type -> zonhoren.phron.v1.ListServerDiskBackupsResponse
+	76,  // 206: zonhoren.phron.v1.ServerService.CreateServerDiskBackup:output_type -> zonhoren.phron.v1.CreateServerDiskBackupResponse
+	78,  // 207: zonhoren.phron.v1.ServerService.DeleteServerDiskBackup:output_type -> zonhoren.phron.v1.DeleteServerDiskBackupResponse
+	80,  // 208: zonhoren.phron.v1.ServerService.RestoreServerDisk:output_type -> zonhoren.phron.v1.RestoreServerDiskResponse
+	82,  // 209: zonhoren.phron.v1.ServerService.CreateCustomOperatingSystem:output_type -> zonhoren.phron.v1.CreateCustomOperatingSystemResponse
+	84,  // 210: zonhoren.phron.v1.ServerService.GetCustomOperatingSystem:output_type -> zonhoren.phron.v1.GetCustomOperatingSystemResponse
+	86,  // 211: zonhoren.phron.v1.ServerService.ListCustomOperatingSystems:output_type -> zonhoren.phron.v1.ListCustomOperatingSystemsResponse
+	88,  // 212: zonhoren.phron.v1.ServerService.UpdateCustomOperatingSystem:output_type -> zonhoren.phron.v1.UpdateCustomOperatingSystemResponse
+	90,  // 213: zonhoren.phron.v1.ServerService.DeleteCustomOperatingSystem:output_type -> zonhoren.phron.v1.DeleteCustomOperatingSystemResponse
+	92,  // 214: zonhoren.phron.v1.ServerService.CreatePrivateNetwork:output_type -> zonhoren.phron.v1.CreatePrivateNetworkResponse
+	94,  // 215: zonhoren.phron.v1.ServerService.GetPrivateNetwork:output_type -> zonhoren.phron.v1.GetPrivateNetworkResponse
+	96,  // 216: zonhoren.phron.v1.ServerService.ListPrivateNetworks:output_type -> zonhoren.phron.v1.ListPrivateNetworksResponse
+	98,  // 217: zonhoren.phron.v1.ServerService.UpdatePrivateNetwork:output_type -> zonhoren.phron.v1.UpdatePrivateNetworkResponse
+	100, // 218: zonhoren.phron.v1.ServerService.DeletePrivateNetwork:output_type -> zonhoren.phron.v1.DeletePrivateNetworkResponse
+	102, // 219: zonhoren.phron.v1.ServerService.AttachServerToPrivateNetwork:output_type -> zonhoren.phron.v1.AttachServerToPrivateNetworkResponse
+	104, // 220: zonhoren.phron.v1.ServerService.UpdatePrivateNetworkAttachment:output_type -> zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse
+	106, // 221: zonhoren.phron.v1.ServerService.DetachServerFromPrivateNetwork:output_type -> zonhoren.phron.v1.DetachServerFromPrivateNetworkResponse
+	108, // 222: zonhoren.phron.v1.ServerService.AttachInstallMedia:output_type -> zonhoren.phron.v1.AttachInstallMediaResponse
+	110, // 223: zonhoren.phron.v1.ServerService.DetachInstallMedia:output_type -> zonhoren.phron.v1.DetachInstallMediaResponse
+	112, // 224: zonhoren.phron.v1.ServerService.EnableRescue:output_type -> zonhoren.phron.v1.EnableRescueResponse
+	114, // 225: zonhoren.phron.v1.ServerService.DisableRescue:output_type -> zonhoren.phron.v1.DisableRescueResponse
+	116, // 226: zonhoren.phron.v1.ServerService.EnableServerBmc:output_type -> zonhoren.phron.v1.EnableServerBmcResponse
+	118, // 227: zonhoren.phron.v1.ServerService.RotateServerBmcCredential:output_type -> zonhoren.phron.v1.RotateServerBmcCredentialResponse
+	120, // 228: zonhoren.phron.v1.ServerService.DisableServerBmc:output_type -> zonhoren.phron.v1.DisableServerBmcResponse
+	122, // 229: zonhoren.phron.v1.ServerService.GetServerTraffic:output_type -> zonhoren.phron.v1.GetServerTrafficResponse
+	169, // [169:230] is the sub-list for method output_type
+	108, // [108:169] is the sub-list for method input_type
+	108, // [108:108] is the sub-list for extension type_name
+	108, // [108:108] is the sub-list for extension extendee
+	0,   // [0:108] is the sub-list for field type_name
 }
 
 func init() { file_zonhoren_phron_v1_servers_proto_init() }
@@ -8189,28 +8452,28 @@ func file_zonhoren_phron_v1_servers_proto_init() {
 	file_zonhoren_phron_v1_servers_proto_msgTypes[2].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_servers_proto_msgTypes[3].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_servers_proto_msgTypes[9].OneofWrappers = []any{}
-	file_zonhoren_phron_v1_servers_proto_msgTypes[23].OneofWrappers = []any{}
-	file_zonhoren_phron_v1_servers_proto_msgTypes[25].OneofWrappers = []any{}
-	file_zonhoren_phron_v1_servers_proto_msgTypes[26].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_servers_proto_msgTypes[27].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_servers_proto_msgTypes[29].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_servers_proto_msgTypes[30].OneofWrappers = []any{}
-	file_zonhoren_phron_v1_servers_proto_msgTypes[32].OneofWrappers = []any{}
-	file_zonhoren_phron_v1_servers_proto_msgTypes[75].OneofWrappers = []any{
+	file_zonhoren_phron_v1_servers_proto_msgTypes[31].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_servers_proto_msgTypes[33].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_servers_proto_msgTypes[34].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_servers_proto_msgTypes[36].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_servers_proto_msgTypes[79].OneofWrappers = []any{
 		(*CreateCustomOperatingSystemRequest_DiskBackup)(nil),
 		(*CreateCustomOperatingSystemRequest_BucketObject)(nil),
 		(*CreateCustomOperatingSystemRequest_CustomOperatingSystemId)(nil),
 		(*CreateCustomOperatingSystemRequest_Url)(nil),
 	}
-	file_zonhoren_phron_v1_servers_proto_msgTypes[81].OneofWrappers = []any{}
-	file_zonhoren_phron_v1_servers_proto_msgTypes[97].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_servers_proto_msgTypes[85].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_servers_proto_msgTypes[101].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_zonhoren_phron_v1_servers_proto_rawDesc), len(file_zonhoren_phron_v1_servers_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   117,
+			NumMessages:   121,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

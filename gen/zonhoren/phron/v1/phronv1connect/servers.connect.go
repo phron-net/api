@@ -59,6 +59,12 @@ const (
 	// ServerServiceGetCommitmentOrderProcedure is the fully-qualified name of the ServerService's
 	// GetCommitmentOrder RPC.
 	ServerServiceGetCommitmentOrderProcedure = "/zonhoren.phron.v1.ServerService/GetCommitmentOrder"
+	// ServerServiceAddServerDiskProcedure is the fully-qualified name of the ServerService's
+	// AddServerDisk RPC.
+	ServerServiceAddServerDiskProcedure = "/zonhoren.phron.v1.ServerService/AddServerDisk"
+	// ServerServiceDeleteServerDiskProcedure is the fully-qualified name of the ServerService's
+	// DeleteServerDisk RPC.
+	ServerServiceDeleteServerDiskProcedure = "/zonhoren.phron.v1.ServerService/DeleteServerDisk"
 	// ServerServiceDeleteServerProcedure is the fully-qualified name of the ServerService's
 	// DeleteServer RPC.
 	ServerServiceDeleteServerProcedure = "/zonhoren.phron.v1.ServerService/DeleteServer"
@@ -263,6 +269,18 @@ type ServerServiceClient interface {
 	// of a Server. A create or resize that names a `commitment` is final when its
 	// order is COMPLETED or REFUSED: read the order until then.
 	GetCommitmentOrder(context.Context, *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error)
+	// AddServerDisk adds a blank disk of the Server's disk type to a stopped
+	// Server; the guest sees it at the next start. It is billed by the GiB-hour
+	// at the Server's disk price until it is deleted, whether the Server runs or
+	// not. INVALID_ARGUMENT for a size outside 10 to 10240 GiB.
+	// FAILED_PRECONDITION when the Server is not stopped, has a portable disk or
+	// already has 8 extra disks, or when disks cannot be added now.
+	// RESOURCE_EXHAUSTED when the Server's host has no room for it.
+	AddServerDisk(context.Context, *connect.Request[v1.AddServerDiskRequest]) (*connect.Response[v1.AddServerDiskResponse], error)
+	// DeleteServerDisk deletes an extra disk of a stopped Server and everything on
+	// it, for good. Billing for it stops after the hour it is deleted in.
+	// FAILED_PRECONDITION when the Server is not stopped.
+	DeleteServerDisk(context.Context, *connect.Request[v1.DeleteServerDiskRequest]) (*connect.Response[v1.DeleteServerDiskResponse], error)
 	// DeleteServer deletes a Server and its disk, and releases its IPv6 addresses,
 	// for good. Its disk backups can still start a new Server for a while
 	// (CreateServerRequest.restore_from_disk_backup_id); ListServerDiskBackups says
@@ -806,6 +824,18 @@ func NewServerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(serverServiceMethods.ByName("GetCommitmentOrder")),
 			connect.WithClientOptions(opts...),
 		),
+		addServerDisk: connect.NewClient[v1.AddServerDiskRequest, v1.AddServerDiskResponse](
+			httpClient,
+			baseURL+ServerServiceAddServerDiskProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("AddServerDisk")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteServerDisk: connect.NewClient[v1.DeleteServerDiskRequest, v1.DeleteServerDiskResponse](
+			httpClient,
+			baseURL+ServerServiceDeleteServerDiskProcedure,
+			connect.WithSchema(serverServiceMethods.ByName("DeleteServerDisk")),
+			connect.WithClientOptions(opts...),
+		),
 		deleteServer: connect.NewClient[v1.DeleteServerRequest, v1.DeleteServerResponse](
 			httpClient,
 			baseURL+ServerServiceDeleteServerProcedure,
@@ -1120,6 +1150,8 @@ type serverServiceClient struct {
 	listServers                    *connect.Client[v1.ListServersRequest, v1.ListServersResponse]
 	getServer                      *connect.Client[v1.GetServerRequest, v1.GetServerResponse]
 	getCommitmentOrder             *connect.Client[v1.GetCommitmentOrderRequest, v1.GetCommitmentOrderResponse]
+	addServerDisk                  *connect.Client[v1.AddServerDiskRequest, v1.AddServerDiskResponse]
+	deleteServerDisk               *connect.Client[v1.DeleteServerDiskRequest, v1.DeleteServerDiskResponse]
 	deleteServer                   *connect.Client[v1.DeleteServerRequest, v1.DeleteServerResponse]
 	startServer                    *connect.Client[v1.StartServerRequest, v1.StartServerResponse]
 	stopServer                     *connect.Client[v1.StopServerRequest, v1.StopServerResponse]
@@ -1215,6 +1247,16 @@ func (c *serverServiceClient) GetServer(ctx context.Context, req *connect.Reques
 // GetCommitmentOrder calls zonhoren.phron.v1.ServerService.GetCommitmentOrder.
 func (c *serverServiceClient) GetCommitmentOrder(ctx context.Context, req *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error) {
 	return c.getCommitmentOrder.CallUnary(ctx, req)
+}
+
+// AddServerDisk calls zonhoren.phron.v1.ServerService.AddServerDisk.
+func (c *serverServiceClient) AddServerDisk(ctx context.Context, req *connect.Request[v1.AddServerDiskRequest]) (*connect.Response[v1.AddServerDiskResponse], error) {
+	return c.addServerDisk.CallUnary(ctx, req)
+}
+
+// DeleteServerDisk calls zonhoren.phron.v1.ServerService.DeleteServerDisk.
+func (c *serverServiceClient) DeleteServerDisk(ctx context.Context, req *connect.Request[v1.DeleteServerDiskRequest]) (*connect.Response[v1.DeleteServerDiskResponse], error) {
+	return c.deleteServerDisk.CallUnary(ctx, req)
 }
 
 // DeleteServer calls zonhoren.phron.v1.ServerService.DeleteServer.
@@ -1521,6 +1563,18 @@ type ServerServiceHandler interface {
 	// of a Server. A create or resize that names a `commitment` is final when its
 	// order is COMPLETED or REFUSED: read the order until then.
 	GetCommitmentOrder(context.Context, *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error)
+	// AddServerDisk adds a blank disk of the Server's disk type to a stopped
+	// Server; the guest sees it at the next start. It is billed by the GiB-hour
+	// at the Server's disk price until it is deleted, whether the Server runs or
+	// not. INVALID_ARGUMENT for a size outside 10 to 10240 GiB.
+	// FAILED_PRECONDITION when the Server is not stopped, has a portable disk or
+	// already has 8 extra disks, or when disks cannot be added now.
+	// RESOURCE_EXHAUSTED when the Server's host has no room for it.
+	AddServerDisk(context.Context, *connect.Request[v1.AddServerDiskRequest]) (*connect.Response[v1.AddServerDiskResponse], error)
+	// DeleteServerDisk deletes an extra disk of a stopped Server and everything on
+	// it, for good. Billing for it stops after the hour it is deleted in.
+	// FAILED_PRECONDITION when the Server is not stopped.
+	DeleteServerDisk(context.Context, *connect.Request[v1.DeleteServerDiskRequest]) (*connect.Response[v1.DeleteServerDiskResponse], error)
 	// DeleteServer deletes a Server and its disk, and releases its IPv6 addresses,
 	// for good. Its disk backups can still start a new Server for a while
 	// (CreateServerRequest.restore_from_disk_backup_id); ListServerDiskBackups says
@@ -2060,6 +2114,18 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(serverServiceMethods.ByName("GetCommitmentOrder")),
 		connect.WithHandlerOptions(opts...),
 	)
+	serverServiceAddServerDiskHandler := connect.NewUnaryHandler(
+		ServerServiceAddServerDiskProcedure,
+		svc.AddServerDisk,
+		connect.WithSchema(serverServiceMethods.ByName("AddServerDisk")),
+		connect.WithHandlerOptions(opts...),
+	)
+	serverServiceDeleteServerDiskHandler := connect.NewUnaryHandler(
+		ServerServiceDeleteServerDiskProcedure,
+		svc.DeleteServerDisk,
+		connect.WithSchema(serverServiceMethods.ByName("DeleteServerDisk")),
+		connect.WithHandlerOptions(opts...),
+	)
 	serverServiceDeleteServerHandler := connect.NewUnaryHandler(
 		ServerServiceDeleteServerProcedure,
 		svc.DeleteServer,
@@ -2380,6 +2446,10 @@ func NewServerServiceHandler(svc ServerServiceHandler, opts ...connect.HandlerOp
 			serverServiceGetServerHandler.ServeHTTP(w, r)
 		case ServerServiceGetCommitmentOrderProcedure:
 			serverServiceGetCommitmentOrderHandler.ServeHTTP(w, r)
+		case ServerServiceAddServerDiskProcedure:
+			serverServiceAddServerDiskHandler.ServeHTTP(w, r)
+		case ServerServiceDeleteServerDiskProcedure:
+			serverServiceDeleteServerDiskHandler.ServeHTTP(w, r)
 		case ServerServiceDeleteServerProcedure:
 			serverServiceDeleteServerHandler.ServeHTTP(w, r)
 		case ServerServiceStartServerProcedure:
@@ -2523,6 +2593,14 @@ func (UnimplementedServerServiceHandler) GetServer(context.Context, *connect.Req
 
 func (UnimplementedServerServiceHandler) GetCommitmentOrder(context.Context, *connect.Request[v1.GetCommitmentOrderRequest]) (*connect.Response[v1.GetCommitmentOrderResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.GetCommitmentOrder is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) AddServerDisk(context.Context, *connect.Request[v1.AddServerDiskRequest]) (*connect.Response[v1.AddServerDiskResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.AddServerDisk is not implemented"))
+}
+
+func (UnimplementedServerServiceHandler) DeleteServerDisk(context.Context, *connect.Request[v1.DeleteServerDiskRequest]) (*connect.Response[v1.DeleteServerDiskResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.ServerService.DeleteServerDisk is not implemented"))
 }
 
 func (UnimplementedServerServiceHandler) DeleteServer(context.Context, *connect.Request[v1.DeleteServerRequest]) (*connect.Response[v1.DeleteServerResponse], error) {
