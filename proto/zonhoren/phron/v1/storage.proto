@@ -153,7 +153,7 @@ service StorageService {
   }
   // DeleteStorageBucket deletes an EMPTY bucket (FAILED_PRECONDITION
   // otherwise), as S3 does. FAILED_PRECONDITION too while Phron has content in
-  // the bucket taken down.
+  // the bucket taken down, or while a Replication Rule copies it or into it.
   // Roles: Admin.
   rpc DeleteStorageBucket(DeleteStorageBucketRequest) returns (DeleteStorageBucketResponse) {
     option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
@@ -228,6 +228,62 @@ service StorageService {
   // ClearStorageBucketLimit removes a bucket's limit. Idempotent.
   // Roles: Admin, Developer.
   rpc ClearStorageBucketLimit(ClearStorageBucketLimitRequest) returns (ClearStorageBucketLimitResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
+
+  // ListStorageReplicationRules lists the Workspace's Replication Rules: which
+  // bucket is copied into which, and how far the copy has got.
+  // Roles: Admin, Developer, Viewer.
+  rpc ListStorageReplicationRules(ListStorageReplicationRulesRequest) returns (ListStorageReplicationRulesResponse) {
+    option (operation_tier) = OPERATION_TIER_READ;
+  }
+  // CreateStorageReplicationRule starts copying one bucket into another of the
+  // same Workspace, in another Location or the same one. Every object version
+  // written from then on is copied, and so are the objects that are already
+  // there. Versioning is turned on for both buckets and stays on. The copy is
+  // billed as stored data; copying it is free. An object that arrived by
+  // replication is not copied on, so two rules in opposite directions do not
+  // loop and rules do not chain. INVALID_ARGUMENT when source and destination
+  // are the same bucket. NOT_FOUND for a bucket that is not in the Workspace's
+  // storage. ALREADY_EXISTS for a pair that has a rule. FAILED_PRECONDITION when
+  // the source has 2 rules, when it was made with Object Lock and the
+  // destination was not, when the destination has objects of its own, or while
+  // Phron has content of either bucket taken down.
+  // Roles: Admin, Developer.
+  rpc CreateStorageReplicationRule(CreateStorageReplicationRuleRequest) returns (CreateStorageReplicationRuleResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
+  // UpdateStorageReplicationRule pauses or resumes a rule, or changes whether
+  // deletes are copied. A field left out stays as it is. What was written while a
+  // rule was paused is copied once it resumes.
+  // Roles: Admin, Developer.
+  rpc UpdateStorageReplicationRule(UpdateStorageReplicationRuleRequest) returns (UpdateStorageReplicationRuleResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
+  // DeleteStorageReplicationRule stops the copying for good. Both buckets and
+  // everything in them stay. Idempotent. FAILED_PRECONDITION for a rule of a
+  // Location Replication: turn that off instead.
+  // Roles: Admin, Developer.
+  rpc DeleteStorageReplicationRule(DeleteStorageReplicationRuleRequest) returns (DeleteStorageReplicationRuleResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
+  // CreateStorageLocationReplication gives every bucket of the Workspace's
+  // storage in one Location a copy in another: each bucket gets a Replication
+  // Rule into a bucket of the same name there, and so does every bucket made
+  // later, within minutes. The terms of CreateStorageReplicationRule hold for
+  // each rule. A bucket that already has 2 rules, or that is itself a copy, is
+  // left as it is. Storage in the destination Location is created when the
+  // Workspace has none there. ALREADY_EXISTS when it is on for this pair of
+  // Locations. NOT_FOUND when the Workspace has no storage in the source.
+  // Roles: Admin, Developer.
+  rpc CreateStorageLocationReplication(CreateStorageLocationReplicationRequest) returns (CreateStorageLocationReplicationResponse) {
+    option (operation_tier) = OPERATION_TIER_CHANGE;
+  }
+  // DeleteStorageLocationReplication turns it off and removes the rules it
+  // made. Every copy stays. Idempotent. Deleting the storage of either Location
+  // turns it off too.
+  // Roles: Admin, Developer.
+  rpc DeleteStorageLocationReplication(DeleteStorageLocationReplicationRequest) returns (DeleteStorageLocationReplicationResponse) {
     option (operation_tier) = OPERATION_TIER_CHANGE;
   }
 
@@ -1051,4 +1107,168 @@ message ListDedicatedHivesResponse {
   // many it has, in every Workspace (QuoteDedicatedHiveResponse.limit).
   int32 limit = 2;
   int32 in_use = 3;
+}
+
+// One bucket of the Workspace.
+message StorageBucketRef {
+  // The bucket's full name, as ListStorageBuckets returns it.
+  string bucket_name = 1;
+  // The Location (Location.id) of the bucket. Always set in a response. In a
+  // request it is read only for a destination bucket that is to be created.
+  string location = 2;
+  // The dedicated storage (DedicatedHive.id) the bucket is in. Empty means the
+  // Workspace's shared storage.
+  string dedicated_hive_id = 3;
+}
+
+// How far a Replication Rule's copy has got.
+enum StorageReplicationState {
+  STORAGE_REPLICATION_STATE_UNSPECIFIED = 0;
+  // The rule is being set up, or its destination is still being created.
+  STORAGE_REPLICATION_STATE_SETTING_UP = 1;
+  // Objects are being copied: those from before the rule, or a backlog.
+  STORAGE_REPLICATION_STATE_COPYING = 2;
+  // Everything in the source has been copied.
+  STORAGE_REPLICATION_STATE_UP_TO_DATE = 3;
+  // Paused by the Workspace.
+  STORAGE_REPLICATION_STATE_PAUSED = 4;
+  // Objects are not being copied; `failure` says why. Phron keeps trying, and
+  // the backlog is copied once the cause is gone.
+  STORAGE_REPLICATION_STATE_FAILING = 5;
+}
+
+// Why a Replication Rule is failing.
+enum StorageReplicationFailure {
+  STORAGE_REPLICATION_FAILURE_UNSPECIFIED = 0;
+  // The source or the destination bucket no longer exists.
+  STORAGE_REPLICATION_FAILURE_BUCKET_MISSING = 1;
+  // Versioning was turned off on the source or the destination bucket.
+  STORAGE_REPLICATION_FAILURE_VERSIONING_OFF = 2;
+  // The destination takes no writes now: its storage is stopped, its bucket is
+  // at its limit, or Phron has content in it taken down.
+  STORAGE_REPLICATION_FAILURE_DESTINATION_BLOCKED = 3;
+  // Phron has content in the source taken down.
+  STORAGE_REPLICATION_FAILURE_SOURCE_TAKEN_DOWN = 4;
+  // Objects cannot be copied for a reason on Phron's side.
+  STORAGE_REPLICATION_FAILURE_INTERNAL = 5;
+}
+
+// A Replication Rule: one bucket copied into another.
+message StorageReplicationRule {
+  string id = 1;
+  StorageBucketRef source = 2;
+  StorageBucketRef destination = 3;
+  // Only objects whose key starts with this are copied. Empty means all.
+  string key_prefix = 4;
+  // Whether deleting an object in the source also deletes it in the copy. The
+  // copy keeps the object's older versions either way, and permanently deleting
+  // a version in the source never deletes it in the copy.
+  bool replicate_deletes = 5;
+  StorageReplicationState state = 6;
+  // Set when the state is FAILING.
+  StorageReplicationFailure failure = 7;
+  // Objects waiting to be copied, when known.
+  optional int64 pending_objects = 8;
+  // When Phron last checked the copy.
+  optional google.protobuf.Timestamp checked_at = 9;
+  optional google.protobuf.Timestamp created_at = 10;
+  // The Location Replication that made this rule; empty for a rule made by hand.
+  string location_replication_id = 11;
+}
+
+// Every bucket of the Workspace's storage in one Location copied to another.
+message StorageLocationReplication {
+  string id = 1;
+  // Location ids.
+  string source_location = 2;
+  string destination_location = 3;
+  bool replicate_deletes = 4;
+  // Buckets that could not get a rule, and why the first of them could not.
+  // Phron keeps trying.
+  int64 uncovered_buckets = 5;
+  string uncovered_reason = 6;
+  optional google.protobuf.Timestamp created_at = 7;
+}
+
+message CreateStorageLocationReplicationRequest {
+  // The Workspace (its id). Empty means the Organization's default Workspace.
+  string workspace_id = 1;
+  // Location ids; they must differ.
+  string source_location = 2;
+  string destination_location = 3;
+  // Whether each rule copies deletes (StorageReplicationRule.replicate_deletes).
+  bool replicate_deletes = 4;
+}
+
+message CreateStorageLocationReplicationResponse {
+  StorageLocationReplication location_replication = 1;
+}
+
+message DeleteStorageLocationReplicationRequest {
+  string workspace_id = 1;
+  string location_replication_id = 2;
+}
+
+message DeleteStorageLocationReplicationResponse {
+  string location_replication_id = 1;
+}
+
+message ListStorageReplicationRulesRequest {
+  // The Workspace (its id) this call is about. Empty means the Organization's
+  // default Workspace.
+  string workspace_id = 1;
+}
+
+message ListStorageReplicationRulesResponse {
+  // Oldest first.
+  repeated StorageReplicationRule rules = 1;
+  // Oldest first.
+  repeated StorageLocationReplication location_replications = 2;
+}
+
+message CreateStorageReplicationRuleRequest {
+  // The Workspace (its id) both buckets are in. Empty means the Organization's
+  // default Workspace.
+  string workspace_id = 1;
+  // The bucket to copy.
+  StorageBucketRef source = 2;
+  // The bucket to copy into. With create_destination, bucket_name is the new
+  // bucket's name as CreateStorageBucket takes it (without the prefix) and
+  // location says where it goes. The bucket must be empty, because a copied
+  // object can replace one of the same name. A bucket that already is the other
+  // half of this pair, from an earlier rule or one in the opposite direction, may
+  // hold objects.
+  StorageBucketRef destination = 3;
+  // Creates the destination bucket, with Object Lock when the source has it. In a
+  // Location where the Workspace has no storage yet, this creates the storage
+  // too, on the terms of CreateStorageBucket. A bucket of that name that exists
+  // already is used on the same terms as one you name.
+  bool create_destination = 4;
+  // At most 1024 bytes.
+  string key_prefix = 5;
+  bool replicate_deletes = 6;
+}
+
+message CreateStorageReplicationRuleResponse {
+  StorageReplicationRule rule = 1;
+}
+
+message UpdateStorageReplicationRuleRequest {
+  string workspace_id = 1;
+  string rule_id = 2;
+  optional bool paused = 3;
+  optional bool replicate_deletes = 4;
+}
+
+message UpdateStorageReplicationRuleResponse {
+  StorageReplicationRule rule = 1;
+}
+
+message DeleteStorageReplicationRuleRequest {
+  string workspace_id = 1;
+  string rule_id = 2;
+}
+
+message DeleteStorageReplicationRuleResponse {
+  string rule_id = 1;
 }
