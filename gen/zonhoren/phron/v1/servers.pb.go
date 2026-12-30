@@ -319,7 +319,11 @@ type QuoteServerRequest struct {
 	Firmware ServerFirmware `protobuf:"varint,12,opt,name=firmware,proto3,enum=zonhoren.phron.v1.ServerFirmware" json:"firmware,omitempty"`
 	// Give the quoted Server a virtual TPM 2.0, for a Custom Operating System or
 	// install media (CreateServerRequest.tpm). Absent is the record's setting.
-	Tpm           *bool `protobuf:"varint,13,opt,name=tpm,proto3,oneof" json:"tpm,omitempty"`
+	Tpm *bool `protobuf:"varint,13,opt,name=tpm,proto3,oneof" json:"tpm,omitempty"`
+	// Quote the Server with this disk type (CreateServerRequest.disk_type).
+	// UNSPECIFIED is the series' own. A type the series does not offer answers
+	// the problem "disk_type".
+	DiskType      ServerDiskType `protobuf:"varint,14,opt,name=disk_type,json=diskType,proto3,enum=zonhoren.phron.v1.ServerDiskType" json:"disk_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -443,6 +447,13 @@ func (x *QuoteServerRequest) GetTpm() bool {
 		return *x.Tpm
 	}
 	return false
+}
+
+func (x *QuoteServerRequest) GetDiskType() ServerDiskType {
+	if x != nil {
+		return x.DiskType
+	}
+	return ServerDiskType_SERVER_DISK_TYPE_UNSPECIFIED
 }
 
 type QuoteServerResponse struct {
@@ -1030,8 +1041,13 @@ type CreateServerRequest struct {
 	// nothing. INVALID_ARGUMENT without own_prefix. Part of what an idempotent
 	// retry must repeat.
 	FreshOwnPrefix bool `protobuf:"varint,24,opt,name=fresh_own_prefix,json=freshOwnPrefix,proto3" json:"fresh_own_prefix,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// What the Server's disk is stored on. UNSPECIFIED is the series' own type;
+	// a type the series does not offer (ServerSeries.disk_types) is refused with
+	// INVALID_ARGUMENT, and no other type is used instead. A disk on hard disks
+	// is a local disk. Part of what an idempotent retry must repeat.
+	DiskType      ServerDiskType `protobuf:"varint,25,opt,name=disk_type,json=diskType,proto3,enum=zonhoren.phron.v1.ServerDiskType" json:"disk_type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateServerRequest) Reset() {
@@ -1223,6 +1239,13 @@ func (x *CreateServerRequest) GetFreshOwnPrefix() bool {
 		return x.FreshOwnPrefix
 	}
 	return false
+}
+
+func (x *CreateServerRequest) GetDiskType() ServerDiskType {
+	if x != nil {
+		return x.DiskType
+	}
+	return ServerDiskType_SERVER_DISK_TYPE_UNSPECIFIED
 }
 
 type CreateServerResponse struct {
@@ -7212,7 +7235,7 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x05rules\x18\x02 \x01(\v2\".zonhoren.phron.v1.ServerSizeRulesH\x01R\x05rules\x88\x01\x01\x12\x1a\n" +
 	"\bcurrency\x18\x03 \x01(\tR\bcurrencyB\b\n" +
 	"\x06_priceB\b\n" +
-	"\x06_rules\"\xda\x05\n" +
+	"\x06_rules\"\x9a\x06\n" +
 	"\x12QuoteServerRequest\x121\n" +
 	"\x04size\x18\x01 \x01(\v2\x1d.zonhoren.phron.v1.ServerSizeR\x04size\x123\n" +
 	"\x13operating_system_id\x18\x02 \x01(\tH\x00R\x11operatingSystemId\x88\x01\x01\x12\x1a\n" +
@@ -7229,7 +7252,8 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	" \x01(\tH\x02R\x17restoreFromDiskBackupId\x88\x01\x01\x12*\n" +
 	"\x11install_media_ids\x18\v \x03(\tR\x0finstallMediaIds\x12=\n" +
 	"\bfirmware\x18\f \x01(\x0e2!.zonhoren.phron.v1.ServerFirmwareR\bfirmware\x12\x15\n" +
-	"\x03tpm\x18\r \x01(\bH\x03R\x03tpm\x88\x01\x01B\x16\n" +
+	"\x03tpm\x18\r \x01(\bH\x03R\x03tpm\x88\x01\x01\x12>\n" +
+	"\tdisk_type\x18\x0e \x01(\x0e2!.zonhoren.phron.v1.ServerDiskTypeR\bdiskTypeB\x16\n" +
 	"\x14_operating_system_idB\x1d\n" +
 	"\x1b_custom_operating_system_idB\x1e\n" +
 	"\x1c_restore_from_disk_backup_idB\x06\n" +
@@ -7262,7 +7286,7 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x1bListServerLocationsResponse\x129\n" +
 	"\tlocations\x18\x01 \x03(\v2\x1b.zonhoren.phron.v1.LocationR\tlocations\x12@\n" +
 	"\n" +
-	"disk_kinds\x18\x02 \x03(\x0e2!.zonhoren.phron.v1.ServerDiskKindR\tdiskKinds\"\xaa\b\n" +
+	"disk_kinds\x18\x02 \x03(\x0e2!.zonhoren.phron.v1.ServerDiskKindR\tdiskKinds\"\xea\b\n" +
 	"\x13CreateServerRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12.\n" +
 	"\x13operating_system_id\x18\x03 \x01(\tR\x11operatingSystemId\x12\x1e\n" +
@@ -7292,7 +7316,8 @@ const file_zonhoren_phron_v1_servers_proto_rawDesc = "" +
 	"\x12new_ipv4_addresses\x18\x15 \x01(\x05R\x10newIpv4Addresses\x12(\n" +
 	"\x10ipv4_address_ids\x18\x16 \x03(\tR\x0eipv4AddressIds\x120\n" +
 	"\x14fresh_ipv4_addresses\x18\x17 \x01(\bR\x12freshIpv4Addresses\x12(\n" +
-	"\x10fresh_own_prefix\x18\x18 \x01(\bR\x0efreshOwnPrefixB\x06\n" +
+	"\x10fresh_own_prefix\x18\x18 \x01(\bR\x0efreshOwnPrefix\x12>\n" +
+	"\tdisk_type\x18\x19 \x01(\x0e2!.zonhoren.phron.v1.ServerDiskTypeR\bdiskTypeB\x06\n" +
 	"\x04_tpmJ\x04\b\x02\x10\x03R\x0eserver_type_id\"\x98\x01\n" +
 	"\x14CreateServerResponse\x121\n" +
 	"\x06server\x18\x01 \x01(\v2\x19.zonhoren.phron.v1.ServerR\x06server\x12M\n" +
@@ -7889,34 +7914,35 @@ var file_zonhoren_phron_v1_servers_proto_goTypes = []any{
 	(ServerUplink)(0),                              // 122: zonhoren.phron.v1.ServerUplink
 	(ServerDiskKind)(0),                            // 123: zonhoren.phron.v1.ServerDiskKind
 	(ServerFirmware)(0),                            // 124: zonhoren.phron.v1.ServerFirmware
-	(*ServerSizePrice)(nil),                        // 125: zonhoren.phron.v1.ServerSizePrice
-	(*ServerSizeProblem)(nil),                      // 126: zonhoren.phron.v1.ServerSizeProblem
-	(*ServerSeries)(nil),                           // 127: zonhoren.phron.v1.ServerSeries
-	(*timestamppb.Timestamp)(nil),                  // 128: google.protobuf.Timestamp
-	(*OperatingSystem)(nil),                        // 129: zonhoren.phron.v1.OperatingSystem
-	(*Location)(nil),                               // 130: zonhoren.phron.v1.Location
-	(*ServerCommitmentChoice)(nil),                 // 131: zonhoren.phron.v1.ServerCommitmentChoice
-	(*Server)(nil),                                 // 132: zonhoren.phron.v1.Server
-	(*CommitmentOrder)(nil),                        // 133: zonhoren.phron.v1.CommitmentOrder
-	(*SshKey)(nil),                                 // 134: zonhoren.phron.v1.SshKey
-	(*Ipv4Address)(nil),                            // 135: zonhoren.phron.v1.Ipv4Address
-	(*ServerFirewall)(nil),                         // 136: zonhoren.phron.v1.ServerFirewall
-	(*ServerFirewallRule)(nil),                     // 137: zonhoren.phron.v1.ServerFirewallRule
-	(ServerFirewallAction)(0),                      // 138: zonhoren.phron.v1.ServerFirewallAction
-	(*ServerDiskBackup)(nil),                       // 139: zonhoren.phron.v1.ServerDiskBackup
-	(*ServerDiskBackupLimits)(nil),                 // 140: zonhoren.phron.v1.ServerDiskBackupLimits
-	(*CustomOperatingSystemDiskBackupSource)(nil),  // 141: zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
-	(*CustomOperatingSystemBucketSource)(nil),      // 142: zonhoren.phron.v1.CustomOperatingSystemBucketSource
-	(*CustomOperatingSystemUrlSource)(nil),         // 143: zonhoren.phron.v1.CustomOperatingSystemUrlSource
-	(CustomOperatingSystemKind)(0),                 // 144: zonhoren.phron.v1.CustomOperatingSystemKind
-	(*CustomOperatingSystem)(nil),                  // 145: zonhoren.phron.v1.CustomOperatingSystem
-	(*PrivateNetwork)(nil),                         // 146: zonhoren.phron.v1.PrivateNetwork
-	(*PrivateNetworkMember)(nil),                   // 147: zonhoren.phron.v1.PrivateNetworkMember
-	(*ServerTrafficBucket)(nil),                    // 148: zonhoren.phron.v1.ServerTrafficBucket
-	(*QuoteServerCommitmentRequest)(nil),           // 149: zonhoren.phron.v1.QuoteServerCommitmentRequest
-	(*GetCommitmentOrderRequest)(nil),              // 150: zonhoren.phron.v1.GetCommitmentOrderRequest
-	(*QuoteServerCommitmentResponse)(nil),          // 151: zonhoren.phron.v1.QuoteServerCommitmentResponse
-	(*GetCommitmentOrderResponse)(nil),             // 152: zonhoren.phron.v1.GetCommitmentOrderResponse
+	(ServerDiskType)(0),                            // 125: zonhoren.phron.v1.ServerDiskType
+	(*ServerSizePrice)(nil),                        // 126: zonhoren.phron.v1.ServerSizePrice
+	(*ServerSizeProblem)(nil),                      // 127: zonhoren.phron.v1.ServerSizeProblem
+	(*ServerSeries)(nil),                           // 128: zonhoren.phron.v1.ServerSeries
+	(*timestamppb.Timestamp)(nil),                  // 129: google.protobuf.Timestamp
+	(*OperatingSystem)(nil),                        // 130: zonhoren.phron.v1.OperatingSystem
+	(*Location)(nil),                               // 131: zonhoren.phron.v1.Location
+	(*ServerCommitmentChoice)(nil),                 // 132: zonhoren.phron.v1.ServerCommitmentChoice
+	(*Server)(nil),                                 // 133: zonhoren.phron.v1.Server
+	(*CommitmentOrder)(nil),                        // 134: zonhoren.phron.v1.CommitmentOrder
+	(*SshKey)(nil),                                 // 135: zonhoren.phron.v1.SshKey
+	(*Ipv4Address)(nil),                            // 136: zonhoren.phron.v1.Ipv4Address
+	(*ServerFirewall)(nil),                         // 137: zonhoren.phron.v1.ServerFirewall
+	(*ServerFirewallRule)(nil),                     // 138: zonhoren.phron.v1.ServerFirewallRule
+	(ServerFirewallAction)(0),                      // 139: zonhoren.phron.v1.ServerFirewallAction
+	(*ServerDiskBackup)(nil),                       // 140: zonhoren.phron.v1.ServerDiskBackup
+	(*ServerDiskBackupLimits)(nil),                 // 141: zonhoren.phron.v1.ServerDiskBackupLimits
+	(*CustomOperatingSystemDiskBackupSource)(nil),  // 142: zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
+	(*CustomOperatingSystemBucketSource)(nil),      // 143: zonhoren.phron.v1.CustomOperatingSystemBucketSource
+	(*CustomOperatingSystemUrlSource)(nil),         // 144: zonhoren.phron.v1.CustomOperatingSystemUrlSource
+	(CustomOperatingSystemKind)(0),                 // 145: zonhoren.phron.v1.CustomOperatingSystemKind
+	(*CustomOperatingSystem)(nil),                  // 146: zonhoren.phron.v1.CustomOperatingSystem
+	(*PrivateNetwork)(nil),                         // 147: zonhoren.phron.v1.PrivateNetwork
+	(*PrivateNetworkMember)(nil),                   // 148: zonhoren.phron.v1.PrivateNetworkMember
+	(*ServerTrafficBucket)(nil),                    // 149: zonhoren.phron.v1.ServerTrafficBucket
+	(*QuoteServerCommitmentRequest)(nil),           // 150: zonhoren.phron.v1.QuoteServerCommitmentRequest
+	(*GetCommitmentOrderRequest)(nil),              // 151: zonhoren.phron.v1.GetCommitmentOrderRequest
+	(*QuoteServerCommitmentResponse)(nil),          // 152: zonhoren.phron.v1.QuoteServerCommitmentResponse
+	(*GetCommitmentOrderResponse)(nil),             // 153: zonhoren.phron.v1.GetCommitmentOrderResponse
 }
 var file_zonhoren_phron_v1_servers_proto_depIdxs = []int32{
 	119, // 0: zonhoren.phron.v1.GetServerPricingResponse.price:type_name -> zonhoren.phron.v1.ServerPrice
@@ -7925,227 +7951,229 @@ var file_zonhoren_phron_v1_servers_proto_depIdxs = []int32{
 	122, // 3: zonhoren.phron.v1.QuoteServerRequest.uplink:type_name -> zonhoren.phron.v1.ServerUplink
 	123, // 4: zonhoren.phron.v1.QuoteServerRequest.disk_kind:type_name -> zonhoren.phron.v1.ServerDiskKind
 	124, // 5: zonhoren.phron.v1.QuoteServerRequest.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
-	125, // 6: zonhoren.phron.v1.QuoteServerResponse.price:type_name -> zonhoren.phron.v1.ServerSizePrice
-	126, // 7: zonhoren.phron.v1.QuoteServerResponse.problems:type_name -> zonhoren.phron.v1.ServerSizeProblem
-	127, // 8: zonhoren.phron.v1.QuoteServerResponse.series:type_name -> zonhoren.phron.v1.ServerSeries
-	122, // 9: zonhoren.phron.v1.QuoteServerResponse.uplink:type_name -> zonhoren.phron.v1.ServerUplink
-	6,   // 10: zonhoren.phron.v1.QuoteServerResponse.own_prefix_coming_back:type_name -> zonhoren.phron.v1.OwnPrefixComingBack
-	128, // 11: zonhoren.phron.v1.OwnPrefixComingBack.comes_back_until:type_name -> google.protobuf.Timestamp
-	129, // 12: zonhoren.phron.v1.ListOperatingSystemsResponse.operating_systems:type_name -> zonhoren.phron.v1.OperatingSystem
-	130, // 13: zonhoren.phron.v1.ListServerLocationsResponse.locations:type_name -> zonhoren.phron.v1.Location
-	123, // 14: zonhoren.phron.v1.ListServerLocationsResponse.disk_kinds:type_name -> zonhoren.phron.v1.ServerDiskKind
-	121, // 15: zonhoren.phron.v1.CreateServerRequest.size:type_name -> zonhoren.phron.v1.ServerSize
-	131, // 16: zonhoren.phron.v1.CreateServerRequest.commitment:type_name -> zonhoren.phron.v1.ServerCommitmentChoice
-	122, // 17: zonhoren.phron.v1.CreateServerRequest.uplink:type_name -> zonhoren.phron.v1.ServerUplink
-	124, // 18: zonhoren.phron.v1.CreateServerRequest.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
-	123, // 19: zonhoren.phron.v1.CreateServerRequest.disk_kind:type_name -> zonhoren.phron.v1.ServerDiskKind
-	132, // 20: zonhoren.phron.v1.CreateServerResponse.server:type_name -> zonhoren.phron.v1.Server
-	133, // 21: zonhoren.phron.v1.CreateServerResponse.commitment_order:type_name -> zonhoren.phron.v1.CommitmentOrder
-	132, // 22: zonhoren.phron.v1.ListServersResponse.servers:type_name -> zonhoren.phron.v1.Server
-	132, // 23: zonhoren.phron.v1.GetServerResponse.server:type_name -> zonhoren.phron.v1.Server
-	132, // 24: zonhoren.phron.v1.DeleteServerResponse.server:type_name -> zonhoren.phron.v1.Server
-	132, // 25: zonhoren.phron.v1.StartServerResponse.server:type_name -> zonhoren.phron.v1.Server
-	132, // 26: zonhoren.phron.v1.StopServerResponse.server:type_name -> zonhoren.phron.v1.Server
-	132, // 27: zonhoren.phron.v1.RebootServerResponse.server:type_name -> zonhoren.phron.v1.Server
-	121, // 28: zonhoren.phron.v1.ResizeServerRequest.size:type_name -> zonhoren.phron.v1.ServerSize
-	131, // 29: zonhoren.phron.v1.ResizeServerRequest.commitment:type_name -> zonhoren.phron.v1.ServerCommitmentChoice
-	122, // 30: zonhoren.phron.v1.ResizeServerRequest.uplink:type_name -> zonhoren.phron.v1.ServerUplink
-	132, // 31: zonhoren.phron.v1.ResizeServerResponse.server:type_name -> zonhoren.phron.v1.Server
-	133, // 32: zonhoren.phron.v1.ResizeServerResponse.commitment_order:type_name -> zonhoren.phron.v1.CommitmentOrder
-	121, // 33: zonhoren.phron.v1.QuoteServerResizeRequest.size:type_name -> zonhoren.phron.v1.ServerSize
-	122, // 34: zonhoren.phron.v1.QuoteServerResizeRequest.uplink:type_name -> zonhoren.phron.v1.ServerUplink
-	0,   // 35: zonhoren.phron.v1.QuoteServerResizeResponse.outcome:type_name -> zonhoren.phron.v1.ServerResizeOutcome
-	126, // 36: zonhoren.phron.v1.QuoteServerResizeResponse.problems:type_name -> zonhoren.phron.v1.ServerSizeProblem
-	125, // 37: zonhoren.phron.v1.QuoteServerResizeResponse.price:type_name -> zonhoren.phron.v1.ServerSizePrice
-	6,   // 38: zonhoren.phron.v1.QuoteServerResizeResponse.own_prefix_coming_back:type_name -> zonhoren.phron.v1.OwnPrefixComingBack
-	1,   // 39: zonhoren.phron.v1.QuoteServerResizeLimitResponse.solved:type_name -> zonhoren.phron.v1.ServerResizeDimension
-	0,   // 40: zonhoren.phron.v1.QuoteServerResizeLimitResponse.outcome:type_name -> zonhoren.phron.v1.ServerResizeOutcome
-	126, // 41: zonhoren.phron.v1.QuoteServerResizeLimitResponse.problems:type_name -> zonhoren.phron.v1.ServerSizeProblem
-	121, // 42: zonhoren.phron.v1.QuoteServerSeriesChangeRequest.size:type_name -> zonhoren.phron.v1.ServerSize
-	127, // 43: zonhoren.phron.v1.ServerSeriesChangeOption.series:type_name -> zonhoren.phron.v1.ServerSeries
-	125, // 44: zonhoren.phron.v1.ServerSeriesChangeOption.price:type_name -> zonhoren.phron.v1.ServerSizePrice
-	121, // 45: zonhoren.phron.v1.ServerSeriesChangeOption.target_size:type_name -> zonhoren.phron.v1.ServerSize
-	127, // 46: zonhoren.phron.v1.QuoteServerSeriesChangeResponse.current:type_name -> zonhoren.phron.v1.ServerSeries
-	32,  // 47: zonhoren.phron.v1.QuoteServerSeriesChangeResponse.options:type_name -> zonhoren.phron.v1.ServerSeriesChangeOption
-	121, // 48: zonhoren.phron.v1.ChangeServerSeriesRequest.size:type_name -> zonhoren.phron.v1.ServerSize
-	132, // 49: zonhoren.phron.v1.ChangeServerSeriesResponse.server:type_name -> zonhoren.phron.v1.Server
-	134, // 50: zonhoren.phron.v1.ListSshKeysResponse.ssh_keys:type_name -> zonhoren.phron.v1.SshKey
-	134, // 51: zonhoren.phron.v1.CreateSshKeyResponse.ssh_key:type_name -> zonhoren.phron.v1.SshKey
-	135, // 52: zonhoren.phron.v1.ListIpv4AddressesResponse.ipv4_addresses:type_name -> zonhoren.phron.v1.Ipv4Address
-	44,  // 53: zonhoren.phron.v1.ListIpv4AddressesResponse.recently_deleted:type_name -> zonhoren.phron.v1.RecentlyDeletedIpv4Address
-	128, // 54: zonhoren.phron.v1.RecentlyDeletedIpv4Address.deleted_at:type_name -> google.protobuf.Timestamp
-	128, // 55: zonhoren.phron.v1.RecentlyDeletedIpv4Address.comes_back_until:type_name -> google.protobuf.Timestamp
-	135, // 56: zonhoren.phron.v1.CreateIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
-	135, // 57: zonhoren.phron.v1.AttachIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
-	135, // 58: zonhoren.phron.v1.DetachIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
-	135, // 59: zonhoren.phron.v1.GetIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
-	135, // 60: zonhoren.phron.v1.SetIpv4AddressReverseDnsResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
-	132, // 61: zonhoren.phron.v1.SetServerIpv6ReverseDnsResponse.server:type_name -> zonhoren.phron.v1.Server
-	136, // 62: zonhoren.phron.v1.GetServerFirewallResponse.firewall:type_name -> zonhoren.phron.v1.ServerFirewall
-	137, // 63: zonhoren.phron.v1.ReplaceServerFirewallRequest.rules:type_name -> zonhoren.phron.v1.ServerFirewallRule
-	138, // 64: zonhoren.phron.v1.ReplaceServerFirewallRequest.default_inbound_action:type_name -> zonhoren.phron.v1.ServerFirewallAction
-	138, // 65: zonhoren.phron.v1.ReplaceServerFirewallRequest.default_outbound_action:type_name -> zonhoren.phron.v1.ServerFirewallAction
-	136, // 66: zonhoren.phron.v1.ReplaceServerFirewallResponse.firewall:type_name -> zonhoren.phron.v1.ServerFirewall
-	132, // 67: zonhoren.phron.v1.RequestServerMailPortsResponse.server:type_name -> zonhoren.phron.v1.Server
-	132, // 68: zonhoren.phron.v1.EnrollServerDiskBackupsResponse.server:type_name -> zonhoren.phron.v1.Server
-	132, // 69: zonhoren.phron.v1.UnenrollServerDiskBackupsResponse.server:type_name -> zonhoren.phron.v1.Server
-	139, // 70: zonhoren.phron.v1.ListServerDiskBackupsResponse.disk_backups:type_name -> zonhoren.phron.v1.ServerDiskBackup
-	140, // 71: zonhoren.phron.v1.ListServerDiskBackupsResponse.limits:type_name -> zonhoren.phron.v1.ServerDiskBackupLimits
-	139, // 72: zonhoren.phron.v1.CreateServerDiskBackupResponse.disk_backup:type_name -> zonhoren.phron.v1.ServerDiskBackup
-	132, // 73: zonhoren.phron.v1.RestoreServerDiskResponse.server:type_name -> zonhoren.phron.v1.Server
-	141, // 74: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.disk_backup:type_name -> zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
-	142, // 75: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.bucket_object:type_name -> zonhoren.phron.v1.CustomOperatingSystemBucketSource
-	143, // 76: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.url:type_name -> zonhoren.phron.v1.CustomOperatingSystemUrlSource
-	144, // 77: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.kind:type_name -> zonhoren.phron.v1.CustomOperatingSystemKind
-	124, // 78: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
-	145, // 79: zonhoren.phron.v1.CreateCustomOperatingSystemResponse.custom_operating_system:type_name -> zonhoren.phron.v1.CustomOperatingSystem
-	145, // 80: zonhoren.phron.v1.GetCustomOperatingSystemResponse.custom_operating_system:type_name -> zonhoren.phron.v1.CustomOperatingSystem
-	144, // 81: zonhoren.phron.v1.ListCustomOperatingSystemsRequest.kind:type_name -> zonhoren.phron.v1.CustomOperatingSystemKind
-	145, // 82: zonhoren.phron.v1.ListCustomOperatingSystemsResponse.custom_operating_systems:type_name -> zonhoren.phron.v1.CustomOperatingSystem
-	124, // 83: zonhoren.phron.v1.UpdateCustomOperatingSystemRequest.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
-	145, // 84: zonhoren.phron.v1.UpdateCustomOperatingSystemResponse.custom_operating_system:type_name -> zonhoren.phron.v1.CustomOperatingSystem
-	146, // 85: zonhoren.phron.v1.CreatePrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
-	146, // 86: zonhoren.phron.v1.GetPrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
-	146, // 87: zonhoren.phron.v1.ListPrivateNetworksResponse.private_networks:type_name -> zonhoren.phron.v1.PrivateNetwork
-	146, // 88: zonhoren.phron.v1.UpdatePrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
-	146, // 89: zonhoren.phron.v1.AttachServerToPrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
-	147, // 90: zonhoren.phron.v1.AttachServerToPrivateNetworkResponse.member:type_name -> zonhoren.phron.v1.PrivateNetworkMember
-	146, // 91: zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
-	147, // 92: zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse.member:type_name -> zonhoren.phron.v1.PrivateNetworkMember
-	146, // 93: zonhoren.phron.v1.DetachServerFromPrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
-	132, // 94: zonhoren.phron.v1.AttachInstallMediaResponse.server:type_name -> zonhoren.phron.v1.Server
-	132, // 95: zonhoren.phron.v1.DetachInstallMediaResponse.server:type_name -> zonhoren.phron.v1.Server
-	132, // 96: zonhoren.phron.v1.EnableRescueResponse.server:type_name -> zonhoren.phron.v1.Server
-	132, // 97: zonhoren.phron.v1.DisableRescueResponse.server:type_name -> zonhoren.phron.v1.Server
-	132, // 98: zonhoren.phron.v1.EnableServerBmcResponse.server:type_name -> zonhoren.phron.v1.Server
-	132, // 99: zonhoren.phron.v1.RotateServerBmcCredentialResponse.server:type_name -> zonhoren.phron.v1.Server
-	132, // 100: zonhoren.phron.v1.DisableServerBmcResponse.server:type_name -> zonhoren.phron.v1.Server
-	128, // 101: zonhoren.phron.v1.GetServerTrafficRequest.start_time:type_name -> google.protobuf.Timestamp
-	128, // 102: zonhoren.phron.v1.GetServerTrafficRequest.end_time:type_name -> google.protobuf.Timestamp
-	148, // 103: zonhoren.phron.v1.GetServerTrafficResponse.buckets:type_name -> zonhoren.phron.v1.ServerTrafficBucket
-	2,   // 104: zonhoren.phron.v1.ServerService.GetServerPricing:input_type -> zonhoren.phron.v1.GetServerPricingRequest
-	4,   // 105: zonhoren.phron.v1.ServerService.QuoteServer:input_type -> zonhoren.phron.v1.QuoteServerRequest
-	149, // 106: zonhoren.phron.v1.ServerService.QuoteServerCommitment:input_type -> zonhoren.phron.v1.QuoteServerCommitmentRequest
-	7,   // 107: zonhoren.phron.v1.ServerService.ListOperatingSystems:input_type -> zonhoren.phron.v1.ListOperatingSystemsRequest
-	9,   // 108: zonhoren.phron.v1.ServerService.ListServerLocations:input_type -> zonhoren.phron.v1.ListServerLocationsRequest
-	11,  // 109: zonhoren.phron.v1.ServerService.CreateServer:input_type -> zonhoren.phron.v1.CreateServerRequest
-	13,  // 110: zonhoren.phron.v1.ServerService.ListServers:input_type -> zonhoren.phron.v1.ListServersRequest
-	15,  // 111: zonhoren.phron.v1.ServerService.GetServer:input_type -> zonhoren.phron.v1.GetServerRequest
-	150, // 112: zonhoren.phron.v1.ServerService.GetCommitmentOrder:input_type -> zonhoren.phron.v1.GetCommitmentOrderRequest
-	17,  // 113: zonhoren.phron.v1.ServerService.DeleteServer:input_type -> zonhoren.phron.v1.DeleteServerRequest
-	19,  // 114: zonhoren.phron.v1.ServerService.StartServer:input_type -> zonhoren.phron.v1.StartServerRequest
-	21,  // 115: zonhoren.phron.v1.ServerService.StopServer:input_type -> zonhoren.phron.v1.StopServerRequest
-	23,  // 116: zonhoren.phron.v1.ServerService.RebootServer:input_type -> zonhoren.phron.v1.RebootServerRequest
-	25,  // 117: zonhoren.phron.v1.ServerService.ResizeServer:input_type -> zonhoren.phron.v1.ResizeServerRequest
-	27,  // 118: zonhoren.phron.v1.ServerService.QuoteServerResize:input_type -> zonhoren.phron.v1.QuoteServerResizeRequest
-	29,  // 119: zonhoren.phron.v1.ServerService.QuoteServerResizeLimit:input_type -> zonhoren.phron.v1.QuoteServerResizeLimitRequest
-	31,  // 120: zonhoren.phron.v1.ServerService.QuoteServerSeriesChange:input_type -> zonhoren.phron.v1.QuoteServerSeriesChangeRequest
-	34,  // 121: zonhoren.phron.v1.ServerService.ChangeServerSeries:input_type -> zonhoren.phron.v1.ChangeServerSeriesRequest
-	36,  // 122: zonhoren.phron.v1.ServerService.ListSshKeys:input_type -> zonhoren.phron.v1.ListSshKeysRequest
-	38,  // 123: zonhoren.phron.v1.ServerService.CreateSshKey:input_type -> zonhoren.phron.v1.CreateSshKeyRequest
-	40,  // 124: zonhoren.phron.v1.ServerService.DeleteSshKey:input_type -> zonhoren.phron.v1.DeleteSshKeyRequest
-	42,  // 125: zonhoren.phron.v1.ServerService.ListIpv4Addresses:input_type -> zonhoren.phron.v1.ListIpv4AddressesRequest
-	45,  // 126: zonhoren.phron.v1.ServerService.CreateIpv4Address:input_type -> zonhoren.phron.v1.CreateIpv4AddressRequest
-	47,  // 127: zonhoren.phron.v1.ServerService.DeleteIpv4Address:input_type -> zonhoren.phron.v1.DeleteIpv4AddressRequest
-	49,  // 128: zonhoren.phron.v1.ServerService.AttachIpv4Address:input_type -> zonhoren.phron.v1.AttachIpv4AddressRequest
-	51,  // 129: zonhoren.phron.v1.ServerService.DetachIpv4Address:input_type -> zonhoren.phron.v1.DetachIpv4AddressRequest
-	53,  // 130: zonhoren.phron.v1.ServerService.GetIpv4Address:input_type -> zonhoren.phron.v1.GetIpv4AddressRequest
-	55,  // 131: zonhoren.phron.v1.ServerService.SetIpv4AddressReverseDns:input_type -> zonhoren.phron.v1.SetIpv4AddressReverseDnsRequest
-	57,  // 132: zonhoren.phron.v1.ServerService.SetServerIpv6ReverseDns:input_type -> zonhoren.phron.v1.SetServerIpv6ReverseDnsRequest
-	59,  // 133: zonhoren.phron.v1.ServerService.GetServerFirewall:input_type -> zonhoren.phron.v1.GetServerFirewallRequest
-	61,  // 134: zonhoren.phron.v1.ServerService.ReplaceServerFirewall:input_type -> zonhoren.phron.v1.ReplaceServerFirewallRequest
-	63,  // 135: zonhoren.phron.v1.ServerService.RequestServerMailPorts:input_type -> zonhoren.phron.v1.RequestServerMailPortsRequest
-	65,  // 136: zonhoren.phron.v1.ServerService.EnrollServerDiskBackups:input_type -> zonhoren.phron.v1.EnrollServerDiskBackupsRequest
-	67,  // 137: zonhoren.phron.v1.ServerService.UnenrollServerDiskBackups:input_type -> zonhoren.phron.v1.UnenrollServerDiskBackupsRequest
-	69,  // 138: zonhoren.phron.v1.ServerService.ListServerDiskBackups:input_type -> zonhoren.phron.v1.ListServerDiskBackupsRequest
-	71,  // 139: zonhoren.phron.v1.ServerService.CreateServerDiskBackup:input_type -> zonhoren.phron.v1.CreateServerDiskBackupRequest
-	73,  // 140: zonhoren.phron.v1.ServerService.DeleteServerDiskBackup:input_type -> zonhoren.phron.v1.DeleteServerDiskBackupRequest
-	75,  // 141: zonhoren.phron.v1.ServerService.RestoreServerDisk:input_type -> zonhoren.phron.v1.RestoreServerDiskRequest
-	77,  // 142: zonhoren.phron.v1.ServerService.CreateCustomOperatingSystem:input_type -> zonhoren.phron.v1.CreateCustomOperatingSystemRequest
-	79,  // 143: zonhoren.phron.v1.ServerService.GetCustomOperatingSystem:input_type -> zonhoren.phron.v1.GetCustomOperatingSystemRequest
-	81,  // 144: zonhoren.phron.v1.ServerService.ListCustomOperatingSystems:input_type -> zonhoren.phron.v1.ListCustomOperatingSystemsRequest
-	83,  // 145: zonhoren.phron.v1.ServerService.UpdateCustomOperatingSystem:input_type -> zonhoren.phron.v1.UpdateCustomOperatingSystemRequest
-	85,  // 146: zonhoren.phron.v1.ServerService.DeleteCustomOperatingSystem:input_type -> zonhoren.phron.v1.DeleteCustomOperatingSystemRequest
-	87,  // 147: zonhoren.phron.v1.ServerService.CreatePrivateNetwork:input_type -> zonhoren.phron.v1.CreatePrivateNetworkRequest
-	89,  // 148: zonhoren.phron.v1.ServerService.GetPrivateNetwork:input_type -> zonhoren.phron.v1.GetPrivateNetworkRequest
-	91,  // 149: zonhoren.phron.v1.ServerService.ListPrivateNetworks:input_type -> zonhoren.phron.v1.ListPrivateNetworksRequest
-	93,  // 150: zonhoren.phron.v1.ServerService.UpdatePrivateNetwork:input_type -> zonhoren.phron.v1.UpdatePrivateNetworkRequest
-	95,  // 151: zonhoren.phron.v1.ServerService.DeletePrivateNetwork:input_type -> zonhoren.phron.v1.DeletePrivateNetworkRequest
-	97,  // 152: zonhoren.phron.v1.ServerService.AttachServerToPrivateNetwork:input_type -> zonhoren.phron.v1.AttachServerToPrivateNetworkRequest
-	99,  // 153: zonhoren.phron.v1.ServerService.UpdatePrivateNetworkAttachment:input_type -> zonhoren.phron.v1.UpdatePrivateNetworkAttachmentRequest
-	101, // 154: zonhoren.phron.v1.ServerService.DetachServerFromPrivateNetwork:input_type -> zonhoren.phron.v1.DetachServerFromPrivateNetworkRequest
-	103, // 155: zonhoren.phron.v1.ServerService.AttachInstallMedia:input_type -> zonhoren.phron.v1.AttachInstallMediaRequest
-	105, // 156: zonhoren.phron.v1.ServerService.DetachInstallMedia:input_type -> zonhoren.phron.v1.DetachInstallMediaRequest
-	107, // 157: zonhoren.phron.v1.ServerService.EnableRescue:input_type -> zonhoren.phron.v1.EnableRescueRequest
-	109, // 158: zonhoren.phron.v1.ServerService.DisableRescue:input_type -> zonhoren.phron.v1.DisableRescueRequest
-	111, // 159: zonhoren.phron.v1.ServerService.EnableServerBmc:input_type -> zonhoren.phron.v1.EnableServerBmcRequest
-	113, // 160: zonhoren.phron.v1.ServerService.RotateServerBmcCredential:input_type -> zonhoren.phron.v1.RotateServerBmcCredentialRequest
-	115, // 161: zonhoren.phron.v1.ServerService.DisableServerBmc:input_type -> zonhoren.phron.v1.DisableServerBmcRequest
-	117, // 162: zonhoren.phron.v1.ServerService.GetServerTraffic:input_type -> zonhoren.phron.v1.GetServerTrafficRequest
-	3,   // 163: zonhoren.phron.v1.ServerService.GetServerPricing:output_type -> zonhoren.phron.v1.GetServerPricingResponse
-	5,   // 164: zonhoren.phron.v1.ServerService.QuoteServer:output_type -> zonhoren.phron.v1.QuoteServerResponse
-	151, // 165: zonhoren.phron.v1.ServerService.QuoteServerCommitment:output_type -> zonhoren.phron.v1.QuoteServerCommitmentResponse
-	8,   // 166: zonhoren.phron.v1.ServerService.ListOperatingSystems:output_type -> zonhoren.phron.v1.ListOperatingSystemsResponse
-	10,  // 167: zonhoren.phron.v1.ServerService.ListServerLocations:output_type -> zonhoren.phron.v1.ListServerLocationsResponse
-	12,  // 168: zonhoren.phron.v1.ServerService.CreateServer:output_type -> zonhoren.phron.v1.CreateServerResponse
-	14,  // 169: zonhoren.phron.v1.ServerService.ListServers:output_type -> zonhoren.phron.v1.ListServersResponse
-	16,  // 170: zonhoren.phron.v1.ServerService.GetServer:output_type -> zonhoren.phron.v1.GetServerResponse
-	152, // 171: zonhoren.phron.v1.ServerService.GetCommitmentOrder:output_type -> zonhoren.phron.v1.GetCommitmentOrderResponse
-	18,  // 172: zonhoren.phron.v1.ServerService.DeleteServer:output_type -> zonhoren.phron.v1.DeleteServerResponse
-	20,  // 173: zonhoren.phron.v1.ServerService.StartServer:output_type -> zonhoren.phron.v1.StartServerResponse
-	22,  // 174: zonhoren.phron.v1.ServerService.StopServer:output_type -> zonhoren.phron.v1.StopServerResponse
-	24,  // 175: zonhoren.phron.v1.ServerService.RebootServer:output_type -> zonhoren.phron.v1.RebootServerResponse
-	26,  // 176: zonhoren.phron.v1.ServerService.ResizeServer:output_type -> zonhoren.phron.v1.ResizeServerResponse
-	28,  // 177: zonhoren.phron.v1.ServerService.QuoteServerResize:output_type -> zonhoren.phron.v1.QuoteServerResizeResponse
-	30,  // 178: zonhoren.phron.v1.ServerService.QuoteServerResizeLimit:output_type -> zonhoren.phron.v1.QuoteServerResizeLimitResponse
-	33,  // 179: zonhoren.phron.v1.ServerService.QuoteServerSeriesChange:output_type -> zonhoren.phron.v1.QuoteServerSeriesChangeResponse
-	35,  // 180: zonhoren.phron.v1.ServerService.ChangeServerSeries:output_type -> zonhoren.phron.v1.ChangeServerSeriesResponse
-	37,  // 181: zonhoren.phron.v1.ServerService.ListSshKeys:output_type -> zonhoren.phron.v1.ListSshKeysResponse
-	39,  // 182: zonhoren.phron.v1.ServerService.CreateSshKey:output_type -> zonhoren.phron.v1.CreateSshKeyResponse
-	41,  // 183: zonhoren.phron.v1.ServerService.DeleteSshKey:output_type -> zonhoren.phron.v1.DeleteSshKeyResponse
-	43,  // 184: zonhoren.phron.v1.ServerService.ListIpv4Addresses:output_type -> zonhoren.phron.v1.ListIpv4AddressesResponse
-	46,  // 185: zonhoren.phron.v1.ServerService.CreateIpv4Address:output_type -> zonhoren.phron.v1.CreateIpv4AddressResponse
-	48,  // 186: zonhoren.phron.v1.ServerService.DeleteIpv4Address:output_type -> zonhoren.phron.v1.DeleteIpv4AddressResponse
-	50,  // 187: zonhoren.phron.v1.ServerService.AttachIpv4Address:output_type -> zonhoren.phron.v1.AttachIpv4AddressResponse
-	52,  // 188: zonhoren.phron.v1.ServerService.DetachIpv4Address:output_type -> zonhoren.phron.v1.DetachIpv4AddressResponse
-	54,  // 189: zonhoren.phron.v1.ServerService.GetIpv4Address:output_type -> zonhoren.phron.v1.GetIpv4AddressResponse
-	56,  // 190: zonhoren.phron.v1.ServerService.SetIpv4AddressReverseDns:output_type -> zonhoren.phron.v1.SetIpv4AddressReverseDnsResponse
-	58,  // 191: zonhoren.phron.v1.ServerService.SetServerIpv6ReverseDns:output_type -> zonhoren.phron.v1.SetServerIpv6ReverseDnsResponse
-	60,  // 192: zonhoren.phron.v1.ServerService.GetServerFirewall:output_type -> zonhoren.phron.v1.GetServerFirewallResponse
-	62,  // 193: zonhoren.phron.v1.ServerService.ReplaceServerFirewall:output_type -> zonhoren.phron.v1.ReplaceServerFirewallResponse
-	64,  // 194: zonhoren.phron.v1.ServerService.RequestServerMailPorts:output_type -> zonhoren.phron.v1.RequestServerMailPortsResponse
-	66,  // 195: zonhoren.phron.v1.ServerService.EnrollServerDiskBackups:output_type -> zonhoren.phron.v1.EnrollServerDiskBackupsResponse
-	68,  // 196: zonhoren.phron.v1.ServerService.UnenrollServerDiskBackups:output_type -> zonhoren.phron.v1.UnenrollServerDiskBackupsResponse
-	70,  // 197: zonhoren.phron.v1.ServerService.ListServerDiskBackups:output_type -> zonhoren.phron.v1.ListServerDiskBackupsResponse
-	72,  // 198: zonhoren.phron.v1.ServerService.CreateServerDiskBackup:output_type -> zonhoren.phron.v1.CreateServerDiskBackupResponse
-	74,  // 199: zonhoren.phron.v1.ServerService.DeleteServerDiskBackup:output_type -> zonhoren.phron.v1.DeleteServerDiskBackupResponse
-	76,  // 200: zonhoren.phron.v1.ServerService.RestoreServerDisk:output_type -> zonhoren.phron.v1.RestoreServerDiskResponse
-	78,  // 201: zonhoren.phron.v1.ServerService.CreateCustomOperatingSystem:output_type -> zonhoren.phron.v1.CreateCustomOperatingSystemResponse
-	80,  // 202: zonhoren.phron.v1.ServerService.GetCustomOperatingSystem:output_type -> zonhoren.phron.v1.GetCustomOperatingSystemResponse
-	82,  // 203: zonhoren.phron.v1.ServerService.ListCustomOperatingSystems:output_type -> zonhoren.phron.v1.ListCustomOperatingSystemsResponse
-	84,  // 204: zonhoren.phron.v1.ServerService.UpdateCustomOperatingSystem:output_type -> zonhoren.phron.v1.UpdateCustomOperatingSystemResponse
-	86,  // 205: zonhoren.phron.v1.ServerService.DeleteCustomOperatingSystem:output_type -> zonhoren.phron.v1.DeleteCustomOperatingSystemResponse
-	88,  // 206: zonhoren.phron.v1.ServerService.CreatePrivateNetwork:output_type -> zonhoren.phron.v1.CreatePrivateNetworkResponse
-	90,  // 207: zonhoren.phron.v1.ServerService.GetPrivateNetwork:output_type -> zonhoren.phron.v1.GetPrivateNetworkResponse
-	92,  // 208: zonhoren.phron.v1.ServerService.ListPrivateNetworks:output_type -> zonhoren.phron.v1.ListPrivateNetworksResponse
-	94,  // 209: zonhoren.phron.v1.ServerService.UpdatePrivateNetwork:output_type -> zonhoren.phron.v1.UpdatePrivateNetworkResponse
-	96,  // 210: zonhoren.phron.v1.ServerService.DeletePrivateNetwork:output_type -> zonhoren.phron.v1.DeletePrivateNetworkResponse
-	98,  // 211: zonhoren.phron.v1.ServerService.AttachServerToPrivateNetwork:output_type -> zonhoren.phron.v1.AttachServerToPrivateNetworkResponse
-	100, // 212: zonhoren.phron.v1.ServerService.UpdatePrivateNetworkAttachment:output_type -> zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse
-	102, // 213: zonhoren.phron.v1.ServerService.DetachServerFromPrivateNetwork:output_type -> zonhoren.phron.v1.DetachServerFromPrivateNetworkResponse
-	104, // 214: zonhoren.phron.v1.ServerService.AttachInstallMedia:output_type -> zonhoren.phron.v1.AttachInstallMediaResponse
-	106, // 215: zonhoren.phron.v1.ServerService.DetachInstallMedia:output_type -> zonhoren.phron.v1.DetachInstallMediaResponse
-	108, // 216: zonhoren.phron.v1.ServerService.EnableRescue:output_type -> zonhoren.phron.v1.EnableRescueResponse
-	110, // 217: zonhoren.phron.v1.ServerService.DisableRescue:output_type -> zonhoren.phron.v1.DisableRescueResponse
-	112, // 218: zonhoren.phron.v1.ServerService.EnableServerBmc:output_type -> zonhoren.phron.v1.EnableServerBmcResponse
-	114, // 219: zonhoren.phron.v1.ServerService.RotateServerBmcCredential:output_type -> zonhoren.phron.v1.RotateServerBmcCredentialResponse
-	116, // 220: zonhoren.phron.v1.ServerService.DisableServerBmc:output_type -> zonhoren.phron.v1.DisableServerBmcResponse
-	118, // 221: zonhoren.phron.v1.ServerService.GetServerTraffic:output_type -> zonhoren.phron.v1.GetServerTrafficResponse
-	163, // [163:222] is the sub-list for method output_type
-	104, // [104:163] is the sub-list for method input_type
-	104, // [104:104] is the sub-list for extension type_name
-	104, // [104:104] is the sub-list for extension extendee
-	0,   // [0:104] is the sub-list for field type_name
+	125, // 6: zonhoren.phron.v1.QuoteServerRequest.disk_type:type_name -> zonhoren.phron.v1.ServerDiskType
+	126, // 7: zonhoren.phron.v1.QuoteServerResponse.price:type_name -> zonhoren.phron.v1.ServerSizePrice
+	127, // 8: zonhoren.phron.v1.QuoteServerResponse.problems:type_name -> zonhoren.phron.v1.ServerSizeProblem
+	128, // 9: zonhoren.phron.v1.QuoteServerResponse.series:type_name -> zonhoren.phron.v1.ServerSeries
+	122, // 10: zonhoren.phron.v1.QuoteServerResponse.uplink:type_name -> zonhoren.phron.v1.ServerUplink
+	6,   // 11: zonhoren.phron.v1.QuoteServerResponse.own_prefix_coming_back:type_name -> zonhoren.phron.v1.OwnPrefixComingBack
+	129, // 12: zonhoren.phron.v1.OwnPrefixComingBack.comes_back_until:type_name -> google.protobuf.Timestamp
+	130, // 13: zonhoren.phron.v1.ListOperatingSystemsResponse.operating_systems:type_name -> zonhoren.phron.v1.OperatingSystem
+	131, // 14: zonhoren.phron.v1.ListServerLocationsResponse.locations:type_name -> zonhoren.phron.v1.Location
+	123, // 15: zonhoren.phron.v1.ListServerLocationsResponse.disk_kinds:type_name -> zonhoren.phron.v1.ServerDiskKind
+	121, // 16: zonhoren.phron.v1.CreateServerRequest.size:type_name -> zonhoren.phron.v1.ServerSize
+	132, // 17: zonhoren.phron.v1.CreateServerRequest.commitment:type_name -> zonhoren.phron.v1.ServerCommitmentChoice
+	122, // 18: zonhoren.phron.v1.CreateServerRequest.uplink:type_name -> zonhoren.phron.v1.ServerUplink
+	124, // 19: zonhoren.phron.v1.CreateServerRequest.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
+	123, // 20: zonhoren.phron.v1.CreateServerRequest.disk_kind:type_name -> zonhoren.phron.v1.ServerDiskKind
+	125, // 21: zonhoren.phron.v1.CreateServerRequest.disk_type:type_name -> zonhoren.phron.v1.ServerDiskType
+	133, // 22: zonhoren.phron.v1.CreateServerResponse.server:type_name -> zonhoren.phron.v1.Server
+	134, // 23: zonhoren.phron.v1.CreateServerResponse.commitment_order:type_name -> zonhoren.phron.v1.CommitmentOrder
+	133, // 24: zonhoren.phron.v1.ListServersResponse.servers:type_name -> zonhoren.phron.v1.Server
+	133, // 25: zonhoren.phron.v1.GetServerResponse.server:type_name -> zonhoren.phron.v1.Server
+	133, // 26: zonhoren.phron.v1.DeleteServerResponse.server:type_name -> zonhoren.phron.v1.Server
+	133, // 27: zonhoren.phron.v1.StartServerResponse.server:type_name -> zonhoren.phron.v1.Server
+	133, // 28: zonhoren.phron.v1.StopServerResponse.server:type_name -> zonhoren.phron.v1.Server
+	133, // 29: zonhoren.phron.v1.RebootServerResponse.server:type_name -> zonhoren.phron.v1.Server
+	121, // 30: zonhoren.phron.v1.ResizeServerRequest.size:type_name -> zonhoren.phron.v1.ServerSize
+	132, // 31: zonhoren.phron.v1.ResizeServerRequest.commitment:type_name -> zonhoren.phron.v1.ServerCommitmentChoice
+	122, // 32: zonhoren.phron.v1.ResizeServerRequest.uplink:type_name -> zonhoren.phron.v1.ServerUplink
+	133, // 33: zonhoren.phron.v1.ResizeServerResponse.server:type_name -> zonhoren.phron.v1.Server
+	134, // 34: zonhoren.phron.v1.ResizeServerResponse.commitment_order:type_name -> zonhoren.phron.v1.CommitmentOrder
+	121, // 35: zonhoren.phron.v1.QuoteServerResizeRequest.size:type_name -> zonhoren.phron.v1.ServerSize
+	122, // 36: zonhoren.phron.v1.QuoteServerResizeRequest.uplink:type_name -> zonhoren.phron.v1.ServerUplink
+	0,   // 37: zonhoren.phron.v1.QuoteServerResizeResponse.outcome:type_name -> zonhoren.phron.v1.ServerResizeOutcome
+	127, // 38: zonhoren.phron.v1.QuoteServerResizeResponse.problems:type_name -> zonhoren.phron.v1.ServerSizeProblem
+	126, // 39: zonhoren.phron.v1.QuoteServerResizeResponse.price:type_name -> zonhoren.phron.v1.ServerSizePrice
+	6,   // 40: zonhoren.phron.v1.QuoteServerResizeResponse.own_prefix_coming_back:type_name -> zonhoren.phron.v1.OwnPrefixComingBack
+	1,   // 41: zonhoren.phron.v1.QuoteServerResizeLimitResponse.solved:type_name -> zonhoren.phron.v1.ServerResizeDimension
+	0,   // 42: zonhoren.phron.v1.QuoteServerResizeLimitResponse.outcome:type_name -> zonhoren.phron.v1.ServerResizeOutcome
+	127, // 43: zonhoren.phron.v1.QuoteServerResizeLimitResponse.problems:type_name -> zonhoren.phron.v1.ServerSizeProblem
+	121, // 44: zonhoren.phron.v1.QuoteServerSeriesChangeRequest.size:type_name -> zonhoren.phron.v1.ServerSize
+	128, // 45: zonhoren.phron.v1.ServerSeriesChangeOption.series:type_name -> zonhoren.phron.v1.ServerSeries
+	126, // 46: zonhoren.phron.v1.ServerSeriesChangeOption.price:type_name -> zonhoren.phron.v1.ServerSizePrice
+	121, // 47: zonhoren.phron.v1.ServerSeriesChangeOption.target_size:type_name -> zonhoren.phron.v1.ServerSize
+	128, // 48: zonhoren.phron.v1.QuoteServerSeriesChangeResponse.current:type_name -> zonhoren.phron.v1.ServerSeries
+	32,  // 49: zonhoren.phron.v1.QuoteServerSeriesChangeResponse.options:type_name -> zonhoren.phron.v1.ServerSeriesChangeOption
+	121, // 50: zonhoren.phron.v1.ChangeServerSeriesRequest.size:type_name -> zonhoren.phron.v1.ServerSize
+	133, // 51: zonhoren.phron.v1.ChangeServerSeriesResponse.server:type_name -> zonhoren.phron.v1.Server
+	135, // 52: zonhoren.phron.v1.ListSshKeysResponse.ssh_keys:type_name -> zonhoren.phron.v1.SshKey
+	135, // 53: zonhoren.phron.v1.CreateSshKeyResponse.ssh_key:type_name -> zonhoren.phron.v1.SshKey
+	136, // 54: zonhoren.phron.v1.ListIpv4AddressesResponse.ipv4_addresses:type_name -> zonhoren.phron.v1.Ipv4Address
+	44,  // 55: zonhoren.phron.v1.ListIpv4AddressesResponse.recently_deleted:type_name -> zonhoren.phron.v1.RecentlyDeletedIpv4Address
+	129, // 56: zonhoren.phron.v1.RecentlyDeletedIpv4Address.deleted_at:type_name -> google.protobuf.Timestamp
+	129, // 57: zonhoren.phron.v1.RecentlyDeletedIpv4Address.comes_back_until:type_name -> google.protobuf.Timestamp
+	136, // 58: zonhoren.phron.v1.CreateIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
+	136, // 59: zonhoren.phron.v1.AttachIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
+	136, // 60: zonhoren.phron.v1.DetachIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
+	136, // 61: zonhoren.phron.v1.GetIpv4AddressResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
+	136, // 62: zonhoren.phron.v1.SetIpv4AddressReverseDnsResponse.ipv4_address:type_name -> zonhoren.phron.v1.Ipv4Address
+	133, // 63: zonhoren.phron.v1.SetServerIpv6ReverseDnsResponse.server:type_name -> zonhoren.phron.v1.Server
+	137, // 64: zonhoren.phron.v1.GetServerFirewallResponse.firewall:type_name -> zonhoren.phron.v1.ServerFirewall
+	138, // 65: zonhoren.phron.v1.ReplaceServerFirewallRequest.rules:type_name -> zonhoren.phron.v1.ServerFirewallRule
+	139, // 66: zonhoren.phron.v1.ReplaceServerFirewallRequest.default_inbound_action:type_name -> zonhoren.phron.v1.ServerFirewallAction
+	139, // 67: zonhoren.phron.v1.ReplaceServerFirewallRequest.default_outbound_action:type_name -> zonhoren.phron.v1.ServerFirewallAction
+	137, // 68: zonhoren.phron.v1.ReplaceServerFirewallResponse.firewall:type_name -> zonhoren.phron.v1.ServerFirewall
+	133, // 69: zonhoren.phron.v1.RequestServerMailPortsResponse.server:type_name -> zonhoren.phron.v1.Server
+	133, // 70: zonhoren.phron.v1.EnrollServerDiskBackupsResponse.server:type_name -> zonhoren.phron.v1.Server
+	133, // 71: zonhoren.phron.v1.UnenrollServerDiskBackupsResponse.server:type_name -> zonhoren.phron.v1.Server
+	140, // 72: zonhoren.phron.v1.ListServerDiskBackupsResponse.disk_backups:type_name -> zonhoren.phron.v1.ServerDiskBackup
+	141, // 73: zonhoren.phron.v1.ListServerDiskBackupsResponse.limits:type_name -> zonhoren.phron.v1.ServerDiskBackupLimits
+	140, // 74: zonhoren.phron.v1.CreateServerDiskBackupResponse.disk_backup:type_name -> zonhoren.phron.v1.ServerDiskBackup
+	133, // 75: zonhoren.phron.v1.RestoreServerDiskResponse.server:type_name -> zonhoren.phron.v1.Server
+	142, // 76: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.disk_backup:type_name -> zonhoren.phron.v1.CustomOperatingSystemDiskBackupSource
+	143, // 77: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.bucket_object:type_name -> zonhoren.phron.v1.CustomOperatingSystemBucketSource
+	144, // 78: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.url:type_name -> zonhoren.phron.v1.CustomOperatingSystemUrlSource
+	145, // 79: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.kind:type_name -> zonhoren.phron.v1.CustomOperatingSystemKind
+	124, // 80: zonhoren.phron.v1.CreateCustomOperatingSystemRequest.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
+	146, // 81: zonhoren.phron.v1.CreateCustomOperatingSystemResponse.custom_operating_system:type_name -> zonhoren.phron.v1.CustomOperatingSystem
+	146, // 82: zonhoren.phron.v1.GetCustomOperatingSystemResponse.custom_operating_system:type_name -> zonhoren.phron.v1.CustomOperatingSystem
+	145, // 83: zonhoren.phron.v1.ListCustomOperatingSystemsRequest.kind:type_name -> zonhoren.phron.v1.CustomOperatingSystemKind
+	146, // 84: zonhoren.phron.v1.ListCustomOperatingSystemsResponse.custom_operating_systems:type_name -> zonhoren.phron.v1.CustomOperatingSystem
+	124, // 85: zonhoren.phron.v1.UpdateCustomOperatingSystemRequest.firmware:type_name -> zonhoren.phron.v1.ServerFirmware
+	146, // 86: zonhoren.phron.v1.UpdateCustomOperatingSystemResponse.custom_operating_system:type_name -> zonhoren.phron.v1.CustomOperatingSystem
+	147, // 87: zonhoren.phron.v1.CreatePrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
+	147, // 88: zonhoren.phron.v1.GetPrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
+	147, // 89: zonhoren.phron.v1.ListPrivateNetworksResponse.private_networks:type_name -> zonhoren.phron.v1.PrivateNetwork
+	147, // 90: zonhoren.phron.v1.UpdatePrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
+	147, // 91: zonhoren.phron.v1.AttachServerToPrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
+	148, // 92: zonhoren.phron.v1.AttachServerToPrivateNetworkResponse.member:type_name -> zonhoren.phron.v1.PrivateNetworkMember
+	147, // 93: zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
+	148, // 94: zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse.member:type_name -> zonhoren.phron.v1.PrivateNetworkMember
+	147, // 95: zonhoren.phron.v1.DetachServerFromPrivateNetworkResponse.private_network:type_name -> zonhoren.phron.v1.PrivateNetwork
+	133, // 96: zonhoren.phron.v1.AttachInstallMediaResponse.server:type_name -> zonhoren.phron.v1.Server
+	133, // 97: zonhoren.phron.v1.DetachInstallMediaResponse.server:type_name -> zonhoren.phron.v1.Server
+	133, // 98: zonhoren.phron.v1.EnableRescueResponse.server:type_name -> zonhoren.phron.v1.Server
+	133, // 99: zonhoren.phron.v1.DisableRescueResponse.server:type_name -> zonhoren.phron.v1.Server
+	133, // 100: zonhoren.phron.v1.EnableServerBmcResponse.server:type_name -> zonhoren.phron.v1.Server
+	133, // 101: zonhoren.phron.v1.RotateServerBmcCredentialResponse.server:type_name -> zonhoren.phron.v1.Server
+	133, // 102: zonhoren.phron.v1.DisableServerBmcResponse.server:type_name -> zonhoren.phron.v1.Server
+	129, // 103: zonhoren.phron.v1.GetServerTrafficRequest.start_time:type_name -> google.protobuf.Timestamp
+	129, // 104: zonhoren.phron.v1.GetServerTrafficRequest.end_time:type_name -> google.protobuf.Timestamp
+	149, // 105: zonhoren.phron.v1.GetServerTrafficResponse.buckets:type_name -> zonhoren.phron.v1.ServerTrafficBucket
+	2,   // 106: zonhoren.phron.v1.ServerService.GetServerPricing:input_type -> zonhoren.phron.v1.GetServerPricingRequest
+	4,   // 107: zonhoren.phron.v1.ServerService.QuoteServer:input_type -> zonhoren.phron.v1.QuoteServerRequest
+	150, // 108: zonhoren.phron.v1.ServerService.QuoteServerCommitment:input_type -> zonhoren.phron.v1.QuoteServerCommitmentRequest
+	7,   // 109: zonhoren.phron.v1.ServerService.ListOperatingSystems:input_type -> zonhoren.phron.v1.ListOperatingSystemsRequest
+	9,   // 110: zonhoren.phron.v1.ServerService.ListServerLocations:input_type -> zonhoren.phron.v1.ListServerLocationsRequest
+	11,  // 111: zonhoren.phron.v1.ServerService.CreateServer:input_type -> zonhoren.phron.v1.CreateServerRequest
+	13,  // 112: zonhoren.phron.v1.ServerService.ListServers:input_type -> zonhoren.phron.v1.ListServersRequest
+	15,  // 113: zonhoren.phron.v1.ServerService.GetServer:input_type -> zonhoren.phron.v1.GetServerRequest
+	151, // 114: zonhoren.phron.v1.ServerService.GetCommitmentOrder:input_type -> zonhoren.phron.v1.GetCommitmentOrderRequest
+	17,  // 115: zonhoren.phron.v1.ServerService.DeleteServer:input_type -> zonhoren.phron.v1.DeleteServerRequest
+	19,  // 116: zonhoren.phron.v1.ServerService.StartServer:input_type -> zonhoren.phron.v1.StartServerRequest
+	21,  // 117: zonhoren.phron.v1.ServerService.StopServer:input_type -> zonhoren.phron.v1.StopServerRequest
+	23,  // 118: zonhoren.phron.v1.ServerService.RebootServer:input_type -> zonhoren.phron.v1.RebootServerRequest
+	25,  // 119: zonhoren.phron.v1.ServerService.ResizeServer:input_type -> zonhoren.phron.v1.ResizeServerRequest
+	27,  // 120: zonhoren.phron.v1.ServerService.QuoteServerResize:input_type -> zonhoren.phron.v1.QuoteServerResizeRequest
+	29,  // 121: zonhoren.phron.v1.ServerService.QuoteServerResizeLimit:input_type -> zonhoren.phron.v1.QuoteServerResizeLimitRequest
+	31,  // 122: zonhoren.phron.v1.ServerService.QuoteServerSeriesChange:input_type -> zonhoren.phron.v1.QuoteServerSeriesChangeRequest
+	34,  // 123: zonhoren.phron.v1.ServerService.ChangeServerSeries:input_type -> zonhoren.phron.v1.ChangeServerSeriesRequest
+	36,  // 124: zonhoren.phron.v1.ServerService.ListSshKeys:input_type -> zonhoren.phron.v1.ListSshKeysRequest
+	38,  // 125: zonhoren.phron.v1.ServerService.CreateSshKey:input_type -> zonhoren.phron.v1.CreateSshKeyRequest
+	40,  // 126: zonhoren.phron.v1.ServerService.DeleteSshKey:input_type -> zonhoren.phron.v1.DeleteSshKeyRequest
+	42,  // 127: zonhoren.phron.v1.ServerService.ListIpv4Addresses:input_type -> zonhoren.phron.v1.ListIpv4AddressesRequest
+	45,  // 128: zonhoren.phron.v1.ServerService.CreateIpv4Address:input_type -> zonhoren.phron.v1.CreateIpv4AddressRequest
+	47,  // 129: zonhoren.phron.v1.ServerService.DeleteIpv4Address:input_type -> zonhoren.phron.v1.DeleteIpv4AddressRequest
+	49,  // 130: zonhoren.phron.v1.ServerService.AttachIpv4Address:input_type -> zonhoren.phron.v1.AttachIpv4AddressRequest
+	51,  // 131: zonhoren.phron.v1.ServerService.DetachIpv4Address:input_type -> zonhoren.phron.v1.DetachIpv4AddressRequest
+	53,  // 132: zonhoren.phron.v1.ServerService.GetIpv4Address:input_type -> zonhoren.phron.v1.GetIpv4AddressRequest
+	55,  // 133: zonhoren.phron.v1.ServerService.SetIpv4AddressReverseDns:input_type -> zonhoren.phron.v1.SetIpv4AddressReverseDnsRequest
+	57,  // 134: zonhoren.phron.v1.ServerService.SetServerIpv6ReverseDns:input_type -> zonhoren.phron.v1.SetServerIpv6ReverseDnsRequest
+	59,  // 135: zonhoren.phron.v1.ServerService.GetServerFirewall:input_type -> zonhoren.phron.v1.GetServerFirewallRequest
+	61,  // 136: zonhoren.phron.v1.ServerService.ReplaceServerFirewall:input_type -> zonhoren.phron.v1.ReplaceServerFirewallRequest
+	63,  // 137: zonhoren.phron.v1.ServerService.RequestServerMailPorts:input_type -> zonhoren.phron.v1.RequestServerMailPortsRequest
+	65,  // 138: zonhoren.phron.v1.ServerService.EnrollServerDiskBackups:input_type -> zonhoren.phron.v1.EnrollServerDiskBackupsRequest
+	67,  // 139: zonhoren.phron.v1.ServerService.UnenrollServerDiskBackups:input_type -> zonhoren.phron.v1.UnenrollServerDiskBackupsRequest
+	69,  // 140: zonhoren.phron.v1.ServerService.ListServerDiskBackups:input_type -> zonhoren.phron.v1.ListServerDiskBackupsRequest
+	71,  // 141: zonhoren.phron.v1.ServerService.CreateServerDiskBackup:input_type -> zonhoren.phron.v1.CreateServerDiskBackupRequest
+	73,  // 142: zonhoren.phron.v1.ServerService.DeleteServerDiskBackup:input_type -> zonhoren.phron.v1.DeleteServerDiskBackupRequest
+	75,  // 143: zonhoren.phron.v1.ServerService.RestoreServerDisk:input_type -> zonhoren.phron.v1.RestoreServerDiskRequest
+	77,  // 144: zonhoren.phron.v1.ServerService.CreateCustomOperatingSystem:input_type -> zonhoren.phron.v1.CreateCustomOperatingSystemRequest
+	79,  // 145: zonhoren.phron.v1.ServerService.GetCustomOperatingSystem:input_type -> zonhoren.phron.v1.GetCustomOperatingSystemRequest
+	81,  // 146: zonhoren.phron.v1.ServerService.ListCustomOperatingSystems:input_type -> zonhoren.phron.v1.ListCustomOperatingSystemsRequest
+	83,  // 147: zonhoren.phron.v1.ServerService.UpdateCustomOperatingSystem:input_type -> zonhoren.phron.v1.UpdateCustomOperatingSystemRequest
+	85,  // 148: zonhoren.phron.v1.ServerService.DeleteCustomOperatingSystem:input_type -> zonhoren.phron.v1.DeleteCustomOperatingSystemRequest
+	87,  // 149: zonhoren.phron.v1.ServerService.CreatePrivateNetwork:input_type -> zonhoren.phron.v1.CreatePrivateNetworkRequest
+	89,  // 150: zonhoren.phron.v1.ServerService.GetPrivateNetwork:input_type -> zonhoren.phron.v1.GetPrivateNetworkRequest
+	91,  // 151: zonhoren.phron.v1.ServerService.ListPrivateNetworks:input_type -> zonhoren.phron.v1.ListPrivateNetworksRequest
+	93,  // 152: zonhoren.phron.v1.ServerService.UpdatePrivateNetwork:input_type -> zonhoren.phron.v1.UpdatePrivateNetworkRequest
+	95,  // 153: zonhoren.phron.v1.ServerService.DeletePrivateNetwork:input_type -> zonhoren.phron.v1.DeletePrivateNetworkRequest
+	97,  // 154: zonhoren.phron.v1.ServerService.AttachServerToPrivateNetwork:input_type -> zonhoren.phron.v1.AttachServerToPrivateNetworkRequest
+	99,  // 155: zonhoren.phron.v1.ServerService.UpdatePrivateNetworkAttachment:input_type -> zonhoren.phron.v1.UpdatePrivateNetworkAttachmentRequest
+	101, // 156: zonhoren.phron.v1.ServerService.DetachServerFromPrivateNetwork:input_type -> zonhoren.phron.v1.DetachServerFromPrivateNetworkRequest
+	103, // 157: zonhoren.phron.v1.ServerService.AttachInstallMedia:input_type -> zonhoren.phron.v1.AttachInstallMediaRequest
+	105, // 158: zonhoren.phron.v1.ServerService.DetachInstallMedia:input_type -> zonhoren.phron.v1.DetachInstallMediaRequest
+	107, // 159: zonhoren.phron.v1.ServerService.EnableRescue:input_type -> zonhoren.phron.v1.EnableRescueRequest
+	109, // 160: zonhoren.phron.v1.ServerService.DisableRescue:input_type -> zonhoren.phron.v1.DisableRescueRequest
+	111, // 161: zonhoren.phron.v1.ServerService.EnableServerBmc:input_type -> zonhoren.phron.v1.EnableServerBmcRequest
+	113, // 162: zonhoren.phron.v1.ServerService.RotateServerBmcCredential:input_type -> zonhoren.phron.v1.RotateServerBmcCredentialRequest
+	115, // 163: zonhoren.phron.v1.ServerService.DisableServerBmc:input_type -> zonhoren.phron.v1.DisableServerBmcRequest
+	117, // 164: zonhoren.phron.v1.ServerService.GetServerTraffic:input_type -> zonhoren.phron.v1.GetServerTrafficRequest
+	3,   // 165: zonhoren.phron.v1.ServerService.GetServerPricing:output_type -> zonhoren.phron.v1.GetServerPricingResponse
+	5,   // 166: zonhoren.phron.v1.ServerService.QuoteServer:output_type -> zonhoren.phron.v1.QuoteServerResponse
+	152, // 167: zonhoren.phron.v1.ServerService.QuoteServerCommitment:output_type -> zonhoren.phron.v1.QuoteServerCommitmentResponse
+	8,   // 168: zonhoren.phron.v1.ServerService.ListOperatingSystems:output_type -> zonhoren.phron.v1.ListOperatingSystemsResponse
+	10,  // 169: zonhoren.phron.v1.ServerService.ListServerLocations:output_type -> zonhoren.phron.v1.ListServerLocationsResponse
+	12,  // 170: zonhoren.phron.v1.ServerService.CreateServer:output_type -> zonhoren.phron.v1.CreateServerResponse
+	14,  // 171: zonhoren.phron.v1.ServerService.ListServers:output_type -> zonhoren.phron.v1.ListServersResponse
+	16,  // 172: zonhoren.phron.v1.ServerService.GetServer:output_type -> zonhoren.phron.v1.GetServerResponse
+	153, // 173: zonhoren.phron.v1.ServerService.GetCommitmentOrder:output_type -> zonhoren.phron.v1.GetCommitmentOrderResponse
+	18,  // 174: zonhoren.phron.v1.ServerService.DeleteServer:output_type -> zonhoren.phron.v1.DeleteServerResponse
+	20,  // 175: zonhoren.phron.v1.ServerService.StartServer:output_type -> zonhoren.phron.v1.StartServerResponse
+	22,  // 176: zonhoren.phron.v1.ServerService.StopServer:output_type -> zonhoren.phron.v1.StopServerResponse
+	24,  // 177: zonhoren.phron.v1.ServerService.RebootServer:output_type -> zonhoren.phron.v1.RebootServerResponse
+	26,  // 178: zonhoren.phron.v1.ServerService.ResizeServer:output_type -> zonhoren.phron.v1.ResizeServerResponse
+	28,  // 179: zonhoren.phron.v1.ServerService.QuoteServerResize:output_type -> zonhoren.phron.v1.QuoteServerResizeResponse
+	30,  // 180: zonhoren.phron.v1.ServerService.QuoteServerResizeLimit:output_type -> zonhoren.phron.v1.QuoteServerResizeLimitResponse
+	33,  // 181: zonhoren.phron.v1.ServerService.QuoteServerSeriesChange:output_type -> zonhoren.phron.v1.QuoteServerSeriesChangeResponse
+	35,  // 182: zonhoren.phron.v1.ServerService.ChangeServerSeries:output_type -> zonhoren.phron.v1.ChangeServerSeriesResponse
+	37,  // 183: zonhoren.phron.v1.ServerService.ListSshKeys:output_type -> zonhoren.phron.v1.ListSshKeysResponse
+	39,  // 184: zonhoren.phron.v1.ServerService.CreateSshKey:output_type -> zonhoren.phron.v1.CreateSshKeyResponse
+	41,  // 185: zonhoren.phron.v1.ServerService.DeleteSshKey:output_type -> zonhoren.phron.v1.DeleteSshKeyResponse
+	43,  // 186: zonhoren.phron.v1.ServerService.ListIpv4Addresses:output_type -> zonhoren.phron.v1.ListIpv4AddressesResponse
+	46,  // 187: zonhoren.phron.v1.ServerService.CreateIpv4Address:output_type -> zonhoren.phron.v1.CreateIpv4AddressResponse
+	48,  // 188: zonhoren.phron.v1.ServerService.DeleteIpv4Address:output_type -> zonhoren.phron.v1.DeleteIpv4AddressResponse
+	50,  // 189: zonhoren.phron.v1.ServerService.AttachIpv4Address:output_type -> zonhoren.phron.v1.AttachIpv4AddressResponse
+	52,  // 190: zonhoren.phron.v1.ServerService.DetachIpv4Address:output_type -> zonhoren.phron.v1.DetachIpv4AddressResponse
+	54,  // 191: zonhoren.phron.v1.ServerService.GetIpv4Address:output_type -> zonhoren.phron.v1.GetIpv4AddressResponse
+	56,  // 192: zonhoren.phron.v1.ServerService.SetIpv4AddressReverseDns:output_type -> zonhoren.phron.v1.SetIpv4AddressReverseDnsResponse
+	58,  // 193: zonhoren.phron.v1.ServerService.SetServerIpv6ReverseDns:output_type -> zonhoren.phron.v1.SetServerIpv6ReverseDnsResponse
+	60,  // 194: zonhoren.phron.v1.ServerService.GetServerFirewall:output_type -> zonhoren.phron.v1.GetServerFirewallResponse
+	62,  // 195: zonhoren.phron.v1.ServerService.ReplaceServerFirewall:output_type -> zonhoren.phron.v1.ReplaceServerFirewallResponse
+	64,  // 196: zonhoren.phron.v1.ServerService.RequestServerMailPorts:output_type -> zonhoren.phron.v1.RequestServerMailPortsResponse
+	66,  // 197: zonhoren.phron.v1.ServerService.EnrollServerDiskBackups:output_type -> zonhoren.phron.v1.EnrollServerDiskBackupsResponse
+	68,  // 198: zonhoren.phron.v1.ServerService.UnenrollServerDiskBackups:output_type -> zonhoren.phron.v1.UnenrollServerDiskBackupsResponse
+	70,  // 199: zonhoren.phron.v1.ServerService.ListServerDiskBackups:output_type -> zonhoren.phron.v1.ListServerDiskBackupsResponse
+	72,  // 200: zonhoren.phron.v1.ServerService.CreateServerDiskBackup:output_type -> zonhoren.phron.v1.CreateServerDiskBackupResponse
+	74,  // 201: zonhoren.phron.v1.ServerService.DeleteServerDiskBackup:output_type -> zonhoren.phron.v1.DeleteServerDiskBackupResponse
+	76,  // 202: zonhoren.phron.v1.ServerService.RestoreServerDisk:output_type -> zonhoren.phron.v1.RestoreServerDiskResponse
+	78,  // 203: zonhoren.phron.v1.ServerService.CreateCustomOperatingSystem:output_type -> zonhoren.phron.v1.CreateCustomOperatingSystemResponse
+	80,  // 204: zonhoren.phron.v1.ServerService.GetCustomOperatingSystem:output_type -> zonhoren.phron.v1.GetCustomOperatingSystemResponse
+	82,  // 205: zonhoren.phron.v1.ServerService.ListCustomOperatingSystems:output_type -> zonhoren.phron.v1.ListCustomOperatingSystemsResponse
+	84,  // 206: zonhoren.phron.v1.ServerService.UpdateCustomOperatingSystem:output_type -> zonhoren.phron.v1.UpdateCustomOperatingSystemResponse
+	86,  // 207: zonhoren.phron.v1.ServerService.DeleteCustomOperatingSystem:output_type -> zonhoren.phron.v1.DeleteCustomOperatingSystemResponse
+	88,  // 208: zonhoren.phron.v1.ServerService.CreatePrivateNetwork:output_type -> zonhoren.phron.v1.CreatePrivateNetworkResponse
+	90,  // 209: zonhoren.phron.v1.ServerService.GetPrivateNetwork:output_type -> zonhoren.phron.v1.GetPrivateNetworkResponse
+	92,  // 210: zonhoren.phron.v1.ServerService.ListPrivateNetworks:output_type -> zonhoren.phron.v1.ListPrivateNetworksResponse
+	94,  // 211: zonhoren.phron.v1.ServerService.UpdatePrivateNetwork:output_type -> zonhoren.phron.v1.UpdatePrivateNetworkResponse
+	96,  // 212: zonhoren.phron.v1.ServerService.DeletePrivateNetwork:output_type -> zonhoren.phron.v1.DeletePrivateNetworkResponse
+	98,  // 213: zonhoren.phron.v1.ServerService.AttachServerToPrivateNetwork:output_type -> zonhoren.phron.v1.AttachServerToPrivateNetworkResponse
+	100, // 214: zonhoren.phron.v1.ServerService.UpdatePrivateNetworkAttachment:output_type -> zonhoren.phron.v1.UpdatePrivateNetworkAttachmentResponse
+	102, // 215: zonhoren.phron.v1.ServerService.DetachServerFromPrivateNetwork:output_type -> zonhoren.phron.v1.DetachServerFromPrivateNetworkResponse
+	104, // 216: zonhoren.phron.v1.ServerService.AttachInstallMedia:output_type -> zonhoren.phron.v1.AttachInstallMediaResponse
+	106, // 217: zonhoren.phron.v1.ServerService.DetachInstallMedia:output_type -> zonhoren.phron.v1.DetachInstallMediaResponse
+	108, // 218: zonhoren.phron.v1.ServerService.EnableRescue:output_type -> zonhoren.phron.v1.EnableRescueResponse
+	110, // 219: zonhoren.phron.v1.ServerService.DisableRescue:output_type -> zonhoren.phron.v1.DisableRescueResponse
+	112, // 220: zonhoren.phron.v1.ServerService.EnableServerBmc:output_type -> zonhoren.phron.v1.EnableServerBmcResponse
+	114, // 221: zonhoren.phron.v1.ServerService.RotateServerBmcCredential:output_type -> zonhoren.phron.v1.RotateServerBmcCredentialResponse
+	116, // 222: zonhoren.phron.v1.ServerService.DisableServerBmc:output_type -> zonhoren.phron.v1.DisableServerBmcResponse
+	118, // 223: zonhoren.phron.v1.ServerService.GetServerTraffic:output_type -> zonhoren.phron.v1.GetServerTrafficResponse
+	165, // [165:224] is the sub-list for method output_type
+	106, // [106:165] is the sub-list for method input_type
+	106, // [106:106] is the sub-list for extension type_name
+	106, // [106:106] is the sub-list for extension extendee
+	0,   // [0:106] is the sub-list for field type_name
 }
 
 func init() { file_zonhoren_phron_v1_servers_proto_init() }
