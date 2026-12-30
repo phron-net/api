@@ -65,6 +65,16 @@ message FileSystemExport {
   google.protobuf.Timestamp oldest_pending_at = 5;
   // When a file last reached the bucket; unset before the first.
   google.protobuf.Timestamp last_exported_at = 6;
+  // Files whose names cannot be stored in the bucket, such as a name with a line
+  // break, and renames to such a name that are not made in the bucket. What the
+  // bucket lacks of them exists only in the Shared File System: it is not
+  // counted in pending_files and stays so until it is renamed. A delete is
+  // refused while this is above 0, unless it discards them.
+  int64 unstorable_files = 7;
+  // The paths of at most the first 20 of them, from the root of the Shared File
+  // System. Control and other invisible characters are written as escapes (a
+  // line break as \n), so that a name can be shown as it is.
+  repeated string unstorable_names = 8;
 }
 
 // What a Shared File System costs, in the currency of the Wallet that pays for its
