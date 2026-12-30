@@ -4138,7 +4138,8 @@ type StorageBucketRef struct {
 	// The bucket's full name, as ListStorageBuckets returns it.
 	BucketName string `protobuf:"bytes,1,opt,name=bucket_name,json=bucketName,proto3" json:"bucket_name,omitempty"`
 	// The Location (Location.id) of the bucket. Always set in a response. In a
-	// request it is read only for a destination bucket that is to be created.
+	// request it is read only for a destination bucket that is to be created in
+	// shared storage; a dedicated storage has one Location, so leave it out there.
 	Location string `protobuf:"bytes,2,opt,name=location,proto3" json:"location,omitempty"`
 	// The dedicated storage (DedicatedHive.id) the bucket is in. Empty means the
 	// Workspace's shared storage.

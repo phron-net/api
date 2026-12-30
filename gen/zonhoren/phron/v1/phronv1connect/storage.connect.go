@@ -296,7 +296,8 @@ type StorageServiceClient interface {
 	// Roles: Admin, Developer.
 	DeleteStorageReplicationRule(context.Context, *connect.Request[v1.DeleteStorageReplicationRuleRequest]) (*connect.Response[v1.DeleteStorageReplicationRuleResponse], error)
 	// CreateStorageLocationReplication gives every bucket of the Workspace's
-	// storage in one Location a copy in another: each bucket gets a Replication
+	// shared storage in one Location a copy in another (the buckets of a dedicated
+	// storage are copied by rules of their own): each bucket gets a Replication
 	// Rule into a bucket of the same name there, and so does every bucket made
 	// later, within minutes. The terms of CreateStorageReplicationRule hold for
 	// each rule. A bucket that already has 2 rules, or that is itself a copy, is
@@ -835,7 +836,8 @@ type StorageServiceHandler interface {
 	// Roles: Admin, Developer.
 	DeleteStorageReplicationRule(context.Context, *connect.Request[v1.DeleteStorageReplicationRuleRequest]) (*connect.Response[v1.DeleteStorageReplicationRuleResponse], error)
 	// CreateStorageLocationReplication gives every bucket of the Workspace's
-	// storage in one Location a copy in another: each bucket gets a Replication
+	// shared storage in one Location a copy in another (the buckets of a dedicated
+	// storage are copied by rules of their own): each bucket gets a Replication
 	// Rule into a bucket of the same name there, and so does every bucket made
 	// later, within minutes. The terms of CreateStorageReplicationRule hold for
 	// each rule. A bucket that already has 2 rules, or that is itself a copy, is
