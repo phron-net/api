@@ -176,8 +176,18 @@ type FileSystemExport struct {
 	OldestPendingAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=oldest_pending_at,json=oldestPendingAt,proto3" json:"oldest_pending_at,omitempty"`
 	// When a file last reached the bucket; unset before the first.
 	LastExportedAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=last_exported_at,json=lastExportedAt,proto3" json:"last_exported_at,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Files whose names cannot be stored in the bucket, such as a name with a line
+	// break, and renames to such a name that are not made in the bucket. What the
+	// bucket lacks of them exists only in the Shared File System: it is not
+	// counted in pending_files and stays so until it is renamed. A delete is
+	// refused while this is above 0, unless it discards them.
+	UnstorableFiles int64 `protobuf:"varint,7,opt,name=unstorable_files,json=unstorableFiles,proto3" json:"unstorable_files,omitempty"`
+	// The paths of at most the first 20 of them, from the root of the Shared File
+	// System. Control and other invisible characters are written as escapes (a
+	// line break as \n), so that a name can be shown as it is.
+	UnstorableNames []string `protobuf:"bytes,8,rep,name=unstorable_names,json=unstorableNames,proto3" json:"unstorable_names,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *FileSystemExport) Reset() {
@@ -248,6 +258,20 @@ func (x *FileSystemExport) GetOldestPendingAt() *timestamppb.Timestamp {
 func (x *FileSystemExport) GetLastExportedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.LastExportedAt
+	}
+	return nil
+}
+
+func (x *FileSystemExport) GetUnstorableFiles() int64 {
+	if x != nil {
+		return x.UnstorableFiles
+	}
+	return 0
+}
+
+func (x *FileSystemExport) GetUnstorableNames() []string {
+	if x != nil {
+		return x.UnstorableNames
 	}
 	return nil
 }
@@ -613,14 +637,16 @@ var File_zonhoren_phron_v1_filesystem_common_proto protoreflect.FileDescriptor
 
 const file_zonhoren_phron_v1_filesystem_common_proto_rawDesc = "" +
 	"\n" +
-	")zonhoren/phron/v1/filesystem_common.proto\x12\x11zonhoren.phron.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa7\x02\n" +
+	")zonhoren/phron/v1/filesystem_common.proto\x12\x11zonhoren.phron.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfd\x02\n" +
 	"\x10FileSystemExport\x12#\n" +
 	"\rpending_files\x18\x01 \x01(\x03R\fpendingFiles\x12#\n" +
 	"\rpending_bytes\x18\x02 \x01(\x03R\fpendingBytes\x12!\n" +
 	"\ffailed_files\x18\x03 \x01(\x03R\vfailedFiles\x12\x18\n" +
 	"\astalled\x18\x04 \x01(\bR\astalled\x12F\n" +
 	"\x11oldest_pending_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x0foldestPendingAt\x12D\n" +
-	"\x10last_exported_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x0elastExportedAt\"\xe8\x02\n" +
+	"\x10last_exported_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x0elastExportedAt\x12)\n" +
+	"\x10unstorable_files\x18\a \x01(\x03R\x0funstorableFiles\x12)\n" +
+	"\x10unstorable_names\x18\b \x03(\tR\x0funstorableNames\"\xe8\x02\n" +
 	"\x0fFileSystemPrice\x12\x1a\n" +
 	"\bcurrency\x18\x01 \x01(\tR\bcurrency\x12,\n" +
 	"\x12cache_hourly_price\x18\x02 \x01(\tR\x10cacheHourlyPrice\x123\n" +
