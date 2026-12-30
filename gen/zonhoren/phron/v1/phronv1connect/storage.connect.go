@@ -90,6 +90,24 @@ const (
 	// StorageServiceClearStorageBucketLimitProcedure is the fully-qualified name of the
 	// StorageService's ClearStorageBucketLimit RPC.
 	StorageServiceClearStorageBucketLimitProcedure = "/zonhoren.phron.v1.StorageService/ClearStorageBucketLimit"
+	// StorageServiceListStorageReplicationRulesProcedure is the fully-qualified name of the
+	// StorageService's ListStorageReplicationRules RPC.
+	StorageServiceListStorageReplicationRulesProcedure = "/zonhoren.phron.v1.StorageService/ListStorageReplicationRules"
+	// StorageServiceCreateStorageReplicationRuleProcedure is the fully-qualified name of the
+	// StorageService's CreateStorageReplicationRule RPC.
+	StorageServiceCreateStorageReplicationRuleProcedure = "/zonhoren.phron.v1.StorageService/CreateStorageReplicationRule"
+	// StorageServiceUpdateStorageReplicationRuleProcedure is the fully-qualified name of the
+	// StorageService's UpdateStorageReplicationRule RPC.
+	StorageServiceUpdateStorageReplicationRuleProcedure = "/zonhoren.phron.v1.StorageService/UpdateStorageReplicationRule"
+	// StorageServiceDeleteStorageReplicationRuleProcedure is the fully-qualified name of the
+	// StorageService's DeleteStorageReplicationRule RPC.
+	StorageServiceDeleteStorageReplicationRuleProcedure = "/zonhoren.phron.v1.StorageService/DeleteStorageReplicationRule"
+	// StorageServiceCreateStorageLocationReplicationProcedure is the fully-qualified name of the
+	// StorageService's CreateStorageLocationReplication RPC.
+	StorageServiceCreateStorageLocationReplicationProcedure = "/zonhoren.phron.v1.StorageService/CreateStorageLocationReplication"
+	// StorageServiceDeleteStorageLocationReplicationProcedure is the fully-qualified name of the
+	// StorageService's DeleteStorageLocationReplication RPC.
+	StorageServiceDeleteStorageLocationReplicationProcedure = "/zonhoren.phron.v1.StorageService/DeleteStorageLocationReplication"
 	// StorageServiceDeleteStorageProcedure is the fully-qualified name of the StorageService's
 	// DeleteStorage RPC.
 	StorageServiceDeleteStorageProcedure = "/zonhoren.phron.v1.StorageService/DeleteStorage"
@@ -195,7 +213,7 @@ type StorageServiceClient interface {
 	CreateStorageBucket(context.Context, *connect.Request[v1.CreateStorageBucketRequest]) (*connect.Response[v1.CreateStorageBucketResponse], error)
 	// DeleteStorageBucket deletes an EMPTY bucket (FAILED_PRECONDITION
 	// otherwise), as S3 does. FAILED_PRECONDITION too while Phron has content in
-	// the bucket taken down.
+	// the bucket taken down, or while a Replication Rule copies it or into it.
 	// Roles: Admin.
 	DeleteStorageBucket(context.Context, *connect.Request[v1.DeleteStorageBucketRequest]) (*connect.Response[v1.DeleteStorageBucketResponse], error)
 	// CreateStorageKey creates a Storage Access Key. Its response is the only
@@ -249,6 +267,49 @@ type StorageServiceClient interface {
 	// ClearStorageBucketLimit removes a bucket's limit. Idempotent.
 	// Roles: Admin, Developer.
 	ClearStorageBucketLimit(context.Context, *connect.Request[v1.ClearStorageBucketLimitRequest]) (*connect.Response[v1.ClearStorageBucketLimitResponse], error)
+	// ListStorageReplicationRules lists the Workspace's Replication Rules: which
+	// bucket is copied into which, and how far the copy has got.
+	// Roles: Admin, Developer, Viewer.
+	ListStorageReplicationRules(context.Context, *connect.Request[v1.ListStorageReplicationRulesRequest]) (*connect.Response[v1.ListStorageReplicationRulesResponse], error)
+	// CreateStorageReplicationRule starts copying one bucket into another of the
+	// same Workspace, in another Location or the same one. Every object version
+	// written from then on is copied, and so are the objects that are already
+	// there. Versioning is turned on for both buckets and stays on. The copy is
+	// billed as stored data; copying it is free. An object that arrived by
+	// replication is not copied on, so two rules in opposite directions do not
+	// loop and rules do not chain. INVALID_ARGUMENT when source and destination
+	// are the same bucket. NOT_FOUND for a bucket that is not in the Workspace's
+	// storage. ALREADY_EXISTS for a pair that has a rule. FAILED_PRECONDITION when
+	// the source has 2 rules, when it was made with Object Lock and the
+	// destination was not, when the destination has objects of its own, or while
+	// Phron has content of either bucket taken down.
+	// Roles: Admin, Developer.
+	CreateStorageReplicationRule(context.Context, *connect.Request[v1.CreateStorageReplicationRuleRequest]) (*connect.Response[v1.CreateStorageReplicationRuleResponse], error)
+	// UpdateStorageReplicationRule pauses or resumes a rule, or changes whether
+	// deletes are copied. A field left out stays as it is. What was written while a
+	// rule was paused is copied once it resumes.
+	// Roles: Admin, Developer.
+	UpdateStorageReplicationRule(context.Context, *connect.Request[v1.UpdateStorageReplicationRuleRequest]) (*connect.Response[v1.UpdateStorageReplicationRuleResponse], error)
+	// DeleteStorageReplicationRule stops the copying for good. Both buckets and
+	// everything in them stay. Idempotent. FAILED_PRECONDITION for a rule of a
+	// Location Replication: turn that off instead.
+	// Roles: Admin, Developer.
+	DeleteStorageReplicationRule(context.Context, *connect.Request[v1.DeleteStorageReplicationRuleRequest]) (*connect.Response[v1.DeleteStorageReplicationRuleResponse], error)
+	// CreateStorageLocationReplication gives every bucket of the Workspace's
+	// storage in one Location a copy in another: each bucket gets a Replication
+	// Rule into a bucket of the same name there, and so does every bucket made
+	// later, within minutes. The terms of CreateStorageReplicationRule hold for
+	// each rule. A bucket that already has 2 rules, or that is itself a copy, is
+	// left as it is. Storage in the destination Location is created when the
+	// Workspace has none there. ALREADY_EXISTS when it is on for this pair of
+	// Locations. NOT_FOUND when the Workspace has no storage in the source.
+	// Roles: Admin, Developer.
+	CreateStorageLocationReplication(context.Context, *connect.Request[v1.CreateStorageLocationReplicationRequest]) (*connect.Response[v1.CreateStorageLocationReplicationResponse], error)
+	// DeleteStorageLocationReplication turns it off and removes the rules it
+	// made. Every copy stays. Idempotent. Deleting the storage of either Location
+	// turns it off too.
+	// Roles: Admin, Developer.
+	DeleteStorageLocationReplication(context.Context, *connect.Request[v1.DeleteStorageLocationReplicationRequest]) (*connect.Response[v1.DeleteStorageLocationReplicationResponse], error)
 	// DeleteStorage deletes one storage of the Workspace, shared or dedicated
 	// (DeleteStorageRequest.dedicated_hive_id), and every object in it, for good.
 	// Needs the typed confirmation. A dedicated storage's fee is billed through
@@ -383,6 +444,42 @@ func NewStorageServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(storageServiceMethods.ByName("ClearStorageBucketLimit")),
 			connect.WithClientOptions(opts...),
 		),
+		listStorageReplicationRules: connect.NewClient[v1.ListStorageReplicationRulesRequest, v1.ListStorageReplicationRulesResponse](
+			httpClient,
+			baseURL+StorageServiceListStorageReplicationRulesProcedure,
+			connect.WithSchema(storageServiceMethods.ByName("ListStorageReplicationRules")),
+			connect.WithClientOptions(opts...),
+		),
+		createStorageReplicationRule: connect.NewClient[v1.CreateStorageReplicationRuleRequest, v1.CreateStorageReplicationRuleResponse](
+			httpClient,
+			baseURL+StorageServiceCreateStorageReplicationRuleProcedure,
+			connect.WithSchema(storageServiceMethods.ByName("CreateStorageReplicationRule")),
+			connect.WithClientOptions(opts...),
+		),
+		updateStorageReplicationRule: connect.NewClient[v1.UpdateStorageReplicationRuleRequest, v1.UpdateStorageReplicationRuleResponse](
+			httpClient,
+			baseURL+StorageServiceUpdateStorageReplicationRuleProcedure,
+			connect.WithSchema(storageServiceMethods.ByName("UpdateStorageReplicationRule")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteStorageReplicationRule: connect.NewClient[v1.DeleteStorageReplicationRuleRequest, v1.DeleteStorageReplicationRuleResponse](
+			httpClient,
+			baseURL+StorageServiceDeleteStorageReplicationRuleProcedure,
+			connect.WithSchema(storageServiceMethods.ByName("DeleteStorageReplicationRule")),
+			connect.WithClientOptions(opts...),
+		),
+		createStorageLocationReplication: connect.NewClient[v1.CreateStorageLocationReplicationRequest, v1.CreateStorageLocationReplicationResponse](
+			httpClient,
+			baseURL+StorageServiceCreateStorageLocationReplicationProcedure,
+			connect.WithSchema(storageServiceMethods.ByName("CreateStorageLocationReplication")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteStorageLocationReplication: connect.NewClient[v1.DeleteStorageLocationReplicationRequest, v1.DeleteStorageLocationReplicationResponse](
+			httpClient,
+			baseURL+StorageServiceDeleteStorageLocationReplicationProcedure,
+			connect.WithSchema(storageServiceMethods.ByName("DeleteStorageLocationReplication")),
+			connect.WithClientOptions(opts...),
+		),
 		deleteStorage: connect.NewClient[v1.DeleteStorageRequest, v1.DeleteStorageResponse](
 			httpClient,
 			baseURL+StorageServiceDeleteStorageProcedure,
@@ -394,26 +491,32 @@ func NewStorageServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 
 // storageServiceClient implements StorageServiceClient.
 type storageServiceClient struct {
-	getStorageOverview             *connect.Client[v1.GetStorageOverviewRequest, v1.GetStorageOverviewResponse]
-	getStorageUsageSeries          *connect.Client[v1.GetStorageUsageSeriesRequest, v1.GetStorageUsageSeriesResponse]
-	getStorageAvailability         *connect.Client[v1.GetStorageAvailabilityRequest, v1.GetStorageAvailabilityResponse]
-	quoteDedicatedHive             *connect.Client[v1.QuoteDedicatedHiveRequest, v1.QuoteDedicatedHiveResponse]
-	createDedicatedHive            *connect.Client[v1.CreateDedicatedHiveRequest, v1.CreateDedicatedHiveResponse]
-	listDedicatedHives             *connect.Client[v1.ListDedicatedHivesRequest, v1.ListDedicatedHivesResponse]
-	buyDedicatedHiveBlocks         *connect.Client[v1.BuyDedicatedHiveBlocksRequest, v1.BuyDedicatedHiveBlocksResponse]
-	listStorageBuckets             *connect.Client[v1.ListStorageBucketsRequest, v1.ListStorageBucketsResponse]
-	createStorageBucket            *connect.Client[v1.CreateStorageBucketRequest, v1.CreateStorageBucketResponse]
-	deleteStorageBucket            *connect.Client[v1.DeleteStorageBucketRequest, v1.DeleteStorageBucketResponse]
-	createStorageKey               *connect.Client[v1.CreateStorageKeyRequest, v1.CreateStorageKeyResponse]
-	listStorageKeys                *connect.Client[v1.ListStorageKeysRequest, v1.ListStorageKeysResponse]
-	suspendStorageKey              *connect.Client[v1.SuspendStorageKeyRequest, v1.SuspendStorageKeyResponse]
-	resumeStorageKey               *connect.Client[v1.ResumeStorageKeyRequest, v1.ResumeStorageKeyResponse]
-	deleteStorageKey               *connect.Client[v1.DeleteStorageKeyRequest, v1.DeleteStorageKeyResponse]
-	suspendStorageKeysByMember     *connect.Client[v1.SuspendStorageKeysByMemberRequest, v1.SuspendStorageKeysByMemberResponse]
-	dismissStorageKeyCreatorNotice *connect.Client[v1.DismissStorageKeyCreatorNoticeRequest, v1.DismissStorageKeyCreatorNoticeResponse]
-	setStorageBucketLimit          *connect.Client[v1.SetStorageBucketLimitRequest, v1.SetStorageBucketLimitResponse]
-	clearStorageBucketLimit        *connect.Client[v1.ClearStorageBucketLimitRequest, v1.ClearStorageBucketLimitResponse]
-	deleteStorage                  *connect.Client[v1.DeleteStorageRequest, v1.DeleteStorageResponse]
+	getStorageOverview               *connect.Client[v1.GetStorageOverviewRequest, v1.GetStorageOverviewResponse]
+	getStorageUsageSeries            *connect.Client[v1.GetStorageUsageSeriesRequest, v1.GetStorageUsageSeriesResponse]
+	getStorageAvailability           *connect.Client[v1.GetStorageAvailabilityRequest, v1.GetStorageAvailabilityResponse]
+	quoteDedicatedHive               *connect.Client[v1.QuoteDedicatedHiveRequest, v1.QuoteDedicatedHiveResponse]
+	createDedicatedHive              *connect.Client[v1.CreateDedicatedHiveRequest, v1.CreateDedicatedHiveResponse]
+	listDedicatedHives               *connect.Client[v1.ListDedicatedHivesRequest, v1.ListDedicatedHivesResponse]
+	buyDedicatedHiveBlocks           *connect.Client[v1.BuyDedicatedHiveBlocksRequest, v1.BuyDedicatedHiveBlocksResponse]
+	listStorageBuckets               *connect.Client[v1.ListStorageBucketsRequest, v1.ListStorageBucketsResponse]
+	createStorageBucket              *connect.Client[v1.CreateStorageBucketRequest, v1.CreateStorageBucketResponse]
+	deleteStorageBucket              *connect.Client[v1.DeleteStorageBucketRequest, v1.DeleteStorageBucketResponse]
+	createStorageKey                 *connect.Client[v1.CreateStorageKeyRequest, v1.CreateStorageKeyResponse]
+	listStorageKeys                  *connect.Client[v1.ListStorageKeysRequest, v1.ListStorageKeysResponse]
+	suspendStorageKey                *connect.Client[v1.SuspendStorageKeyRequest, v1.SuspendStorageKeyResponse]
+	resumeStorageKey                 *connect.Client[v1.ResumeStorageKeyRequest, v1.ResumeStorageKeyResponse]
+	deleteStorageKey                 *connect.Client[v1.DeleteStorageKeyRequest, v1.DeleteStorageKeyResponse]
+	suspendStorageKeysByMember       *connect.Client[v1.SuspendStorageKeysByMemberRequest, v1.SuspendStorageKeysByMemberResponse]
+	dismissStorageKeyCreatorNotice   *connect.Client[v1.DismissStorageKeyCreatorNoticeRequest, v1.DismissStorageKeyCreatorNoticeResponse]
+	setStorageBucketLimit            *connect.Client[v1.SetStorageBucketLimitRequest, v1.SetStorageBucketLimitResponse]
+	clearStorageBucketLimit          *connect.Client[v1.ClearStorageBucketLimitRequest, v1.ClearStorageBucketLimitResponse]
+	listStorageReplicationRules      *connect.Client[v1.ListStorageReplicationRulesRequest, v1.ListStorageReplicationRulesResponse]
+	createStorageReplicationRule     *connect.Client[v1.CreateStorageReplicationRuleRequest, v1.CreateStorageReplicationRuleResponse]
+	updateStorageReplicationRule     *connect.Client[v1.UpdateStorageReplicationRuleRequest, v1.UpdateStorageReplicationRuleResponse]
+	deleteStorageReplicationRule     *connect.Client[v1.DeleteStorageReplicationRuleRequest, v1.DeleteStorageReplicationRuleResponse]
+	createStorageLocationReplication *connect.Client[v1.CreateStorageLocationReplicationRequest, v1.CreateStorageLocationReplicationResponse]
+	deleteStorageLocationReplication *connect.Client[v1.DeleteStorageLocationReplicationRequest, v1.DeleteStorageLocationReplicationResponse]
+	deleteStorage                    *connect.Client[v1.DeleteStorageRequest, v1.DeleteStorageResponse]
 }
 
 // GetStorageOverview calls zonhoren.phron.v1.StorageService.GetStorageOverview.
@@ -510,6 +613,38 @@ func (c *storageServiceClient) SetStorageBucketLimit(ctx context.Context, req *c
 // ClearStorageBucketLimit calls zonhoren.phron.v1.StorageService.ClearStorageBucketLimit.
 func (c *storageServiceClient) ClearStorageBucketLimit(ctx context.Context, req *connect.Request[v1.ClearStorageBucketLimitRequest]) (*connect.Response[v1.ClearStorageBucketLimitResponse], error) {
 	return c.clearStorageBucketLimit.CallUnary(ctx, req)
+}
+
+// ListStorageReplicationRules calls zonhoren.phron.v1.StorageService.ListStorageReplicationRules.
+func (c *storageServiceClient) ListStorageReplicationRules(ctx context.Context, req *connect.Request[v1.ListStorageReplicationRulesRequest]) (*connect.Response[v1.ListStorageReplicationRulesResponse], error) {
+	return c.listStorageReplicationRules.CallUnary(ctx, req)
+}
+
+// CreateStorageReplicationRule calls zonhoren.phron.v1.StorageService.CreateStorageReplicationRule.
+func (c *storageServiceClient) CreateStorageReplicationRule(ctx context.Context, req *connect.Request[v1.CreateStorageReplicationRuleRequest]) (*connect.Response[v1.CreateStorageReplicationRuleResponse], error) {
+	return c.createStorageReplicationRule.CallUnary(ctx, req)
+}
+
+// UpdateStorageReplicationRule calls zonhoren.phron.v1.StorageService.UpdateStorageReplicationRule.
+func (c *storageServiceClient) UpdateStorageReplicationRule(ctx context.Context, req *connect.Request[v1.UpdateStorageReplicationRuleRequest]) (*connect.Response[v1.UpdateStorageReplicationRuleResponse], error) {
+	return c.updateStorageReplicationRule.CallUnary(ctx, req)
+}
+
+// DeleteStorageReplicationRule calls zonhoren.phron.v1.StorageService.DeleteStorageReplicationRule.
+func (c *storageServiceClient) DeleteStorageReplicationRule(ctx context.Context, req *connect.Request[v1.DeleteStorageReplicationRuleRequest]) (*connect.Response[v1.DeleteStorageReplicationRuleResponse], error) {
+	return c.deleteStorageReplicationRule.CallUnary(ctx, req)
+}
+
+// CreateStorageLocationReplication calls
+// zonhoren.phron.v1.StorageService.CreateStorageLocationReplication.
+func (c *storageServiceClient) CreateStorageLocationReplication(ctx context.Context, req *connect.Request[v1.CreateStorageLocationReplicationRequest]) (*connect.Response[v1.CreateStorageLocationReplicationResponse], error) {
+	return c.createStorageLocationReplication.CallUnary(ctx, req)
+}
+
+// DeleteStorageLocationReplication calls
+// zonhoren.phron.v1.StorageService.DeleteStorageLocationReplication.
+func (c *storageServiceClient) DeleteStorageLocationReplication(ctx context.Context, req *connect.Request[v1.DeleteStorageLocationReplicationRequest]) (*connect.Response[v1.DeleteStorageLocationReplicationResponse], error) {
+	return c.deleteStorageLocationReplication.CallUnary(ctx, req)
 }
 
 // DeleteStorage calls zonhoren.phron.v1.StorageService.DeleteStorage.
@@ -617,7 +752,7 @@ type StorageServiceHandler interface {
 	CreateStorageBucket(context.Context, *connect.Request[v1.CreateStorageBucketRequest]) (*connect.Response[v1.CreateStorageBucketResponse], error)
 	// DeleteStorageBucket deletes an EMPTY bucket (FAILED_PRECONDITION
 	// otherwise), as S3 does. FAILED_PRECONDITION too while Phron has content in
-	// the bucket taken down.
+	// the bucket taken down, or while a Replication Rule copies it or into it.
 	// Roles: Admin.
 	DeleteStorageBucket(context.Context, *connect.Request[v1.DeleteStorageBucketRequest]) (*connect.Response[v1.DeleteStorageBucketResponse], error)
 	// CreateStorageKey creates a Storage Access Key. Its response is the only
@@ -671,6 +806,49 @@ type StorageServiceHandler interface {
 	// ClearStorageBucketLimit removes a bucket's limit. Idempotent.
 	// Roles: Admin, Developer.
 	ClearStorageBucketLimit(context.Context, *connect.Request[v1.ClearStorageBucketLimitRequest]) (*connect.Response[v1.ClearStorageBucketLimitResponse], error)
+	// ListStorageReplicationRules lists the Workspace's Replication Rules: which
+	// bucket is copied into which, and how far the copy has got.
+	// Roles: Admin, Developer, Viewer.
+	ListStorageReplicationRules(context.Context, *connect.Request[v1.ListStorageReplicationRulesRequest]) (*connect.Response[v1.ListStorageReplicationRulesResponse], error)
+	// CreateStorageReplicationRule starts copying one bucket into another of the
+	// same Workspace, in another Location or the same one. Every object version
+	// written from then on is copied, and so are the objects that are already
+	// there. Versioning is turned on for both buckets and stays on. The copy is
+	// billed as stored data; copying it is free. An object that arrived by
+	// replication is not copied on, so two rules in opposite directions do not
+	// loop and rules do not chain. INVALID_ARGUMENT when source and destination
+	// are the same bucket. NOT_FOUND for a bucket that is not in the Workspace's
+	// storage. ALREADY_EXISTS for a pair that has a rule. FAILED_PRECONDITION when
+	// the source has 2 rules, when it was made with Object Lock and the
+	// destination was not, when the destination has objects of its own, or while
+	// Phron has content of either bucket taken down.
+	// Roles: Admin, Developer.
+	CreateStorageReplicationRule(context.Context, *connect.Request[v1.CreateStorageReplicationRuleRequest]) (*connect.Response[v1.CreateStorageReplicationRuleResponse], error)
+	// UpdateStorageReplicationRule pauses or resumes a rule, or changes whether
+	// deletes are copied. A field left out stays as it is. What was written while a
+	// rule was paused is copied once it resumes.
+	// Roles: Admin, Developer.
+	UpdateStorageReplicationRule(context.Context, *connect.Request[v1.UpdateStorageReplicationRuleRequest]) (*connect.Response[v1.UpdateStorageReplicationRuleResponse], error)
+	// DeleteStorageReplicationRule stops the copying for good. Both buckets and
+	// everything in them stay. Idempotent. FAILED_PRECONDITION for a rule of a
+	// Location Replication: turn that off instead.
+	// Roles: Admin, Developer.
+	DeleteStorageReplicationRule(context.Context, *connect.Request[v1.DeleteStorageReplicationRuleRequest]) (*connect.Response[v1.DeleteStorageReplicationRuleResponse], error)
+	// CreateStorageLocationReplication gives every bucket of the Workspace's
+	// storage in one Location a copy in another: each bucket gets a Replication
+	// Rule into a bucket of the same name there, and so does every bucket made
+	// later, within minutes. The terms of CreateStorageReplicationRule hold for
+	// each rule. A bucket that already has 2 rules, or that is itself a copy, is
+	// left as it is. Storage in the destination Location is created when the
+	// Workspace has none there. ALREADY_EXISTS when it is on for this pair of
+	// Locations. NOT_FOUND when the Workspace has no storage in the source.
+	// Roles: Admin, Developer.
+	CreateStorageLocationReplication(context.Context, *connect.Request[v1.CreateStorageLocationReplicationRequest]) (*connect.Response[v1.CreateStorageLocationReplicationResponse], error)
+	// DeleteStorageLocationReplication turns it off and removes the rules it
+	// made. Every copy stays. Idempotent. Deleting the storage of either Location
+	// turns it off too.
+	// Roles: Admin, Developer.
+	DeleteStorageLocationReplication(context.Context, *connect.Request[v1.DeleteStorageLocationReplicationRequest]) (*connect.Response[v1.DeleteStorageLocationReplicationResponse], error)
 	// DeleteStorage deletes one storage of the Workspace, shared or dedicated
 	// (DeleteStorageRequest.dedicated_hive_id), and every object in it, for good.
 	// Needs the typed confirmation. A dedicated storage's fee is billed through
@@ -801,6 +979,42 @@ func NewStorageServiceHandler(svc StorageServiceHandler, opts ...connect.Handler
 		connect.WithSchema(storageServiceMethods.ByName("ClearStorageBucketLimit")),
 		connect.WithHandlerOptions(opts...),
 	)
+	storageServiceListStorageReplicationRulesHandler := connect.NewUnaryHandler(
+		StorageServiceListStorageReplicationRulesProcedure,
+		svc.ListStorageReplicationRules,
+		connect.WithSchema(storageServiceMethods.ByName("ListStorageReplicationRules")),
+		connect.WithHandlerOptions(opts...),
+	)
+	storageServiceCreateStorageReplicationRuleHandler := connect.NewUnaryHandler(
+		StorageServiceCreateStorageReplicationRuleProcedure,
+		svc.CreateStorageReplicationRule,
+		connect.WithSchema(storageServiceMethods.ByName("CreateStorageReplicationRule")),
+		connect.WithHandlerOptions(opts...),
+	)
+	storageServiceUpdateStorageReplicationRuleHandler := connect.NewUnaryHandler(
+		StorageServiceUpdateStorageReplicationRuleProcedure,
+		svc.UpdateStorageReplicationRule,
+		connect.WithSchema(storageServiceMethods.ByName("UpdateStorageReplicationRule")),
+		connect.WithHandlerOptions(opts...),
+	)
+	storageServiceDeleteStorageReplicationRuleHandler := connect.NewUnaryHandler(
+		StorageServiceDeleteStorageReplicationRuleProcedure,
+		svc.DeleteStorageReplicationRule,
+		connect.WithSchema(storageServiceMethods.ByName("DeleteStorageReplicationRule")),
+		connect.WithHandlerOptions(opts...),
+	)
+	storageServiceCreateStorageLocationReplicationHandler := connect.NewUnaryHandler(
+		StorageServiceCreateStorageLocationReplicationProcedure,
+		svc.CreateStorageLocationReplication,
+		connect.WithSchema(storageServiceMethods.ByName("CreateStorageLocationReplication")),
+		connect.WithHandlerOptions(opts...),
+	)
+	storageServiceDeleteStorageLocationReplicationHandler := connect.NewUnaryHandler(
+		StorageServiceDeleteStorageLocationReplicationProcedure,
+		svc.DeleteStorageLocationReplication,
+		connect.WithSchema(storageServiceMethods.ByName("DeleteStorageLocationReplication")),
+		connect.WithHandlerOptions(opts...),
+	)
 	storageServiceDeleteStorageHandler := connect.NewUnaryHandler(
 		StorageServiceDeleteStorageProcedure,
 		svc.DeleteStorage,
@@ -847,6 +1061,18 @@ func NewStorageServiceHandler(svc StorageServiceHandler, opts ...connect.Handler
 			storageServiceSetStorageBucketLimitHandler.ServeHTTP(w, r)
 		case StorageServiceClearStorageBucketLimitProcedure:
 			storageServiceClearStorageBucketLimitHandler.ServeHTTP(w, r)
+		case StorageServiceListStorageReplicationRulesProcedure:
+			storageServiceListStorageReplicationRulesHandler.ServeHTTP(w, r)
+		case StorageServiceCreateStorageReplicationRuleProcedure:
+			storageServiceCreateStorageReplicationRuleHandler.ServeHTTP(w, r)
+		case StorageServiceUpdateStorageReplicationRuleProcedure:
+			storageServiceUpdateStorageReplicationRuleHandler.ServeHTTP(w, r)
+		case StorageServiceDeleteStorageReplicationRuleProcedure:
+			storageServiceDeleteStorageReplicationRuleHandler.ServeHTTP(w, r)
+		case StorageServiceCreateStorageLocationReplicationProcedure:
+			storageServiceCreateStorageLocationReplicationHandler.ServeHTTP(w, r)
+		case StorageServiceDeleteStorageLocationReplicationProcedure:
+			storageServiceDeleteStorageLocationReplicationHandler.ServeHTTP(w, r)
 		case StorageServiceDeleteStorageProcedure:
 			storageServiceDeleteStorageHandler.ServeHTTP(w, r)
 		default:
@@ -932,6 +1158,30 @@ func (UnimplementedStorageServiceHandler) SetStorageBucketLimit(context.Context,
 
 func (UnimplementedStorageServiceHandler) ClearStorageBucketLimit(context.Context, *connect.Request[v1.ClearStorageBucketLimitRequest]) (*connect.Response[v1.ClearStorageBucketLimitResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.StorageService.ClearStorageBucketLimit is not implemented"))
+}
+
+func (UnimplementedStorageServiceHandler) ListStorageReplicationRules(context.Context, *connect.Request[v1.ListStorageReplicationRulesRequest]) (*connect.Response[v1.ListStorageReplicationRulesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.StorageService.ListStorageReplicationRules is not implemented"))
+}
+
+func (UnimplementedStorageServiceHandler) CreateStorageReplicationRule(context.Context, *connect.Request[v1.CreateStorageReplicationRuleRequest]) (*connect.Response[v1.CreateStorageReplicationRuleResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.StorageService.CreateStorageReplicationRule is not implemented"))
+}
+
+func (UnimplementedStorageServiceHandler) UpdateStorageReplicationRule(context.Context, *connect.Request[v1.UpdateStorageReplicationRuleRequest]) (*connect.Response[v1.UpdateStorageReplicationRuleResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.StorageService.UpdateStorageReplicationRule is not implemented"))
+}
+
+func (UnimplementedStorageServiceHandler) DeleteStorageReplicationRule(context.Context, *connect.Request[v1.DeleteStorageReplicationRuleRequest]) (*connect.Response[v1.DeleteStorageReplicationRuleResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.StorageService.DeleteStorageReplicationRule is not implemented"))
+}
+
+func (UnimplementedStorageServiceHandler) CreateStorageLocationReplication(context.Context, *connect.Request[v1.CreateStorageLocationReplicationRequest]) (*connect.Response[v1.CreateStorageLocationReplicationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.StorageService.CreateStorageLocationReplication is not implemented"))
+}
+
+func (UnimplementedStorageServiceHandler) DeleteStorageLocationReplication(context.Context, *connect.Request[v1.DeleteStorageLocationReplicationRequest]) (*connect.Response[v1.DeleteStorageLocationReplicationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("zonhoren.phron.v1.StorageService.DeleteStorageLocationReplication is not implemented"))
 }
 
 func (UnimplementedStorageServiceHandler) DeleteStorage(context.Context, *connect.Request[v1.DeleteStorageRequest]) (*connect.Response[v1.DeleteStorageResponse], error) {

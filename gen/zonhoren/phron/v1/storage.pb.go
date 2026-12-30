@@ -74,6 +74,136 @@ func (StoragePlacement) EnumDescriptor() ([]byte, []int) {
 	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{0}
 }
 
+// How far a Replication Rule's copy has got.
+type StorageReplicationState int32
+
+const (
+	StorageReplicationState_STORAGE_REPLICATION_STATE_UNSPECIFIED StorageReplicationState = 0
+	// The rule is being set up, or its destination is still being created.
+	StorageReplicationState_STORAGE_REPLICATION_STATE_SETTING_UP StorageReplicationState = 1
+	// Objects are being copied: those from before the rule, or a backlog.
+	StorageReplicationState_STORAGE_REPLICATION_STATE_COPYING StorageReplicationState = 2
+	// Everything in the source has been copied.
+	StorageReplicationState_STORAGE_REPLICATION_STATE_UP_TO_DATE StorageReplicationState = 3
+	// Paused by the Workspace.
+	StorageReplicationState_STORAGE_REPLICATION_STATE_PAUSED StorageReplicationState = 4
+	// Objects are not being copied; `failure` says why. Phron keeps trying, and
+	// the backlog is copied once the cause is gone.
+	StorageReplicationState_STORAGE_REPLICATION_STATE_FAILING StorageReplicationState = 5
+)
+
+// Enum value maps for StorageReplicationState.
+var (
+	StorageReplicationState_name = map[int32]string{
+		0: "STORAGE_REPLICATION_STATE_UNSPECIFIED",
+		1: "STORAGE_REPLICATION_STATE_SETTING_UP",
+		2: "STORAGE_REPLICATION_STATE_COPYING",
+		3: "STORAGE_REPLICATION_STATE_UP_TO_DATE",
+		4: "STORAGE_REPLICATION_STATE_PAUSED",
+		5: "STORAGE_REPLICATION_STATE_FAILING",
+	}
+	StorageReplicationState_value = map[string]int32{
+		"STORAGE_REPLICATION_STATE_UNSPECIFIED": 0,
+		"STORAGE_REPLICATION_STATE_SETTING_UP":  1,
+		"STORAGE_REPLICATION_STATE_COPYING":     2,
+		"STORAGE_REPLICATION_STATE_UP_TO_DATE":  3,
+		"STORAGE_REPLICATION_STATE_PAUSED":      4,
+		"STORAGE_REPLICATION_STATE_FAILING":     5,
+	}
+)
+
+func (x StorageReplicationState) Enum() *StorageReplicationState {
+	p := new(StorageReplicationState)
+	*p = x
+	return p
+}
+
+func (x StorageReplicationState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (StorageReplicationState) Descriptor() protoreflect.EnumDescriptor {
+	return file_zonhoren_phron_v1_storage_proto_enumTypes[1].Descriptor()
+}
+
+func (StorageReplicationState) Type() protoreflect.EnumType {
+	return &file_zonhoren_phron_v1_storage_proto_enumTypes[1]
+}
+
+func (x StorageReplicationState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use StorageReplicationState.Descriptor instead.
+func (StorageReplicationState) EnumDescriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{1}
+}
+
+// Why a Replication Rule is failing.
+type StorageReplicationFailure int32
+
+const (
+	StorageReplicationFailure_STORAGE_REPLICATION_FAILURE_UNSPECIFIED StorageReplicationFailure = 0
+	// The source or the destination bucket no longer exists.
+	StorageReplicationFailure_STORAGE_REPLICATION_FAILURE_BUCKET_MISSING StorageReplicationFailure = 1
+	// Versioning was turned off on the source or the destination bucket.
+	StorageReplicationFailure_STORAGE_REPLICATION_FAILURE_VERSIONING_OFF StorageReplicationFailure = 2
+	// The destination takes no writes now: its storage is stopped, its bucket is
+	// at its limit, or Phron has content in it taken down.
+	StorageReplicationFailure_STORAGE_REPLICATION_FAILURE_DESTINATION_BLOCKED StorageReplicationFailure = 3
+	// Phron has content in the source taken down.
+	StorageReplicationFailure_STORAGE_REPLICATION_FAILURE_SOURCE_TAKEN_DOWN StorageReplicationFailure = 4
+	// Objects cannot be copied for a reason on Phron's side.
+	StorageReplicationFailure_STORAGE_REPLICATION_FAILURE_INTERNAL StorageReplicationFailure = 5
+)
+
+// Enum value maps for StorageReplicationFailure.
+var (
+	StorageReplicationFailure_name = map[int32]string{
+		0: "STORAGE_REPLICATION_FAILURE_UNSPECIFIED",
+		1: "STORAGE_REPLICATION_FAILURE_BUCKET_MISSING",
+		2: "STORAGE_REPLICATION_FAILURE_VERSIONING_OFF",
+		3: "STORAGE_REPLICATION_FAILURE_DESTINATION_BLOCKED",
+		4: "STORAGE_REPLICATION_FAILURE_SOURCE_TAKEN_DOWN",
+		5: "STORAGE_REPLICATION_FAILURE_INTERNAL",
+	}
+	StorageReplicationFailure_value = map[string]int32{
+		"STORAGE_REPLICATION_FAILURE_UNSPECIFIED":         0,
+		"STORAGE_REPLICATION_FAILURE_BUCKET_MISSING":      1,
+		"STORAGE_REPLICATION_FAILURE_VERSIONING_OFF":      2,
+		"STORAGE_REPLICATION_FAILURE_DESTINATION_BLOCKED": 3,
+		"STORAGE_REPLICATION_FAILURE_SOURCE_TAKEN_DOWN":   4,
+		"STORAGE_REPLICATION_FAILURE_INTERNAL":            5,
+	}
+)
+
+func (x StorageReplicationFailure) Enum() *StorageReplicationFailure {
+	p := new(StorageReplicationFailure)
+	*p = x
+	return p
+}
+
+func (x StorageReplicationFailure) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (StorageReplicationFailure) Descriptor() protoreflect.EnumDescriptor {
+	return file_zonhoren_phron_v1_storage_proto_enumTypes[2].Descriptor()
+}
+
+func (StorageReplicationFailure) Type() protoreflect.EnumType {
+	return &file_zonhoren_phron_v1_storage_proto_enumTypes[2]
+}
+
+func (x StorageReplicationFailure) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use StorageReplicationFailure.Descriptor instead.
+func (StorageReplicationFailure) EnumDescriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{2}
+}
+
 type GetStorageUsageSeriesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// "YYYY-MM" (UTC); empty means the current UTC month.
@@ -4002,6 +4132,962 @@ func (x *ListDedicatedHivesResponse) GetInUse() int32 {
 	return 0
 }
 
+// One bucket of the Workspace.
+type StorageBucketRef struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The bucket's full name, as ListStorageBuckets returns it.
+	BucketName string `protobuf:"bytes,1,opt,name=bucket_name,json=bucketName,proto3" json:"bucket_name,omitempty"`
+	// The Location (Location.id) of the bucket. Always set in a response. In a
+	// request it is read only for a destination bucket that is to be created.
+	Location string `protobuf:"bytes,2,opt,name=location,proto3" json:"location,omitempty"`
+	// The dedicated storage (DedicatedHive.id) the bucket is in. Empty means the
+	// Workspace's shared storage.
+	DedicatedHiveId string `protobuf:"bytes,3,opt,name=dedicated_hive_id,json=dedicatedHiveId,proto3" json:"dedicated_hive_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *StorageBucketRef) Reset() {
+	*x = StorageBucketRef{}
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StorageBucketRef) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StorageBucketRef) ProtoMessage() {}
+
+func (x *StorageBucketRef) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StorageBucketRef.ProtoReflect.Descriptor instead.
+func (*StorageBucketRef) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{51}
+}
+
+func (x *StorageBucketRef) GetBucketName() string {
+	if x != nil {
+		return x.BucketName
+	}
+	return ""
+}
+
+func (x *StorageBucketRef) GetLocation() string {
+	if x != nil {
+		return x.Location
+	}
+	return ""
+}
+
+func (x *StorageBucketRef) GetDedicatedHiveId() string {
+	if x != nil {
+		return x.DedicatedHiveId
+	}
+	return ""
+}
+
+// A Replication Rule: one bucket copied into another.
+type StorageReplicationRule struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Source      *StorageBucketRef      `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`
+	Destination *StorageBucketRef      `protobuf:"bytes,3,opt,name=destination,proto3" json:"destination,omitempty"`
+	// Only objects whose key starts with this are copied. Empty means all.
+	KeyPrefix string `protobuf:"bytes,4,opt,name=key_prefix,json=keyPrefix,proto3" json:"key_prefix,omitempty"`
+	// Whether deleting an object in the source also deletes it in the copy. The
+	// copy keeps the object's older versions either way, and permanently deleting
+	// a version in the source never deletes it in the copy.
+	ReplicateDeletes bool                    `protobuf:"varint,5,opt,name=replicate_deletes,json=replicateDeletes,proto3" json:"replicate_deletes,omitempty"`
+	State            StorageReplicationState `protobuf:"varint,6,opt,name=state,proto3,enum=zonhoren.phron.v1.StorageReplicationState" json:"state,omitempty"`
+	// Set when the state is FAILING.
+	Failure StorageReplicationFailure `protobuf:"varint,7,opt,name=failure,proto3,enum=zonhoren.phron.v1.StorageReplicationFailure" json:"failure,omitempty"`
+	// Objects waiting to be copied, when known.
+	PendingObjects *int64 `protobuf:"varint,8,opt,name=pending_objects,json=pendingObjects,proto3,oneof" json:"pending_objects,omitempty"`
+	// When Phron last checked the copy.
+	CheckedAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=checked_at,json=checkedAt,proto3,oneof" json:"checked_at,omitempty"`
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3,oneof" json:"created_at,omitempty"`
+	// The Location Replication that made this rule; empty for a rule made by hand.
+	LocationReplicationId string `protobuf:"bytes,11,opt,name=location_replication_id,json=locationReplicationId,proto3" json:"location_replication_id,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *StorageReplicationRule) Reset() {
+	*x = StorageReplicationRule{}
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StorageReplicationRule) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StorageReplicationRule) ProtoMessage() {}
+
+func (x *StorageReplicationRule) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StorageReplicationRule.ProtoReflect.Descriptor instead.
+func (*StorageReplicationRule) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *StorageReplicationRule) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *StorageReplicationRule) GetSource() *StorageBucketRef {
+	if x != nil {
+		return x.Source
+	}
+	return nil
+}
+
+func (x *StorageReplicationRule) GetDestination() *StorageBucketRef {
+	if x != nil {
+		return x.Destination
+	}
+	return nil
+}
+
+func (x *StorageReplicationRule) GetKeyPrefix() string {
+	if x != nil {
+		return x.KeyPrefix
+	}
+	return ""
+}
+
+func (x *StorageReplicationRule) GetReplicateDeletes() bool {
+	if x != nil {
+		return x.ReplicateDeletes
+	}
+	return false
+}
+
+func (x *StorageReplicationRule) GetState() StorageReplicationState {
+	if x != nil {
+		return x.State
+	}
+	return StorageReplicationState_STORAGE_REPLICATION_STATE_UNSPECIFIED
+}
+
+func (x *StorageReplicationRule) GetFailure() StorageReplicationFailure {
+	if x != nil {
+		return x.Failure
+	}
+	return StorageReplicationFailure_STORAGE_REPLICATION_FAILURE_UNSPECIFIED
+}
+
+func (x *StorageReplicationRule) GetPendingObjects() int64 {
+	if x != nil && x.PendingObjects != nil {
+		return *x.PendingObjects
+	}
+	return 0
+}
+
+func (x *StorageReplicationRule) GetCheckedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CheckedAt
+	}
+	return nil
+}
+
+func (x *StorageReplicationRule) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *StorageReplicationRule) GetLocationReplicationId() string {
+	if x != nil {
+		return x.LocationReplicationId
+	}
+	return ""
+}
+
+// Every bucket of the Workspace's storage in one Location copied to another.
+type StorageLocationReplication struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Location ids.
+	SourceLocation      string `protobuf:"bytes,2,opt,name=source_location,json=sourceLocation,proto3" json:"source_location,omitempty"`
+	DestinationLocation string `protobuf:"bytes,3,opt,name=destination_location,json=destinationLocation,proto3" json:"destination_location,omitempty"`
+	ReplicateDeletes    bool   `protobuf:"varint,4,opt,name=replicate_deletes,json=replicateDeletes,proto3" json:"replicate_deletes,omitempty"`
+	// Buckets that could not get a rule, and why the first of them could not.
+	// Phron keeps trying.
+	UncoveredBuckets int64                  `protobuf:"varint,5,opt,name=uncovered_buckets,json=uncoveredBuckets,proto3" json:"uncovered_buckets,omitempty"`
+	UncoveredReason  string                 `protobuf:"bytes,6,opt,name=uncovered_reason,json=uncoveredReason,proto3" json:"uncovered_reason,omitempty"`
+	CreatedAt        *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3,oneof" json:"created_at,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *StorageLocationReplication) Reset() {
+	*x = StorageLocationReplication{}
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StorageLocationReplication) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StorageLocationReplication) ProtoMessage() {}
+
+func (x *StorageLocationReplication) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StorageLocationReplication.ProtoReflect.Descriptor instead.
+func (*StorageLocationReplication) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *StorageLocationReplication) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *StorageLocationReplication) GetSourceLocation() string {
+	if x != nil {
+		return x.SourceLocation
+	}
+	return ""
+}
+
+func (x *StorageLocationReplication) GetDestinationLocation() string {
+	if x != nil {
+		return x.DestinationLocation
+	}
+	return ""
+}
+
+func (x *StorageLocationReplication) GetReplicateDeletes() bool {
+	if x != nil {
+		return x.ReplicateDeletes
+	}
+	return false
+}
+
+func (x *StorageLocationReplication) GetUncoveredBuckets() int64 {
+	if x != nil {
+		return x.UncoveredBuckets
+	}
+	return 0
+}
+
+func (x *StorageLocationReplication) GetUncoveredReason() string {
+	if x != nil {
+		return x.UncoveredReason
+	}
+	return ""
+}
+
+func (x *StorageLocationReplication) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+type CreateStorageLocationReplicationRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The Workspace (its id). Empty means the Organization's default Workspace.
+	WorkspaceId string `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	// Location ids; they must differ.
+	SourceLocation      string `protobuf:"bytes,2,opt,name=source_location,json=sourceLocation,proto3" json:"source_location,omitempty"`
+	DestinationLocation string `protobuf:"bytes,3,opt,name=destination_location,json=destinationLocation,proto3" json:"destination_location,omitempty"`
+	// Whether each rule copies deletes (StorageReplicationRule.replicate_deletes).
+	ReplicateDeletes bool `protobuf:"varint,4,opt,name=replicate_deletes,json=replicateDeletes,proto3" json:"replicate_deletes,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *CreateStorageLocationReplicationRequest) Reset() {
+	*x = CreateStorageLocationReplicationRequest{}
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateStorageLocationReplicationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateStorageLocationReplicationRequest) ProtoMessage() {}
+
+func (x *CreateStorageLocationReplicationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateStorageLocationReplicationRequest.ProtoReflect.Descriptor instead.
+func (*CreateStorageLocationReplicationRequest) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *CreateStorageLocationReplicationRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *CreateStorageLocationReplicationRequest) GetSourceLocation() string {
+	if x != nil {
+		return x.SourceLocation
+	}
+	return ""
+}
+
+func (x *CreateStorageLocationReplicationRequest) GetDestinationLocation() string {
+	if x != nil {
+		return x.DestinationLocation
+	}
+	return ""
+}
+
+func (x *CreateStorageLocationReplicationRequest) GetReplicateDeletes() bool {
+	if x != nil {
+		return x.ReplicateDeletes
+	}
+	return false
+}
+
+type CreateStorageLocationReplicationResponse struct {
+	state               protoimpl.MessageState      `protogen:"open.v1"`
+	LocationReplication *StorageLocationReplication `protobuf:"bytes,1,opt,name=location_replication,json=locationReplication,proto3" json:"location_replication,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *CreateStorageLocationReplicationResponse) Reset() {
+	*x = CreateStorageLocationReplicationResponse{}
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateStorageLocationReplicationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateStorageLocationReplicationResponse) ProtoMessage() {}
+
+func (x *CreateStorageLocationReplicationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateStorageLocationReplicationResponse.ProtoReflect.Descriptor instead.
+func (*CreateStorageLocationReplicationResponse) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{55}
+}
+
+func (x *CreateStorageLocationReplicationResponse) GetLocationReplication() *StorageLocationReplication {
+	if x != nil {
+		return x.LocationReplication
+	}
+	return nil
+}
+
+type DeleteStorageLocationReplicationRequest struct {
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	WorkspaceId           string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	LocationReplicationId string                 `protobuf:"bytes,2,opt,name=location_replication_id,json=locationReplicationId,proto3" json:"location_replication_id,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *DeleteStorageLocationReplicationRequest) Reset() {
+	*x = DeleteStorageLocationReplicationRequest{}
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteStorageLocationReplicationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteStorageLocationReplicationRequest) ProtoMessage() {}
+
+func (x *DeleteStorageLocationReplicationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteStorageLocationReplicationRequest.ProtoReflect.Descriptor instead.
+func (*DeleteStorageLocationReplicationRequest) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{56}
+}
+
+func (x *DeleteStorageLocationReplicationRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *DeleteStorageLocationReplicationRequest) GetLocationReplicationId() string {
+	if x != nil {
+		return x.LocationReplicationId
+	}
+	return ""
+}
+
+type DeleteStorageLocationReplicationResponse struct {
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	LocationReplicationId string                 `protobuf:"bytes,1,opt,name=location_replication_id,json=locationReplicationId,proto3" json:"location_replication_id,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *DeleteStorageLocationReplicationResponse) Reset() {
+	*x = DeleteStorageLocationReplicationResponse{}
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteStorageLocationReplicationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteStorageLocationReplicationResponse) ProtoMessage() {}
+
+func (x *DeleteStorageLocationReplicationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteStorageLocationReplicationResponse.ProtoReflect.Descriptor instead.
+func (*DeleteStorageLocationReplicationResponse) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *DeleteStorageLocationReplicationResponse) GetLocationReplicationId() string {
+	if x != nil {
+		return x.LocationReplicationId
+	}
+	return ""
+}
+
+type ListStorageReplicationRulesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The Workspace (its id) this call is about. Empty means the Organization's
+	// default Workspace.
+	WorkspaceId   string `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListStorageReplicationRulesRequest) Reset() {
+	*x = ListStorageReplicationRulesRequest{}
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[58]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListStorageReplicationRulesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListStorageReplicationRulesRequest) ProtoMessage() {}
+
+func (x *ListStorageReplicationRulesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[58]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListStorageReplicationRulesRequest.ProtoReflect.Descriptor instead.
+func (*ListStorageReplicationRulesRequest) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{58}
+}
+
+func (x *ListStorageReplicationRulesRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+type ListStorageReplicationRulesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Oldest first.
+	Rules []*StorageReplicationRule `protobuf:"bytes,1,rep,name=rules,proto3" json:"rules,omitempty"`
+	// Oldest first.
+	LocationReplications []*StorageLocationReplication `protobuf:"bytes,2,rep,name=location_replications,json=locationReplications,proto3" json:"location_replications,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *ListStorageReplicationRulesResponse) Reset() {
+	*x = ListStorageReplicationRulesResponse{}
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[59]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListStorageReplicationRulesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListStorageReplicationRulesResponse) ProtoMessage() {}
+
+func (x *ListStorageReplicationRulesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[59]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListStorageReplicationRulesResponse.ProtoReflect.Descriptor instead.
+func (*ListStorageReplicationRulesResponse) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{59}
+}
+
+func (x *ListStorageReplicationRulesResponse) GetRules() []*StorageReplicationRule {
+	if x != nil {
+		return x.Rules
+	}
+	return nil
+}
+
+func (x *ListStorageReplicationRulesResponse) GetLocationReplications() []*StorageLocationReplication {
+	if x != nil {
+		return x.LocationReplications
+	}
+	return nil
+}
+
+type CreateStorageReplicationRuleRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The Workspace (its id) both buckets are in. Empty means the Organization's
+	// default Workspace.
+	WorkspaceId string `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	// The bucket to copy.
+	Source *StorageBucketRef `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`
+	// The bucket to copy into. With create_destination, bucket_name is the new
+	// bucket's name as CreateStorageBucket takes it (without the prefix) and
+	// location says where it goes. The bucket must be empty, because a copied
+	// object can replace one of the same name. A bucket that already is the other
+	// half of this pair, from an earlier rule or one in the opposite direction, may
+	// hold objects.
+	Destination *StorageBucketRef `protobuf:"bytes,3,opt,name=destination,proto3" json:"destination,omitempty"`
+	// Creates the destination bucket, with Object Lock when the source has it. In a
+	// Location where the Workspace has no storage yet, this creates the storage
+	// too, on the terms of CreateStorageBucket. A bucket of that name that exists
+	// already is used on the same terms as one you name.
+	CreateDestination bool `protobuf:"varint,4,opt,name=create_destination,json=createDestination,proto3" json:"create_destination,omitempty"`
+	// At most 1024 bytes.
+	KeyPrefix        string `protobuf:"bytes,5,opt,name=key_prefix,json=keyPrefix,proto3" json:"key_prefix,omitempty"`
+	ReplicateDeletes bool   `protobuf:"varint,6,opt,name=replicate_deletes,json=replicateDeletes,proto3" json:"replicate_deletes,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *CreateStorageReplicationRuleRequest) Reset() {
+	*x = CreateStorageReplicationRuleRequest{}
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateStorageReplicationRuleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateStorageReplicationRuleRequest) ProtoMessage() {}
+
+func (x *CreateStorageReplicationRuleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateStorageReplicationRuleRequest.ProtoReflect.Descriptor instead.
+func (*CreateStorageReplicationRuleRequest) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *CreateStorageReplicationRuleRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *CreateStorageReplicationRuleRequest) GetSource() *StorageBucketRef {
+	if x != nil {
+		return x.Source
+	}
+	return nil
+}
+
+func (x *CreateStorageReplicationRuleRequest) GetDestination() *StorageBucketRef {
+	if x != nil {
+		return x.Destination
+	}
+	return nil
+}
+
+func (x *CreateStorageReplicationRuleRequest) GetCreateDestination() bool {
+	if x != nil {
+		return x.CreateDestination
+	}
+	return false
+}
+
+func (x *CreateStorageReplicationRuleRequest) GetKeyPrefix() string {
+	if x != nil {
+		return x.KeyPrefix
+	}
+	return ""
+}
+
+func (x *CreateStorageReplicationRuleRequest) GetReplicateDeletes() bool {
+	if x != nil {
+		return x.ReplicateDeletes
+	}
+	return false
+}
+
+type CreateStorageReplicationRuleResponse struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Rule          *StorageReplicationRule `protobuf:"bytes,1,opt,name=rule,proto3" json:"rule,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateStorageReplicationRuleResponse) Reset() {
+	*x = CreateStorageReplicationRuleResponse{}
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateStorageReplicationRuleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateStorageReplicationRuleResponse) ProtoMessage() {}
+
+func (x *CreateStorageReplicationRuleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateStorageReplicationRuleResponse.ProtoReflect.Descriptor instead.
+func (*CreateStorageReplicationRuleResponse) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{61}
+}
+
+func (x *CreateStorageReplicationRuleResponse) GetRule() *StorageReplicationRule {
+	if x != nil {
+		return x.Rule
+	}
+	return nil
+}
+
+type UpdateStorageReplicationRuleRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	WorkspaceId      string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	RuleId           string                 `protobuf:"bytes,2,opt,name=rule_id,json=ruleId,proto3" json:"rule_id,omitempty"`
+	Paused           *bool                  `protobuf:"varint,3,opt,name=paused,proto3,oneof" json:"paused,omitempty"`
+	ReplicateDeletes *bool                  `protobuf:"varint,4,opt,name=replicate_deletes,json=replicateDeletes,proto3,oneof" json:"replicate_deletes,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *UpdateStorageReplicationRuleRequest) Reset() {
+	*x = UpdateStorageReplicationRuleRequest{}
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateStorageReplicationRuleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateStorageReplicationRuleRequest) ProtoMessage() {}
+
+func (x *UpdateStorageReplicationRuleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateStorageReplicationRuleRequest.ProtoReflect.Descriptor instead.
+func (*UpdateStorageReplicationRuleRequest) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *UpdateStorageReplicationRuleRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *UpdateStorageReplicationRuleRequest) GetRuleId() string {
+	if x != nil {
+		return x.RuleId
+	}
+	return ""
+}
+
+func (x *UpdateStorageReplicationRuleRequest) GetPaused() bool {
+	if x != nil && x.Paused != nil {
+		return *x.Paused
+	}
+	return false
+}
+
+func (x *UpdateStorageReplicationRuleRequest) GetReplicateDeletes() bool {
+	if x != nil && x.ReplicateDeletes != nil {
+		return *x.ReplicateDeletes
+	}
+	return false
+}
+
+type UpdateStorageReplicationRuleResponse struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Rule          *StorageReplicationRule `protobuf:"bytes,1,opt,name=rule,proto3" json:"rule,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateStorageReplicationRuleResponse) Reset() {
+	*x = UpdateStorageReplicationRuleResponse{}
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateStorageReplicationRuleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateStorageReplicationRuleResponse) ProtoMessage() {}
+
+func (x *UpdateStorageReplicationRuleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateStorageReplicationRuleResponse.ProtoReflect.Descriptor instead.
+func (*UpdateStorageReplicationRuleResponse) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{63}
+}
+
+func (x *UpdateStorageReplicationRuleResponse) GetRule() *StorageReplicationRule {
+	if x != nil {
+		return x.Rule
+	}
+	return nil
+}
+
+type DeleteStorageReplicationRuleRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WorkspaceId   string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	RuleId        string                 `protobuf:"bytes,2,opt,name=rule_id,json=ruleId,proto3" json:"rule_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteStorageReplicationRuleRequest) Reset() {
+	*x = DeleteStorageReplicationRuleRequest{}
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteStorageReplicationRuleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteStorageReplicationRuleRequest) ProtoMessage() {}
+
+func (x *DeleteStorageReplicationRuleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteStorageReplicationRuleRequest.ProtoReflect.Descriptor instead.
+func (*DeleteStorageReplicationRuleRequest) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{64}
+}
+
+func (x *DeleteStorageReplicationRuleRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *DeleteStorageReplicationRuleRequest) GetRuleId() string {
+	if x != nil {
+		return x.RuleId
+	}
+	return ""
+}
+
+type DeleteStorageReplicationRuleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RuleId        string                 `protobuf:"bytes,1,opt,name=rule_id,json=ruleId,proto3" json:"rule_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteStorageReplicationRuleResponse) Reset() {
+	*x = DeleteStorageReplicationRuleResponse{}
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteStorageReplicationRuleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteStorageReplicationRuleResponse) ProtoMessage() {}
+
+func (x *DeleteStorageReplicationRuleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_zonhoren_phron_v1_storage_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteStorageReplicationRuleResponse.ProtoReflect.Descriptor instead.
+func (*DeleteStorageReplicationRuleResponse) Descriptor() ([]byte, []int) {
+	return file_zonhoren_phron_v1_storage_proto_rawDescGZIP(), []int{65}
+}
+
+func (x *DeleteStorageReplicationRuleResponse) GetRuleId() string {
+	if x != nil {
+		return x.RuleId
+	}
+	return ""
+}
+
 var File_zonhoren_phron_v1_storage_proto protoreflect.FileDescriptor
 
 const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
@@ -4325,11 +5411,100 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x1aListDedicatedHivesResponse\x126\n" +
 	"\x05hives\x18\x01 \x03(\v2 .zonhoren.phron.v1.DedicatedHiveR\x05hives\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x15\n" +
-	"\x06in_use\x18\x03 \x01(\x05R\x05inUse*t\n" +
+	"\x06in_use\x18\x03 \x01(\x05R\x05inUse\"{\n" +
+	"\x10StorageBucketRef\x12\x1f\n" +
+	"\vbucket_name\x18\x01 \x01(\tR\n" +
+	"bucketName\x12\x1a\n" +
+	"\blocation\x18\x02 \x01(\tR\blocation\x12*\n" +
+	"\x11dedicated_hive_id\x18\x03 \x01(\tR\x0fdedicatedHiveId\"\x9a\x05\n" +
+	"\x16StorageReplicationRule\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12;\n" +
+	"\x06source\x18\x02 \x01(\v2#.zonhoren.phron.v1.StorageBucketRefR\x06source\x12E\n" +
+	"\vdestination\x18\x03 \x01(\v2#.zonhoren.phron.v1.StorageBucketRefR\vdestination\x12\x1d\n" +
+	"\n" +
+	"key_prefix\x18\x04 \x01(\tR\tkeyPrefix\x12+\n" +
+	"\x11replicate_deletes\x18\x05 \x01(\bR\x10replicateDeletes\x12@\n" +
+	"\x05state\x18\x06 \x01(\x0e2*.zonhoren.phron.v1.StorageReplicationStateR\x05state\x12F\n" +
+	"\afailure\x18\a \x01(\x0e2,.zonhoren.phron.v1.StorageReplicationFailureR\afailure\x12,\n" +
+	"\x0fpending_objects\x18\b \x01(\x03H\x00R\x0ependingObjects\x88\x01\x01\x12>\n" +
+	"\n" +
+	"checked_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampH\x01R\tcheckedAt\x88\x01\x01\x12>\n" +
+	"\n" +
+	"created_at\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampH\x02R\tcreatedAt\x88\x01\x01\x126\n" +
+	"\x17location_replication_id\x18\v \x01(\tR\x15locationReplicationIdB\x12\n" +
+	"\x10_pending_objectsB\r\n" +
+	"\v_checked_atB\r\n" +
+	"\v_created_at\"\xdc\x02\n" +
+	"\x1aStorageLocationReplication\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12'\n" +
+	"\x0fsource_location\x18\x02 \x01(\tR\x0esourceLocation\x121\n" +
+	"\x14destination_location\x18\x03 \x01(\tR\x13destinationLocation\x12+\n" +
+	"\x11replicate_deletes\x18\x04 \x01(\bR\x10replicateDeletes\x12+\n" +
+	"\x11uncovered_buckets\x18\x05 \x01(\x03R\x10uncoveredBuckets\x12)\n" +
+	"\x10uncovered_reason\x18\x06 \x01(\tR\x0funcoveredReason\x12>\n" +
+	"\n" +
+	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampH\x00R\tcreatedAt\x88\x01\x01B\r\n" +
+	"\v_created_at\"\xd5\x01\n" +
+	"'CreateStorageLocationReplicationRequest\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12'\n" +
+	"\x0fsource_location\x18\x02 \x01(\tR\x0esourceLocation\x121\n" +
+	"\x14destination_location\x18\x03 \x01(\tR\x13destinationLocation\x12+\n" +
+	"\x11replicate_deletes\x18\x04 \x01(\bR\x10replicateDeletes\"\x8c\x01\n" +
+	"(CreateStorageLocationReplicationResponse\x12`\n" +
+	"\x14location_replication\x18\x01 \x01(\v2-.zonhoren.phron.v1.StorageLocationReplicationR\x13locationReplication\"\x84\x01\n" +
+	"'DeleteStorageLocationReplicationRequest\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x126\n" +
+	"\x17location_replication_id\x18\x02 \x01(\tR\x15locationReplicationId\"b\n" +
+	"(DeleteStorageLocationReplicationResponse\x126\n" +
+	"\x17location_replication_id\x18\x01 \x01(\tR\x15locationReplicationId\"G\n" +
+	"\"ListStorageReplicationRulesRequest\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"\xca\x01\n" +
+	"#ListStorageReplicationRulesResponse\x12?\n" +
+	"\x05rules\x18\x01 \x03(\v2).zonhoren.phron.v1.StorageReplicationRuleR\x05rules\x12b\n" +
+	"\x15location_replications\x18\x02 \x03(\v2-.zonhoren.phron.v1.StorageLocationReplicationR\x14locationReplications\"\xc7\x02\n" +
+	"#CreateStorageReplicationRuleRequest\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12;\n" +
+	"\x06source\x18\x02 \x01(\v2#.zonhoren.phron.v1.StorageBucketRefR\x06source\x12E\n" +
+	"\vdestination\x18\x03 \x01(\v2#.zonhoren.phron.v1.StorageBucketRefR\vdestination\x12-\n" +
+	"\x12create_destination\x18\x04 \x01(\bR\x11createDestination\x12\x1d\n" +
+	"\n" +
+	"key_prefix\x18\x05 \x01(\tR\tkeyPrefix\x12+\n" +
+	"\x11replicate_deletes\x18\x06 \x01(\bR\x10replicateDeletes\"e\n" +
+	"$CreateStorageReplicationRuleResponse\x12=\n" +
+	"\x04rule\x18\x01 \x01(\v2).zonhoren.phron.v1.StorageReplicationRuleR\x04rule\"\xd1\x01\n" +
+	"#UpdateStorageReplicationRuleRequest\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12\x17\n" +
+	"\arule_id\x18\x02 \x01(\tR\x06ruleId\x12\x1b\n" +
+	"\x06paused\x18\x03 \x01(\bH\x00R\x06paused\x88\x01\x01\x120\n" +
+	"\x11replicate_deletes\x18\x04 \x01(\bH\x01R\x10replicateDeletes\x88\x01\x01B\t\n" +
+	"\a_pausedB\x14\n" +
+	"\x12_replicate_deletes\"e\n" +
+	"$UpdateStorageReplicationRuleResponse\x12=\n" +
+	"\x04rule\x18\x01 \x01(\v2).zonhoren.phron.v1.StorageReplicationRuleR\x04rule\"a\n" +
+	"#DeleteStorageReplicationRuleRequest\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12\x17\n" +
+	"\arule_id\x18\x02 \x01(\tR\x06ruleId\"?\n" +
+	"$DeleteStorageReplicationRuleResponse\x12\x17\n" +
+	"\arule_id\x18\x01 \x01(\tR\x06ruleId*t\n" +
 	"\x10StoragePlacement\x12!\n" +
 	"\x1dSTORAGE_PLACEMENT_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18STORAGE_PLACEMENT_SHARED\x10\x01\x12\x1f\n" +
-	"\x1bSTORAGE_PLACEMENT_DEDICATED\x10\x022\xdc\x13\n" +
+	"\x1bSTORAGE_PLACEMENT_DEDICATED\x10\x02*\x8c\x02\n" +
+	"\x17StorageReplicationState\x12)\n" +
+	"%STORAGE_REPLICATION_STATE_UNSPECIFIED\x10\x00\x12(\n" +
+	"$STORAGE_REPLICATION_STATE_SETTING_UP\x10\x01\x12%\n" +
+	"!STORAGE_REPLICATION_STATE_COPYING\x10\x02\x12(\n" +
+	"$STORAGE_REPLICATION_STATE_UP_TO_DATE\x10\x03\x12$\n" +
+	" STORAGE_REPLICATION_STATE_PAUSED\x10\x04\x12%\n" +
+	"!STORAGE_REPLICATION_STATE_FAILING\x10\x05*\xba\x02\n" +
+	"\x19StorageReplicationFailure\x12+\n" +
+	"'STORAGE_REPLICATION_FAILURE_UNSPECIFIED\x10\x00\x12.\n" +
+	"*STORAGE_REPLICATION_FAILURE_BUCKET_MISSING\x10\x01\x12.\n" +
+	"*STORAGE_REPLICATION_FAILURE_VERSIONING_OFF\x10\x02\x123\n" +
+	"/STORAGE_REPLICATION_FAILURE_DESTINATION_BLOCKED\x10\x03\x121\n" +
+	"-STORAGE_REPLICATION_FAILURE_SOURCE_TAKEN_DOWN\x10\x04\x12(\n" +
+	"$STORAGE_REPLICATION_FAILURE_INTERNAL\x10\x052\x81\x1b\n" +
 	"\x0eStorageService\x12w\n" +
 	"\x12GetStorageOverview\x12,.zonhoren.phron.v1.GetStorageOverviewRequest\x1a-.zonhoren.phron.v1.GetStorageOverviewResponse\"\x04\x88\xb5\x18\x01\x12\x80\x01\n" +
 	"\x15GetStorageUsageSeries\x12/.zonhoren.phron.v1.GetStorageUsageSeriesRequest\x1a0.zonhoren.phron.v1.GetStorageUsageSeriesResponse\"\x04\x88\xb5\x18\x01\x12\x83\x01\n" +
@@ -4349,7 +5524,13 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x1aSuspendStorageKeysByMember\x124.zonhoren.phron.v1.SuspendStorageKeysByMemberRequest\x1a5.zonhoren.phron.v1.SuspendStorageKeysByMemberResponse\"\x04\x88\xb5\x18\x03\x12\x9b\x01\n" +
 	"\x1eDismissStorageKeyCreatorNotice\x128.zonhoren.phron.v1.DismissStorageKeyCreatorNoticeRequest\x1a9.zonhoren.phron.v1.DismissStorageKeyCreatorNoticeResponse\"\x04\x88\xb5\x18\x02\x12\x80\x01\n" +
 	"\x15SetStorageBucketLimit\x12/.zonhoren.phron.v1.SetStorageBucketLimitRequest\x1a0.zonhoren.phron.v1.SetStorageBucketLimitResponse\"\x04\x88\xb5\x18\x02\x12\x86\x01\n" +
-	"\x17ClearStorageBucketLimit\x121.zonhoren.phron.v1.ClearStorageBucketLimitRequest\x1a2.zonhoren.phron.v1.ClearStorageBucketLimitResponse\"\x04\x88\xb5\x18\x02\x12h\n" +
+	"\x17ClearStorageBucketLimit\x121.zonhoren.phron.v1.ClearStorageBucketLimitRequest\x1a2.zonhoren.phron.v1.ClearStorageBucketLimitResponse\"\x04\x88\xb5\x18\x02\x12\x92\x01\n" +
+	"\x1bListStorageReplicationRules\x125.zonhoren.phron.v1.ListStorageReplicationRulesRequest\x1a6.zonhoren.phron.v1.ListStorageReplicationRulesResponse\"\x04\x88\xb5\x18\x01\x12\x95\x01\n" +
+	"\x1cCreateStorageReplicationRule\x126.zonhoren.phron.v1.CreateStorageReplicationRuleRequest\x1a7.zonhoren.phron.v1.CreateStorageReplicationRuleResponse\"\x04\x88\xb5\x18\x02\x12\x95\x01\n" +
+	"\x1cUpdateStorageReplicationRule\x126.zonhoren.phron.v1.UpdateStorageReplicationRuleRequest\x1a7.zonhoren.phron.v1.UpdateStorageReplicationRuleResponse\"\x04\x88\xb5\x18\x02\x12\x95\x01\n" +
+	"\x1cDeleteStorageReplicationRule\x126.zonhoren.phron.v1.DeleteStorageReplicationRuleRequest\x1a7.zonhoren.phron.v1.DeleteStorageReplicationRuleResponse\"\x04\x88\xb5\x18\x02\x12\xa1\x01\n" +
+	" CreateStorageLocationReplication\x12:.zonhoren.phron.v1.CreateStorageLocationReplicationRequest\x1a;.zonhoren.phron.v1.CreateStorageLocationReplicationResponse\"\x04\x88\xb5\x18\x02\x12\xa1\x01\n" +
+	" DeleteStorageLocationReplication\x12:.zonhoren.phron.v1.DeleteStorageLocationReplicationRequest\x1a;.zonhoren.phron.v1.DeleteStorageLocationReplicationResponse\"\x04\x88\xb5\x18\x02\x12h\n" +
 	"\rDeleteStorage\x12'.zonhoren.phron.v1.DeleteStorageRequest\x1a(.zonhoren.phron.v1.DeleteStorageResponse\"\x04\x88\xb5\x18\x03B8Z6github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1b\x06proto3"
 
 var (
@@ -4364,169 +5545,212 @@ func file_zonhoren_phron_v1_storage_proto_rawDescGZIP() []byte {
 	return file_zonhoren_phron_v1_storage_proto_rawDescData
 }
 
-var file_zonhoren_phron_v1_storage_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_zonhoren_phron_v1_storage_proto_msgTypes = make([]protoimpl.MessageInfo, 51)
+var file_zonhoren_phron_v1_storage_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_zonhoren_phron_v1_storage_proto_msgTypes = make([]protoimpl.MessageInfo, 66)
 var file_zonhoren_phron_v1_storage_proto_goTypes = []any{
-	(StoragePlacement)(0),                          // 0: zonhoren.phron.v1.StoragePlacement
-	(*GetStorageUsageSeriesRequest)(nil),           // 1: zonhoren.phron.v1.GetStorageUsageSeriesRequest
-	(*StorageUsageDay)(nil),                        // 2: zonhoren.phron.v1.StorageUsageDay
-	(*GetStorageUsageSeriesResponse)(nil),          // 3: zonhoren.phron.v1.GetStorageUsageSeriesResponse
-	(*GetStorageOverviewRequest)(nil),              // 4: zonhoren.phron.v1.GetStorageOverviewRequest
-	(*StorageProvisioningProgress)(nil),            // 5: zonhoren.phron.v1.StorageProvisioningProgress
-	(*StorageUsage)(nil),                           // 6: zonhoren.phron.v1.StorageUsage
-	(*StoragePricing)(nil),                         // 7: zonhoren.phron.v1.StoragePricing
-	(*GetStorageOverviewResponse)(nil),             // 8: zonhoren.phron.v1.GetStorageOverviewResponse
-	(*StorageCellSummary)(nil),                     // 9: zonhoren.phron.v1.StorageCellSummary
-	(*GetStorageAvailabilityRequest)(nil),          // 10: zonhoren.phron.v1.GetStorageAvailabilityRequest
-	(*GetStorageAvailabilityResponse)(nil),         // 11: zonhoren.phron.v1.GetStorageAvailabilityResponse
-	(*ListStorageBucketsRequest)(nil),              // 12: zonhoren.phron.v1.ListStorageBucketsRequest
-	(*StorageBucketItem)(nil),                      // 13: zonhoren.phron.v1.StorageBucketItem
-	(*StorageObjectLock)(nil),                      // 14: zonhoren.phron.v1.StorageObjectLock
-	(*ListStorageBucketsResponse)(nil),             // 15: zonhoren.phron.v1.ListStorageBucketsResponse
-	(*CreateStorageBucketRequest)(nil),             // 16: zonhoren.phron.v1.CreateStorageBucketRequest
-	(*CreateStorageBucketResponse)(nil),            // 17: zonhoren.phron.v1.CreateStorageBucketResponse
-	(*DeleteStorageBucketRequest)(nil),             // 18: zonhoren.phron.v1.DeleteStorageBucketRequest
-	(*DeleteStorageBucketResponse)(nil),            // 19: zonhoren.phron.v1.DeleteStorageBucketResponse
-	(*StorageKeyFolder)(nil),                       // 20: zonhoren.phron.v1.StorageKeyFolder
-	(*StorageKeyItem)(nil),                         // 21: zonhoren.phron.v1.StorageKeyItem
-	(*CreateStorageKeyRequest)(nil),                // 22: zonhoren.phron.v1.CreateStorageKeyRequest
-	(*CreateStorageKeyResponse)(nil),               // 23: zonhoren.phron.v1.CreateStorageKeyResponse
-	(*ListStorageKeysRequest)(nil),                 // 24: zonhoren.phron.v1.ListStorageKeysRequest
-	(*ListStorageKeysResponse)(nil),                // 25: zonhoren.phron.v1.ListStorageKeysResponse
-	(*SuspendStorageKeyRequest)(nil),               // 26: zonhoren.phron.v1.SuspendStorageKeyRequest
-	(*SuspendStorageKeyResponse)(nil),              // 27: zonhoren.phron.v1.SuspendStorageKeyResponse
-	(*ResumeStorageKeyRequest)(nil),                // 28: zonhoren.phron.v1.ResumeStorageKeyRequest
-	(*ResumeStorageKeyResponse)(nil),               // 29: zonhoren.phron.v1.ResumeStorageKeyResponse
-	(*DeleteStorageKeyRequest)(nil),                // 30: zonhoren.phron.v1.DeleteStorageKeyRequest
-	(*DeleteStorageKeyResponse)(nil),               // 31: zonhoren.phron.v1.DeleteStorageKeyResponse
-	(*SuspendStorageKeysByMemberRequest)(nil),      // 32: zonhoren.phron.v1.SuspendStorageKeysByMemberRequest
-	(*SuspendStorageKeysByMemberResponse)(nil),     // 33: zonhoren.phron.v1.SuspendStorageKeysByMemberResponse
-	(*DismissStorageKeyCreatorNoticeRequest)(nil),  // 34: zonhoren.phron.v1.DismissStorageKeyCreatorNoticeRequest
-	(*DismissStorageKeyCreatorNoticeResponse)(nil), // 35: zonhoren.phron.v1.DismissStorageKeyCreatorNoticeResponse
-	(*SetStorageBucketLimitRequest)(nil),           // 36: zonhoren.phron.v1.SetStorageBucketLimitRequest
-	(*SetStorageBucketLimitResponse)(nil),          // 37: zonhoren.phron.v1.SetStorageBucketLimitResponse
-	(*ClearStorageBucketLimitRequest)(nil),         // 38: zonhoren.phron.v1.ClearStorageBucketLimitRequest
-	(*ClearStorageBucketLimitResponse)(nil),        // 39: zonhoren.phron.v1.ClearStorageBucketLimitResponse
-	(*DeleteStorageRequest)(nil),                   // 40: zonhoren.phron.v1.DeleteStorageRequest
-	(*DeleteStorageResponse)(nil),                  // 41: zonhoren.phron.v1.DeleteStorageResponse
-	(*DedicatedHive)(nil),                          // 42: zonhoren.phron.v1.DedicatedHive
-	(*StorageBlock)(nil),                           // 43: zonhoren.phron.v1.StorageBlock
-	(*BuyDedicatedHiveBlocksRequest)(nil),          // 44: zonhoren.phron.v1.BuyDedicatedHiveBlocksRequest
-	(*BuyDedicatedHiveBlocksResponse)(nil),         // 45: zonhoren.phron.v1.BuyDedicatedHiveBlocksResponse
-	(*QuoteDedicatedHiveRequest)(nil),              // 46: zonhoren.phron.v1.QuoteDedicatedHiveRequest
-	(*QuoteDedicatedHiveResponse)(nil),             // 47: zonhoren.phron.v1.QuoteDedicatedHiveResponse
-	(*CreateDedicatedHiveRequest)(nil),             // 48: zonhoren.phron.v1.CreateDedicatedHiveRequest
-	(*CreateDedicatedHiveResponse)(nil),            // 49: zonhoren.phron.v1.CreateDedicatedHiveResponse
-	(*ListDedicatedHivesRequest)(nil),              // 50: zonhoren.phron.v1.ListDedicatedHivesRequest
-	(*ListDedicatedHivesResponse)(nil),             // 51: zonhoren.phron.v1.ListDedicatedHivesResponse
-	(*timestamppb.Timestamp)(nil),                  // 52: google.protobuf.Timestamp
-	(StorageState)(0),                              // 53: zonhoren.phron.v1.StorageState
-	(*Location)(nil),                               // 54: zonhoren.phron.v1.Location
-	(WorkspaceSpendState)(0),                       // 55: zonhoren.phron.v1.WorkspaceSpendState
-	(*StorageLimitState)(nil),                      // 56: zonhoren.phron.v1.StorageLimitState
-	(StoragePermissionPreset)(0),                   // 57: zonhoren.phron.v1.StoragePermissionPreset
-	(StorageKeyStatus)(0),                          // 58: zonhoren.phron.v1.StorageKeyStatus
-	(StorageKeyOwnerKind)(0),                       // 59: zonhoren.phron.v1.StorageKeyOwnerKind
+	(StoragePlacement)(0),                            // 0: zonhoren.phron.v1.StoragePlacement
+	(StorageReplicationState)(0),                     // 1: zonhoren.phron.v1.StorageReplicationState
+	(StorageReplicationFailure)(0),                   // 2: zonhoren.phron.v1.StorageReplicationFailure
+	(*GetStorageUsageSeriesRequest)(nil),             // 3: zonhoren.phron.v1.GetStorageUsageSeriesRequest
+	(*StorageUsageDay)(nil),                          // 4: zonhoren.phron.v1.StorageUsageDay
+	(*GetStorageUsageSeriesResponse)(nil),            // 5: zonhoren.phron.v1.GetStorageUsageSeriesResponse
+	(*GetStorageOverviewRequest)(nil),                // 6: zonhoren.phron.v1.GetStorageOverviewRequest
+	(*StorageProvisioningProgress)(nil),              // 7: zonhoren.phron.v1.StorageProvisioningProgress
+	(*StorageUsage)(nil),                             // 8: zonhoren.phron.v1.StorageUsage
+	(*StoragePricing)(nil),                           // 9: zonhoren.phron.v1.StoragePricing
+	(*GetStorageOverviewResponse)(nil),               // 10: zonhoren.phron.v1.GetStorageOverviewResponse
+	(*StorageCellSummary)(nil),                       // 11: zonhoren.phron.v1.StorageCellSummary
+	(*GetStorageAvailabilityRequest)(nil),            // 12: zonhoren.phron.v1.GetStorageAvailabilityRequest
+	(*GetStorageAvailabilityResponse)(nil),           // 13: zonhoren.phron.v1.GetStorageAvailabilityResponse
+	(*ListStorageBucketsRequest)(nil),                // 14: zonhoren.phron.v1.ListStorageBucketsRequest
+	(*StorageBucketItem)(nil),                        // 15: zonhoren.phron.v1.StorageBucketItem
+	(*StorageObjectLock)(nil),                        // 16: zonhoren.phron.v1.StorageObjectLock
+	(*ListStorageBucketsResponse)(nil),               // 17: zonhoren.phron.v1.ListStorageBucketsResponse
+	(*CreateStorageBucketRequest)(nil),               // 18: zonhoren.phron.v1.CreateStorageBucketRequest
+	(*CreateStorageBucketResponse)(nil),              // 19: zonhoren.phron.v1.CreateStorageBucketResponse
+	(*DeleteStorageBucketRequest)(nil),               // 20: zonhoren.phron.v1.DeleteStorageBucketRequest
+	(*DeleteStorageBucketResponse)(nil),              // 21: zonhoren.phron.v1.DeleteStorageBucketResponse
+	(*StorageKeyFolder)(nil),                         // 22: zonhoren.phron.v1.StorageKeyFolder
+	(*StorageKeyItem)(nil),                           // 23: zonhoren.phron.v1.StorageKeyItem
+	(*CreateStorageKeyRequest)(nil),                  // 24: zonhoren.phron.v1.CreateStorageKeyRequest
+	(*CreateStorageKeyResponse)(nil),                 // 25: zonhoren.phron.v1.CreateStorageKeyResponse
+	(*ListStorageKeysRequest)(nil),                   // 26: zonhoren.phron.v1.ListStorageKeysRequest
+	(*ListStorageKeysResponse)(nil),                  // 27: zonhoren.phron.v1.ListStorageKeysResponse
+	(*SuspendStorageKeyRequest)(nil),                 // 28: zonhoren.phron.v1.SuspendStorageKeyRequest
+	(*SuspendStorageKeyResponse)(nil),                // 29: zonhoren.phron.v1.SuspendStorageKeyResponse
+	(*ResumeStorageKeyRequest)(nil),                  // 30: zonhoren.phron.v1.ResumeStorageKeyRequest
+	(*ResumeStorageKeyResponse)(nil),                 // 31: zonhoren.phron.v1.ResumeStorageKeyResponse
+	(*DeleteStorageKeyRequest)(nil),                  // 32: zonhoren.phron.v1.DeleteStorageKeyRequest
+	(*DeleteStorageKeyResponse)(nil),                 // 33: zonhoren.phron.v1.DeleteStorageKeyResponse
+	(*SuspendStorageKeysByMemberRequest)(nil),        // 34: zonhoren.phron.v1.SuspendStorageKeysByMemberRequest
+	(*SuspendStorageKeysByMemberResponse)(nil),       // 35: zonhoren.phron.v1.SuspendStorageKeysByMemberResponse
+	(*DismissStorageKeyCreatorNoticeRequest)(nil),    // 36: zonhoren.phron.v1.DismissStorageKeyCreatorNoticeRequest
+	(*DismissStorageKeyCreatorNoticeResponse)(nil),   // 37: zonhoren.phron.v1.DismissStorageKeyCreatorNoticeResponse
+	(*SetStorageBucketLimitRequest)(nil),             // 38: zonhoren.phron.v1.SetStorageBucketLimitRequest
+	(*SetStorageBucketLimitResponse)(nil),            // 39: zonhoren.phron.v1.SetStorageBucketLimitResponse
+	(*ClearStorageBucketLimitRequest)(nil),           // 40: zonhoren.phron.v1.ClearStorageBucketLimitRequest
+	(*ClearStorageBucketLimitResponse)(nil),          // 41: zonhoren.phron.v1.ClearStorageBucketLimitResponse
+	(*DeleteStorageRequest)(nil),                     // 42: zonhoren.phron.v1.DeleteStorageRequest
+	(*DeleteStorageResponse)(nil),                    // 43: zonhoren.phron.v1.DeleteStorageResponse
+	(*DedicatedHive)(nil),                            // 44: zonhoren.phron.v1.DedicatedHive
+	(*StorageBlock)(nil),                             // 45: zonhoren.phron.v1.StorageBlock
+	(*BuyDedicatedHiveBlocksRequest)(nil),            // 46: zonhoren.phron.v1.BuyDedicatedHiveBlocksRequest
+	(*BuyDedicatedHiveBlocksResponse)(nil),           // 47: zonhoren.phron.v1.BuyDedicatedHiveBlocksResponse
+	(*QuoteDedicatedHiveRequest)(nil),                // 48: zonhoren.phron.v1.QuoteDedicatedHiveRequest
+	(*QuoteDedicatedHiveResponse)(nil),               // 49: zonhoren.phron.v1.QuoteDedicatedHiveResponse
+	(*CreateDedicatedHiveRequest)(nil),               // 50: zonhoren.phron.v1.CreateDedicatedHiveRequest
+	(*CreateDedicatedHiveResponse)(nil),              // 51: zonhoren.phron.v1.CreateDedicatedHiveResponse
+	(*ListDedicatedHivesRequest)(nil),                // 52: zonhoren.phron.v1.ListDedicatedHivesRequest
+	(*ListDedicatedHivesResponse)(nil),               // 53: zonhoren.phron.v1.ListDedicatedHivesResponse
+	(*StorageBucketRef)(nil),                         // 54: zonhoren.phron.v1.StorageBucketRef
+	(*StorageReplicationRule)(nil),                   // 55: zonhoren.phron.v1.StorageReplicationRule
+	(*StorageLocationReplication)(nil),               // 56: zonhoren.phron.v1.StorageLocationReplication
+	(*CreateStorageLocationReplicationRequest)(nil),  // 57: zonhoren.phron.v1.CreateStorageLocationReplicationRequest
+	(*CreateStorageLocationReplicationResponse)(nil), // 58: zonhoren.phron.v1.CreateStorageLocationReplicationResponse
+	(*DeleteStorageLocationReplicationRequest)(nil),  // 59: zonhoren.phron.v1.DeleteStorageLocationReplicationRequest
+	(*DeleteStorageLocationReplicationResponse)(nil), // 60: zonhoren.phron.v1.DeleteStorageLocationReplicationResponse
+	(*ListStorageReplicationRulesRequest)(nil),       // 61: zonhoren.phron.v1.ListStorageReplicationRulesRequest
+	(*ListStorageReplicationRulesResponse)(nil),      // 62: zonhoren.phron.v1.ListStorageReplicationRulesResponse
+	(*CreateStorageReplicationRuleRequest)(nil),      // 63: zonhoren.phron.v1.CreateStorageReplicationRuleRequest
+	(*CreateStorageReplicationRuleResponse)(nil),     // 64: zonhoren.phron.v1.CreateStorageReplicationRuleResponse
+	(*UpdateStorageReplicationRuleRequest)(nil),      // 65: zonhoren.phron.v1.UpdateStorageReplicationRuleRequest
+	(*UpdateStorageReplicationRuleResponse)(nil),     // 66: zonhoren.phron.v1.UpdateStorageReplicationRuleResponse
+	(*DeleteStorageReplicationRuleRequest)(nil),      // 67: zonhoren.phron.v1.DeleteStorageReplicationRuleRequest
+	(*DeleteStorageReplicationRuleResponse)(nil),     // 68: zonhoren.phron.v1.DeleteStorageReplicationRuleResponse
+	(*timestamppb.Timestamp)(nil),                    // 69: google.protobuf.Timestamp
+	(StorageState)(0),                                // 70: zonhoren.phron.v1.StorageState
+	(*Location)(nil),                                 // 71: zonhoren.phron.v1.Location
+	(WorkspaceSpendState)(0),                         // 72: zonhoren.phron.v1.WorkspaceSpendState
+	(*StorageLimitState)(nil),                        // 73: zonhoren.phron.v1.StorageLimitState
+	(StoragePermissionPreset)(0),                     // 74: zonhoren.phron.v1.StoragePermissionPreset
+	(StorageKeyStatus)(0),                            // 75: zonhoren.phron.v1.StorageKeyStatus
+	(StorageKeyOwnerKind)(0),                         // 76: zonhoren.phron.v1.StorageKeyOwnerKind
 }
 var file_zonhoren_phron_v1_storage_proto_depIdxs = []int32{
-	2,  // 0: zonhoren.phron.v1.GetStorageUsageSeriesResponse.days:type_name -> zonhoren.phron.v1.StorageUsageDay
-	52, // 1: zonhoren.phron.v1.StorageProvisioningProgress.estimated_ready_at:type_name -> google.protobuf.Timestamp
-	52, // 2: zonhoren.phron.v1.StorageUsage.sampled_at:type_name -> google.protobuf.Timestamp
-	53, // 3: zonhoren.phron.v1.GetStorageOverviewResponse.state:type_name -> zonhoren.phron.v1.StorageState
-	5,  // 4: zonhoren.phron.v1.GetStorageOverviewResponse.provisioning:type_name -> zonhoren.phron.v1.StorageProvisioningProgress
-	6,  // 5: zonhoren.phron.v1.GetStorageOverviewResponse.usage:type_name -> zonhoren.phron.v1.StorageUsage
-	7,  // 6: zonhoren.phron.v1.GetStorageOverviewResponse.pricing:type_name -> zonhoren.phron.v1.StoragePricing
-	54, // 7: zonhoren.phron.v1.GetStorageOverviewResponse.locations:type_name -> zonhoren.phron.v1.Location
-	9,  // 8: zonhoren.phron.v1.GetStorageOverviewResponse.cells:type_name -> zonhoren.phron.v1.StorageCellSummary
-	55, // 9: zonhoren.phron.v1.GetStorageOverviewResponse.spend_state:type_name -> zonhoren.phron.v1.WorkspaceSpendState
-	53, // 10: zonhoren.phron.v1.StorageCellSummary.state:type_name -> zonhoren.phron.v1.StorageState
-	5,  // 11: zonhoren.phron.v1.StorageCellSummary.provisioning:type_name -> zonhoren.phron.v1.StorageProvisioningProgress
-	6,  // 12: zonhoren.phron.v1.StorageCellSummary.usage:type_name -> zonhoren.phron.v1.StorageUsage
-	52, // 13: zonhoren.phron.v1.StorageCellSummary.created_at:type_name -> google.protobuf.Timestamp
-	52, // 14: zonhoren.phron.v1.StorageCellSummary.data_lost_at:type_name -> google.protobuf.Timestamp
+	4,  // 0: zonhoren.phron.v1.GetStorageUsageSeriesResponse.days:type_name -> zonhoren.phron.v1.StorageUsageDay
+	69, // 1: zonhoren.phron.v1.StorageProvisioningProgress.estimated_ready_at:type_name -> google.protobuf.Timestamp
+	69, // 2: zonhoren.phron.v1.StorageUsage.sampled_at:type_name -> google.protobuf.Timestamp
+	70, // 3: zonhoren.phron.v1.GetStorageOverviewResponse.state:type_name -> zonhoren.phron.v1.StorageState
+	7,  // 4: zonhoren.phron.v1.GetStorageOverviewResponse.provisioning:type_name -> zonhoren.phron.v1.StorageProvisioningProgress
+	8,  // 5: zonhoren.phron.v1.GetStorageOverviewResponse.usage:type_name -> zonhoren.phron.v1.StorageUsage
+	9,  // 6: zonhoren.phron.v1.GetStorageOverviewResponse.pricing:type_name -> zonhoren.phron.v1.StoragePricing
+	71, // 7: zonhoren.phron.v1.GetStorageOverviewResponse.locations:type_name -> zonhoren.phron.v1.Location
+	11, // 8: zonhoren.phron.v1.GetStorageOverviewResponse.cells:type_name -> zonhoren.phron.v1.StorageCellSummary
+	72, // 9: zonhoren.phron.v1.GetStorageOverviewResponse.spend_state:type_name -> zonhoren.phron.v1.WorkspaceSpendState
+	70, // 10: zonhoren.phron.v1.StorageCellSummary.state:type_name -> zonhoren.phron.v1.StorageState
+	7,  // 11: zonhoren.phron.v1.StorageCellSummary.provisioning:type_name -> zonhoren.phron.v1.StorageProvisioningProgress
+	8,  // 12: zonhoren.phron.v1.StorageCellSummary.usage:type_name -> zonhoren.phron.v1.StorageUsage
+	69, // 13: zonhoren.phron.v1.StorageCellSummary.created_at:type_name -> google.protobuf.Timestamp
+	69, // 14: zonhoren.phron.v1.StorageCellSummary.data_lost_at:type_name -> google.protobuf.Timestamp
 	0,  // 15: zonhoren.phron.v1.GetStorageAvailabilityRequest.placement:type_name -> zonhoren.phron.v1.StoragePlacement
 	0,  // 16: zonhoren.phron.v1.GetStorageAvailabilityResponse.placement:type_name -> zonhoren.phron.v1.StoragePlacement
-	43, // 17: zonhoren.phron.v1.GetStorageAvailabilityResponse.blocks:type_name -> zonhoren.phron.v1.StorageBlock
-	52, // 18: zonhoren.phron.v1.StorageBucketItem.created_at:type_name -> google.protobuf.Timestamp
-	56, // 19: zonhoren.phron.v1.StorageBucketItem.limit_state:type_name -> zonhoren.phron.v1.StorageLimitState
-	14, // 20: zonhoren.phron.v1.StorageBucketItem.object_lock:type_name -> zonhoren.phron.v1.StorageObjectLock
-	13, // 21: zonhoren.phron.v1.ListStorageBucketsResponse.buckets:type_name -> zonhoren.phron.v1.StorageBucketItem
-	14, // 22: zonhoren.phron.v1.CreateStorageBucketRequest.object_lock:type_name -> zonhoren.phron.v1.StorageObjectLock
-	13, // 23: zonhoren.phron.v1.CreateStorageBucketResponse.bucket:type_name -> zonhoren.phron.v1.StorageBucketItem
-	53, // 24: zonhoren.phron.v1.CreateStorageBucketResponse.state:type_name -> zonhoren.phron.v1.StorageState
-	5,  // 25: zonhoren.phron.v1.CreateStorageBucketResponse.provisioning:type_name -> zonhoren.phron.v1.StorageProvisioningProgress
-	57, // 26: zonhoren.phron.v1.StorageKeyItem.preset:type_name -> zonhoren.phron.v1.StoragePermissionPreset
-	52, // 27: zonhoren.phron.v1.StorageKeyItem.expires_at:type_name -> google.protobuf.Timestamp
-	58, // 28: zonhoren.phron.v1.StorageKeyItem.status:type_name -> zonhoren.phron.v1.StorageKeyStatus
-	52, // 29: zonhoren.phron.v1.StorageKeyItem.created_at:type_name -> google.protobuf.Timestamp
-	59, // 30: zonhoren.phron.v1.StorageKeyItem.owner_kind:type_name -> zonhoren.phron.v1.StorageKeyOwnerKind
-	52, // 31: zonhoren.phron.v1.StorageKeyItem.creator_left_at:type_name -> google.protobuf.Timestamp
-	20, // 32: zonhoren.phron.v1.StorageKeyItem.folders:type_name -> zonhoren.phron.v1.StorageKeyFolder
-	57, // 33: zonhoren.phron.v1.CreateStorageKeyRequest.preset:type_name -> zonhoren.phron.v1.StoragePermissionPreset
-	52, // 34: zonhoren.phron.v1.CreateStorageKeyRequest.expires_at:type_name -> google.protobuf.Timestamp
-	59, // 35: zonhoren.phron.v1.CreateStorageKeyRequest.owner_kind:type_name -> zonhoren.phron.v1.StorageKeyOwnerKind
-	20, // 36: zonhoren.phron.v1.CreateStorageKeyRequest.folders:type_name -> zonhoren.phron.v1.StorageKeyFolder
-	21, // 37: zonhoren.phron.v1.CreateStorageKeyResponse.key:type_name -> zonhoren.phron.v1.StorageKeyItem
-	21, // 38: zonhoren.phron.v1.ListStorageKeysResponse.keys:type_name -> zonhoren.phron.v1.StorageKeyItem
-	21, // 39: zonhoren.phron.v1.SuspendStorageKeyResponse.key:type_name -> zonhoren.phron.v1.StorageKeyItem
-	21, // 40: zonhoren.phron.v1.ResumeStorageKeyResponse.key:type_name -> zonhoren.phron.v1.StorageKeyItem
-	21, // 41: zonhoren.phron.v1.SuspendStorageKeysByMemberResponse.keys:type_name -> zonhoren.phron.v1.StorageKeyItem
-	21, // 42: zonhoren.phron.v1.DismissStorageKeyCreatorNoticeResponse.key:type_name -> zonhoren.phron.v1.StorageKeyItem
-	13, // 43: zonhoren.phron.v1.SetStorageBucketLimitResponse.bucket:type_name -> zonhoren.phron.v1.StorageBucketItem
-	13, // 44: zonhoren.phron.v1.ClearStorageBucketLimitResponse.bucket:type_name -> zonhoren.phron.v1.StorageBucketItem
-	53, // 45: zonhoren.phron.v1.DeleteStorageResponse.state:type_name -> zonhoren.phron.v1.StorageState
-	53, // 46: zonhoren.phron.v1.DedicatedHive.state:type_name -> zonhoren.phron.v1.StorageState
-	5,  // 47: zonhoren.phron.v1.DedicatedHive.provisioning:type_name -> zonhoren.phron.v1.StorageProvisioningProgress
-	6,  // 48: zonhoren.phron.v1.DedicatedHive.usage:type_name -> zonhoren.phron.v1.StorageUsage
-	52, // 49: zonhoren.phron.v1.DedicatedHive.created_at:type_name -> google.protobuf.Timestamp
-	42, // 50: zonhoren.phron.v1.BuyDedicatedHiveBlocksResponse.hive:type_name -> zonhoren.phron.v1.DedicatedHive
-	42, // 51: zonhoren.phron.v1.CreateDedicatedHiveResponse.hive:type_name -> zonhoren.phron.v1.DedicatedHive
-	42, // 52: zonhoren.phron.v1.ListDedicatedHivesResponse.hives:type_name -> zonhoren.phron.v1.DedicatedHive
-	4,  // 53: zonhoren.phron.v1.StorageService.GetStorageOverview:input_type -> zonhoren.phron.v1.GetStorageOverviewRequest
-	1,  // 54: zonhoren.phron.v1.StorageService.GetStorageUsageSeries:input_type -> zonhoren.phron.v1.GetStorageUsageSeriesRequest
-	10, // 55: zonhoren.phron.v1.StorageService.GetStorageAvailability:input_type -> zonhoren.phron.v1.GetStorageAvailabilityRequest
-	46, // 56: zonhoren.phron.v1.StorageService.QuoteDedicatedHive:input_type -> zonhoren.phron.v1.QuoteDedicatedHiveRequest
-	48, // 57: zonhoren.phron.v1.StorageService.CreateDedicatedHive:input_type -> zonhoren.phron.v1.CreateDedicatedHiveRequest
-	50, // 58: zonhoren.phron.v1.StorageService.ListDedicatedHives:input_type -> zonhoren.phron.v1.ListDedicatedHivesRequest
-	44, // 59: zonhoren.phron.v1.StorageService.BuyDedicatedHiveBlocks:input_type -> zonhoren.phron.v1.BuyDedicatedHiveBlocksRequest
-	12, // 60: zonhoren.phron.v1.StorageService.ListStorageBuckets:input_type -> zonhoren.phron.v1.ListStorageBucketsRequest
-	16, // 61: zonhoren.phron.v1.StorageService.CreateStorageBucket:input_type -> zonhoren.phron.v1.CreateStorageBucketRequest
-	18, // 62: zonhoren.phron.v1.StorageService.DeleteStorageBucket:input_type -> zonhoren.phron.v1.DeleteStorageBucketRequest
-	22, // 63: zonhoren.phron.v1.StorageService.CreateStorageKey:input_type -> zonhoren.phron.v1.CreateStorageKeyRequest
-	24, // 64: zonhoren.phron.v1.StorageService.ListStorageKeys:input_type -> zonhoren.phron.v1.ListStorageKeysRequest
-	26, // 65: zonhoren.phron.v1.StorageService.SuspendStorageKey:input_type -> zonhoren.phron.v1.SuspendStorageKeyRequest
-	28, // 66: zonhoren.phron.v1.StorageService.ResumeStorageKey:input_type -> zonhoren.phron.v1.ResumeStorageKeyRequest
-	30, // 67: zonhoren.phron.v1.StorageService.DeleteStorageKey:input_type -> zonhoren.phron.v1.DeleteStorageKeyRequest
-	32, // 68: zonhoren.phron.v1.StorageService.SuspendStorageKeysByMember:input_type -> zonhoren.phron.v1.SuspendStorageKeysByMemberRequest
-	34, // 69: zonhoren.phron.v1.StorageService.DismissStorageKeyCreatorNotice:input_type -> zonhoren.phron.v1.DismissStorageKeyCreatorNoticeRequest
-	36, // 70: zonhoren.phron.v1.StorageService.SetStorageBucketLimit:input_type -> zonhoren.phron.v1.SetStorageBucketLimitRequest
-	38, // 71: zonhoren.phron.v1.StorageService.ClearStorageBucketLimit:input_type -> zonhoren.phron.v1.ClearStorageBucketLimitRequest
-	40, // 72: zonhoren.phron.v1.StorageService.DeleteStorage:input_type -> zonhoren.phron.v1.DeleteStorageRequest
-	8,  // 73: zonhoren.phron.v1.StorageService.GetStorageOverview:output_type -> zonhoren.phron.v1.GetStorageOverviewResponse
-	3,  // 74: zonhoren.phron.v1.StorageService.GetStorageUsageSeries:output_type -> zonhoren.phron.v1.GetStorageUsageSeriesResponse
-	11, // 75: zonhoren.phron.v1.StorageService.GetStorageAvailability:output_type -> zonhoren.phron.v1.GetStorageAvailabilityResponse
-	47, // 76: zonhoren.phron.v1.StorageService.QuoteDedicatedHive:output_type -> zonhoren.phron.v1.QuoteDedicatedHiveResponse
-	49, // 77: zonhoren.phron.v1.StorageService.CreateDedicatedHive:output_type -> zonhoren.phron.v1.CreateDedicatedHiveResponse
-	51, // 78: zonhoren.phron.v1.StorageService.ListDedicatedHives:output_type -> zonhoren.phron.v1.ListDedicatedHivesResponse
-	45, // 79: zonhoren.phron.v1.StorageService.BuyDedicatedHiveBlocks:output_type -> zonhoren.phron.v1.BuyDedicatedHiveBlocksResponse
-	15, // 80: zonhoren.phron.v1.StorageService.ListStorageBuckets:output_type -> zonhoren.phron.v1.ListStorageBucketsResponse
-	17, // 81: zonhoren.phron.v1.StorageService.CreateStorageBucket:output_type -> zonhoren.phron.v1.CreateStorageBucketResponse
-	19, // 82: zonhoren.phron.v1.StorageService.DeleteStorageBucket:output_type -> zonhoren.phron.v1.DeleteStorageBucketResponse
-	23, // 83: zonhoren.phron.v1.StorageService.CreateStorageKey:output_type -> zonhoren.phron.v1.CreateStorageKeyResponse
-	25, // 84: zonhoren.phron.v1.StorageService.ListStorageKeys:output_type -> zonhoren.phron.v1.ListStorageKeysResponse
-	27, // 85: zonhoren.phron.v1.StorageService.SuspendStorageKey:output_type -> zonhoren.phron.v1.SuspendStorageKeyResponse
-	29, // 86: zonhoren.phron.v1.StorageService.ResumeStorageKey:output_type -> zonhoren.phron.v1.ResumeStorageKeyResponse
-	31, // 87: zonhoren.phron.v1.StorageService.DeleteStorageKey:output_type -> zonhoren.phron.v1.DeleteStorageKeyResponse
-	33, // 88: zonhoren.phron.v1.StorageService.SuspendStorageKeysByMember:output_type -> zonhoren.phron.v1.SuspendStorageKeysByMemberResponse
-	35, // 89: zonhoren.phron.v1.StorageService.DismissStorageKeyCreatorNotice:output_type -> zonhoren.phron.v1.DismissStorageKeyCreatorNoticeResponse
-	37, // 90: zonhoren.phron.v1.StorageService.SetStorageBucketLimit:output_type -> zonhoren.phron.v1.SetStorageBucketLimitResponse
-	39, // 91: zonhoren.phron.v1.StorageService.ClearStorageBucketLimit:output_type -> zonhoren.phron.v1.ClearStorageBucketLimitResponse
-	41, // 92: zonhoren.phron.v1.StorageService.DeleteStorage:output_type -> zonhoren.phron.v1.DeleteStorageResponse
-	73, // [73:93] is the sub-list for method output_type
-	53, // [53:73] is the sub-list for method input_type
-	53, // [53:53] is the sub-list for extension type_name
-	53, // [53:53] is the sub-list for extension extendee
-	0,  // [0:53] is the sub-list for field type_name
+	45, // 17: zonhoren.phron.v1.GetStorageAvailabilityResponse.blocks:type_name -> zonhoren.phron.v1.StorageBlock
+	69, // 18: zonhoren.phron.v1.StorageBucketItem.created_at:type_name -> google.protobuf.Timestamp
+	73, // 19: zonhoren.phron.v1.StorageBucketItem.limit_state:type_name -> zonhoren.phron.v1.StorageLimitState
+	16, // 20: zonhoren.phron.v1.StorageBucketItem.object_lock:type_name -> zonhoren.phron.v1.StorageObjectLock
+	15, // 21: zonhoren.phron.v1.ListStorageBucketsResponse.buckets:type_name -> zonhoren.phron.v1.StorageBucketItem
+	16, // 22: zonhoren.phron.v1.CreateStorageBucketRequest.object_lock:type_name -> zonhoren.phron.v1.StorageObjectLock
+	15, // 23: zonhoren.phron.v1.CreateStorageBucketResponse.bucket:type_name -> zonhoren.phron.v1.StorageBucketItem
+	70, // 24: zonhoren.phron.v1.CreateStorageBucketResponse.state:type_name -> zonhoren.phron.v1.StorageState
+	7,  // 25: zonhoren.phron.v1.CreateStorageBucketResponse.provisioning:type_name -> zonhoren.phron.v1.StorageProvisioningProgress
+	74, // 26: zonhoren.phron.v1.StorageKeyItem.preset:type_name -> zonhoren.phron.v1.StoragePermissionPreset
+	69, // 27: zonhoren.phron.v1.StorageKeyItem.expires_at:type_name -> google.protobuf.Timestamp
+	75, // 28: zonhoren.phron.v1.StorageKeyItem.status:type_name -> zonhoren.phron.v1.StorageKeyStatus
+	69, // 29: zonhoren.phron.v1.StorageKeyItem.created_at:type_name -> google.protobuf.Timestamp
+	76, // 30: zonhoren.phron.v1.StorageKeyItem.owner_kind:type_name -> zonhoren.phron.v1.StorageKeyOwnerKind
+	69, // 31: zonhoren.phron.v1.StorageKeyItem.creator_left_at:type_name -> google.protobuf.Timestamp
+	22, // 32: zonhoren.phron.v1.StorageKeyItem.folders:type_name -> zonhoren.phron.v1.StorageKeyFolder
+	74, // 33: zonhoren.phron.v1.CreateStorageKeyRequest.preset:type_name -> zonhoren.phron.v1.StoragePermissionPreset
+	69, // 34: zonhoren.phron.v1.CreateStorageKeyRequest.expires_at:type_name -> google.protobuf.Timestamp
+	76, // 35: zonhoren.phron.v1.CreateStorageKeyRequest.owner_kind:type_name -> zonhoren.phron.v1.StorageKeyOwnerKind
+	22, // 36: zonhoren.phron.v1.CreateStorageKeyRequest.folders:type_name -> zonhoren.phron.v1.StorageKeyFolder
+	23, // 37: zonhoren.phron.v1.CreateStorageKeyResponse.key:type_name -> zonhoren.phron.v1.StorageKeyItem
+	23, // 38: zonhoren.phron.v1.ListStorageKeysResponse.keys:type_name -> zonhoren.phron.v1.StorageKeyItem
+	23, // 39: zonhoren.phron.v1.SuspendStorageKeyResponse.key:type_name -> zonhoren.phron.v1.StorageKeyItem
+	23, // 40: zonhoren.phron.v1.ResumeStorageKeyResponse.key:type_name -> zonhoren.phron.v1.StorageKeyItem
+	23, // 41: zonhoren.phron.v1.SuspendStorageKeysByMemberResponse.keys:type_name -> zonhoren.phron.v1.StorageKeyItem
+	23, // 42: zonhoren.phron.v1.DismissStorageKeyCreatorNoticeResponse.key:type_name -> zonhoren.phron.v1.StorageKeyItem
+	15, // 43: zonhoren.phron.v1.SetStorageBucketLimitResponse.bucket:type_name -> zonhoren.phron.v1.StorageBucketItem
+	15, // 44: zonhoren.phron.v1.ClearStorageBucketLimitResponse.bucket:type_name -> zonhoren.phron.v1.StorageBucketItem
+	70, // 45: zonhoren.phron.v1.DeleteStorageResponse.state:type_name -> zonhoren.phron.v1.StorageState
+	70, // 46: zonhoren.phron.v1.DedicatedHive.state:type_name -> zonhoren.phron.v1.StorageState
+	7,  // 47: zonhoren.phron.v1.DedicatedHive.provisioning:type_name -> zonhoren.phron.v1.StorageProvisioningProgress
+	8,  // 48: zonhoren.phron.v1.DedicatedHive.usage:type_name -> zonhoren.phron.v1.StorageUsage
+	69, // 49: zonhoren.phron.v1.DedicatedHive.created_at:type_name -> google.protobuf.Timestamp
+	44, // 50: zonhoren.phron.v1.BuyDedicatedHiveBlocksResponse.hive:type_name -> zonhoren.phron.v1.DedicatedHive
+	44, // 51: zonhoren.phron.v1.CreateDedicatedHiveResponse.hive:type_name -> zonhoren.phron.v1.DedicatedHive
+	44, // 52: zonhoren.phron.v1.ListDedicatedHivesResponse.hives:type_name -> zonhoren.phron.v1.DedicatedHive
+	54, // 53: zonhoren.phron.v1.StorageReplicationRule.source:type_name -> zonhoren.phron.v1.StorageBucketRef
+	54, // 54: zonhoren.phron.v1.StorageReplicationRule.destination:type_name -> zonhoren.phron.v1.StorageBucketRef
+	1,  // 55: zonhoren.phron.v1.StorageReplicationRule.state:type_name -> zonhoren.phron.v1.StorageReplicationState
+	2,  // 56: zonhoren.phron.v1.StorageReplicationRule.failure:type_name -> zonhoren.phron.v1.StorageReplicationFailure
+	69, // 57: zonhoren.phron.v1.StorageReplicationRule.checked_at:type_name -> google.protobuf.Timestamp
+	69, // 58: zonhoren.phron.v1.StorageReplicationRule.created_at:type_name -> google.protobuf.Timestamp
+	69, // 59: zonhoren.phron.v1.StorageLocationReplication.created_at:type_name -> google.protobuf.Timestamp
+	56, // 60: zonhoren.phron.v1.CreateStorageLocationReplicationResponse.location_replication:type_name -> zonhoren.phron.v1.StorageLocationReplication
+	55, // 61: zonhoren.phron.v1.ListStorageReplicationRulesResponse.rules:type_name -> zonhoren.phron.v1.StorageReplicationRule
+	56, // 62: zonhoren.phron.v1.ListStorageReplicationRulesResponse.location_replications:type_name -> zonhoren.phron.v1.StorageLocationReplication
+	54, // 63: zonhoren.phron.v1.CreateStorageReplicationRuleRequest.source:type_name -> zonhoren.phron.v1.StorageBucketRef
+	54, // 64: zonhoren.phron.v1.CreateStorageReplicationRuleRequest.destination:type_name -> zonhoren.phron.v1.StorageBucketRef
+	55, // 65: zonhoren.phron.v1.CreateStorageReplicationRuleResponse.rule:type_name -> zonhoren.phron.v1.StorageReplicationRule
+	55, // 66: zonhoren.phron.v1.UpdateStorageReplicationRuleResponse.rule:type_name -> zonhoren.phron.v1.StorageReplicationRule
+	6,  // 67: zonhoren.phron.v1.StorageService.GetStorageOverview:input_type -> zonhoren.phron.v1.GetStorageOverviewRequest
+	3,  // 68: zonhoren.phron.v1.StorageService.GetStorageUsageSeries:input_type -> zonhoren.phron.v1.GetStorageUsageSeriesRequest
+	12, // 69: zonhoren.phron.v1.StorageService.GetStorageAvailability:input_type -> zonhoren.phron.v1.GetStorageAvailabilityRequest
+	48, // 70: zonhoren.phron.v1.StorageService.QuoteDedicatedHive:input_type -> zonhoren.phron.v1.QuoteDedicatedHiveRequest
+	50, // 71: zonhoren.phron.v1.StorageService.CreateDedicatedHive:input_type -> zonhoren.phron.v1.CreateDedicatedHiveRequest
+	52, // 72: zonhoren.phron.v1.StorageService.ListDedicatedHives:input_type -> zonhoren.phron.v1.ListDedicatedHivesRequest
+	46, // 73: zonhoren.phron.v1.StorageService.BuyDedicatedHiveBlocks:input_type -> zonhoren.phron.v1.BuyDedicatedHiveBlocksRequest
+	14, // 74: zonhoren.phron.v1.StorageService.ListStorageBuckets:input_type -> zonhoren.phron.v1.ListStorageBucketsRequest
+	18, // 75: zonhoren.phron.v1.StorageService.CreateStorageBucket:input_type -> zonhoren.phron.v1.CreateStorageBucketRequest
+	20, // 76: zonhoren.phron.v1.StorageService.DeleteStorageBucket:input_type -> zonhoren.phron.v1.DeleteStorageBucketRequest
+	24, // 77: zonhoren.phron.v1.StorageService.CreateStorageKey:input_type -> zonhoren.phron.v1.CreateStorageKeyRequest
+	26, // 78: zonhoren.phron.v1.StorageService.ListStorageKeys:input_type -> zonhoren.phron.v1.ListStorageKeysRequest
+	28, // 79: zonhoren.phron.v1.StorageService.SuspendStorageKey:input_type -> zonhoren.phron.v1.SuspendStorageKeyRequest
+	30, // 80: zonhoren.phron.v1.StorageService.ResumeStorageKey:input_type -> zonhoren.phron.v1.ResumeStorageKeyRequest
+	32, // 81: zonhoren.phron.v1.StorageService.DeleteStorageKey:input_type -> zonhoren.phron.v1.DeleteStorageKeyRequest
+	34, // 82: zonhoren.phron.v1.StorageService.SuspendStorageKeysByMember:input_type -> zonhoren.phron.v1.SuspendStorageKeysByMemberRequest
+	36, // 83: zonhoren.phron.v1.StorageService.DismissStorageKeyCreatorNotice:input_type -> zonhoren.phron.v1.DismissStorageKeyCreatorNoticeRequest
+	38, // 84: zonhoren.phron.v1.StorageService.SetStorageBucketLimit:input_type -> zonhoren.phron.v1.SetStorageBucketLimitRequest
+	40, // 85: zonhoren.phron.v1.StorageService.ClearStorageBucketLimit:input_type -> zonhoren.phron.v1.ClearStorageBucketLimitRequest
+	61, // 86: zonhoren.phron.v1.StorageService.ListStorageReplicationRules:input_type -> zonhoren.phron.v1.ListStorageReplicationRulesRequest
+	63, // 87: zonhoren.phron.v1.StorageService.CreateStorageReplicationRule:input_type -> zonhoren.phron.v1.CreateStorageReplicationRuleRequest
+	65, // 88: zonhoren.phron.v1.StorageService.UpdateStorageReplicationRule:input_type -> zonhoren.phron.v1.UpdateStorageReplicationRuleRequest
+	67, // 89: zonhoren.phron.v1.StorageService.DeleteStorageReplicationRule:input_type -> zonhoren.phron.v1.DeleteStorageReplicationRuleRequest
+	57, // 90: zonhoren.phron.v1.StorageService.CreateStorageLocationReplication:input_type -> zonhoren.phron.v1.CreateStorageLocationReplicationRequest
+	59, // 91: zonhoren.phron.v1.StorageService.DeleteStorageLocationReplication:input_type -> zonhoren.phron.v1.DeleteStorageLocationReplicationRequest
+	42, // 92: zonhoren.phron.v1.StorageService.DeleteStorage:input_type -> zonhoren.phron.v1.DeleteStorageRequest
+	10, // 93: zonhoren.phron.v1.StorageService.GetStorageOverview:output_type -> zonhoren.phron.v1.GetStorageOverviewResponse
+	5,  // 94: zonhoren.phron.v1.StorageService.GetStorageUsageSeries:output_type -> zonhoren.phron.v1.GetStorageUsageSeriesResponse
+	13, // 95: zonhoren.phron.v1.StorageService.GetStorageAvailability:output_type -> zonhoren.phron.v1.GetStorageAvailabilityResponse
+	49, // 96: zonhoren.phron.v1.StorageService.QuoteDedicatedHive:output_type -> zonhoren.phron.v1.QuoteDedicatedHiveResponse
+	51, // 97: zonhoren.phron.v1.StorageService.CreateDedicatedHive:output_type -> zonhoren.phron.v1.CreateDedicatedHiveResponse
+	53, // 98: zonhoren.phron.v1.StorageService.ListDedicatedHives:output_type -> zonhoren.phron.v1.ListDedicatedHivesResponse
+	47, // 99: zonhoren.phron.v1.StorageService.BuyDedicatedHiveBlocks:output_type -> zonhoren.phron.v1.BuyDedicatedHiveBlocksResponse
+	17, // 100: zonhoren.phron.v1.StorageService.ListStorageBuckets:output_type -> zonhoren.phron.v1.ListStorageBucketsResponse
+	19, // 101: zonhoren.phron.v1.StorageService.CreateStorageBucket:output_type -> zonhoren.phron.v1.CreateStorageBucketResponse
+	21, // 102: zonhoren.phron.v1.StorageService.DeleteStorageBucket:output_type -> zonhoren.phron.v1.DeleteStorageBucketResponse
+	25, // 103: zonhoren.phron.v1.StorageService.CreateStorageKey:output_type -> zonhoren.phron.v1.CreateStorageKeyResponse
+	27, // 104: zonhoren.phron.v1.StorageService.ListStorageKeys:output_type -> zonhoren.phron.v1.ListStorageKeysResponse
+	29, // 105: zonhoren.phron.v1.StorageService.SuspendStorageKey:output_type -> zonhoren.phron.v1.SuspendStorageKeyResponse
+	31, // 106: zonhoren.phron.v1.StorageService.ResumeStorageKey:output_type -> zonhoren.phron.v1.ResumeStorageKeyResponse
+	33, // 107: zonhoren.phron.v1.StorageService.DeleteStorageKey:output_type -> zonhoren.phron.v1.DeleteStorageKeyResponse
+	35, // 108: zonhoren.phron.v1.StorageService.SuspendStorageKeysByMember:output_type -> zonhoren.phron.v1.SuspendStorageKeysByMemberResponse
+	37, // 109: zonhoren.phron.v1.StorageService.DismissStorageKeyCreatorNotice:output_type -> zonhoren.phron.v1.DismissStorageKeyCreatorNoticeResponse
+	39, // 110: zonhoren.phron.v1.StorageService.SetStorageBucketLimit:output_type -> zonhoren.phron.v1.SetStorageBucketLimitResponse
+	41, // 111: zonhoren.phron.v1.StorageService.ClearStorageBucketLimit:output_type -> zonhoren.phron.v1.ClearStorageBucketLimitResponse
+	62, // 112: zonhoren.phron.v1.StorageService.ListStorageReplicationRules:output_type -> zonhoren.phron.v1.ListStorageReplicationRulesResponse
+	64, // 113: zonhoren.phron.v1.StorageService.CreateStorageReplicationRule:output_type -> zonhoren.phron.v1.CreateStorageReplicationRuleResponse
+	66, // 114: zonhoren.phron.v1.StorageService.UpdateStorageReplicationRule:output_type -> zonhoren.phron.v1.UpdateStorageReplicationRuleResponse
+	68, // 115: zonhoren.phron.v1.StorageService.DeleteStorageReplicationRule:output_type -> zonhoren.phron.v1.DeleteStorageReplicationRuleResponse
+	58, // 116: zonhoren.phron.v1.StorageService.CreateStorageLocationReplication:output_type -> zonhoren.phron.v1.CreateStorageLocationReplicationResponse
+	60, // 117: zonhoren.phron.v1.StorageService.DeleteStorageLocationReplication:output_type -> zonhoren.phron.v1.DeleteStorageLocationReplicationResponse
+	43, // 118: zonhoren.phron.v1.StorageService.DeleteStorage:output_type -> zonhoren.phron.v1.DeleteStorageResponse
+	93, // [93:119] is the sub-list for method output_type
+	67, // [67:93] is the sub-list for method input_type
+	67, // [67:67] is the sub-list for extension type_name
+	67, // [67:67] is the sub-list for extension extendee
+	0,  // [0:67] is the sub-list for field type_name
 }
 
 func init() { file_zonhoren_phron_v1_storage_proto_init() }
@@ -4549,13 +5773,16 @@ func file_zonhoren_phron_v1_storage_proto_init() {
 	file_zonhoren_phron_v1_storage_proto_msgTypes[20].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_storage_proto_msgTypes[21].OneofWrappers = []any{}
 	file_zonhoren_phron_v1_storage_proto_msgTypes[41].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_storage_proto_msgTypes[52].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_storage_proto_msgTypes[53].OneofWrappers = []any{}
+	file_zonhoren_phron_v1_storage_proto_msgTypes[62].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_zonhoren_phron_v1_storage_proto_rawDesc), len(file_zonhoren_phron_v1_storage_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   51,
+			NumEnums:      3,
+			NumMessages:   66,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
