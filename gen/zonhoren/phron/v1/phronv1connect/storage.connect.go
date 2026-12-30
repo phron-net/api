@@ -283,11 +283,20 @@ type StorageServiceClient interface {
 	// the source has 2 rules, when it was made with Object Lock and the
 	// destination was not, when the destination has objects of its own, or while
 	// Phron has content of either bucket taken down.
+	// The destination can be a bucket at another provider (destination.external).
+	// It must exist, be empty and have versioning on, and Phron tries the key
+	// before it saves the rule, with one object that it writes, reads and
+	// deletes. What is sent there is billed as internet data transfer of the
+	// source's storage, as sent: also what the other provider then refuses, and
+	// what is sent again after an error there. FAILED_PRECONDITION when the
+	// Organization has 10 rules to other providers. UNAVAILABLE while copying to
+	// other providers is not offered.
 	// Roles: Admin, Developer.
 	CreateStorageReplicationRule(context.Context, *connect.Request[v1.CreateStorageReplicationRuleRequest]) (*connect.Response[v1.CreateStorageReplicationRuleResponse], error)
 	// UpdateStorageReplicationRule pauses or resumes a rule, or changes whether
 	// deletes are copied. A field left out stays as it is. What was written while a
-	// rule was paused is copied once it resumes.
+	// rule was paused is copied once it resumes. Pausing a rule to another provider
+	// deletes the key Phron holds for it, so resuming one needs external_key.
 	// Roles: Admin, Developer.
 	UpdateStorageReplicationRule(context.Context, *connect.Request[v1.UpdateStorageReplicationRuleRequest]) (*connect.Response[v1.UpdateStorageReplicationRuleResponse], error)
 	// DeleteStorageReplicationRule stops the copying for good. Both buckets and
@@ -823,11 +832,20 @@ type StorageServiceHandler interface {
 	// the source has 2 rules, when it was made with Object Lock and the
 	// destination was not, when the destination has objects of its own, or while
 	// Phron has content of either bucket taken down.
+	// The destination can be a bucket at another provider (destination.external).
+	// It must exist, be empty and have versioning on, and Phron tries the key
+	// before it saves the rule, with one object that it writes, reads and
+	// deletes. What is sent there is billed as internet data transfer of the
+	// source's storage, as sent: also what the other provider then refuses, and
+	// what is sent again after an error there. FAILED_PRECONDITION when the
+	// Organization has 10 rules to other providers. UNAVAILABLE while copying to
+	// other providers is not offered.
 	// Roles: Admin, Developer.
 	CreateStorageReplicationRule(context.Context, *connect.Request[v1.CreateStorageReplicationRuleRequest]) (*connect.Response[v1.CreateStorageReplicationRuleResponse], error)
 	// UpdateStorageReplicationRule pauses or resumes a rule, or changes whether
 	// deletes are copied. A field left out stays as it is. What was written while a
-	// rule was paused is copied once it resumes.
+	// rule was paused is copied once it resumes. Pausing a rule to another provider
+	// deletes the key Phron holds for it, so resuming one needs external_key.
 	// Roles: Admin, Developer.
 	UpdateStorageReplicationRule(context.Context, *connect.Request[v1.UpdateStorageReplicationRuleRequest]) (*connect.Response[v1.UpdateStorageReplicationRuleResponse], error)
 	// DeleteStorageReplicationRule stops the copying for good. Both buckets and
