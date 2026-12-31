@@ -4493,8 +4493,13 @@ type StorageLocationReplication struct {
 	UncoveredBuckets int64                  `protobuf:"varint,5,opt,name=uncovered_buckets,json=uncoveredBuckets,proto3" json:"uncovered_buckets,omitempty"`
 	UncoveredReason  string                 `protobuf:"bytes,6,opt,name=uncovered_reason,json=uncoveredReason,proto3" json:"uncovered_reason,omitempty"`
 	CreatedAt        *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3,oneof" json:"created_at,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The dedicated storage (DedicatedHive.id) whose buckets are copied. Empty for
+	// shared storage.
+	SourceDedicatedHiveId string `protobuf:"bytes,8,opt,name=source_dedicated_hive_id,json=sourceDedicatedHiveId,proto3" json:"source_dedicated_hive_id,omitempty"`
+	// The dedicated storage the copies are in. Empty for shared storage.
+	DestinationDedicatedHiveId string `protobuf:"bytes,9,opt,name=destination_dedicated_hive_id,json=destinationDedicatedHiveId,proto3" json:"destination_dedicated_hive_id,omitempty"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *StorageLocationReplication) Reset() {
@@ -4576,17 +4581,38 @@ func (x *StorageLocationReplication) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *StorageLocationReplication) GetSourceDedicatedHiveId() string {
+	if x != nil {
+		return x.SourceDedicatedHiveId
+	}
+	return ""
+}
+
+func (x *StorageLocationReplication) GetDestinationDedicatedHiveId() string {
+	if x != nil {
+		return x.DestinationDedicatedHiveId
+	}
+	return ""
+}
+
 type CreateStorageLocationReplicationRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The Workspace (its id). Empty means the Organization's default Workspace.
 	WorkspaceId string `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	// Location ids; they must differ.
+	// Location ids of shared storage. Each side is either a Location or a dedicated
+	// storage (below), never both. Two shared storages must be in different
+	// Locations.
 	SourceLocation      string `protobuf:"bytes,2,opt,name=source_location,json=sourceLocation,proto3" json:"source_location,omitempty"`
 	DestinationLocation string `protobuf:"bytes,3,opt,name=destination_location,json=destinationLocation,proto3" json:"destination_location,omitempty"`
 	// Whether each rule copies deletes (StorageReplicationRule.replicate_deletes).
 	ReplicateDeletes bool `protobuf:"varint,4,opt,name=replicate_deletes,json=replicateDeletes,proto3" json:"replicate_deletes,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Copy every bucket of this dedicated storage (DedicatedHive.id) instead of
+	// those of a Location. Leave source_location empty.
+	SourceDedicatedHiveId string `protobuf:"bytes,5,opt,name=source_dedicated_hive_id,json=sourceDedicatedHiveId,proto3" json:"source_dedicated_hive_id,omitempty"`
+	// Copy into this dedicated storage. Leave destination_location empty.
+	DestinationDedicatedHiveId string `protobuf:"bytes,6,opt,name=destination_dedicated_hive_id,json=destinationDedicatedHiveId,proto3" json:"destination_dedicated_hive_id,omitempty"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *CreateStorageLocationReplicationRequest) Reset() {
@@ -4645,6 +4671,20 @@ func (x *CreateStorageLocationReplicationRequest) GetReplicateDeletes() bool {
 		return x.ReplicateDeletes
 	}
 	return false
+}
+
+func (x *CreateStorageLocationReplicationRequest) GetSourceDedicatedHiveId() string {
+	if x != nil {
+		return x.SourceDedicatedHiveId
+	}
+	return ""
+}
+
+func (x *CreateStorageLocationReplicationRequest) GetDestinationDedicatedHiveId() string {
+	if x != nil {
+		return x.DestinationDedicatedHiveId
+	}
+	return ""
 }
 
 type CreateStorageLocationReplicationResponse struct {
@@ -4841,8 +4881,11 @@ type ListStorageReplicationRulesResponse struct {
 	LocationReplications []*StorageLocationReplication `protobuf:"bytes,2,rep,name=location_replications,json=locationReplications,proto3" json:"location_replications,omitempty"`
 	// Whether a rule to a bucket at another provider can be created now.
 	ExternalAvailable bool `protobuf:"varint,3,opt,name=external_available,json=externalAvailable,proto3" json:"external_available,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// While true, only a bucket in dedicated storage can be the source of a rule to
+	// another provider.
+	ExternalFromDedicatedOnly bool `protobuf:"varint,4,opt,name=external_from_dedicated_only,json=externalFromDedicatedOnly,proto3" json:"external_from_dedicated_only,omitempty"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *ListStorageReplicationRulesResponse) Reset() {
@@ -4892,6 +4935,13 @@ func (x *ListStorageReplicationRulesResponse) GetLocationReplications() []*Stora
 func (x *ListStorageReplicationRulesResponse) GetExternalAvailable() bool {
 	if x != nil {
 		return x.ExternalAvailable
+	}
+	return false
+}
+
+func (x *ListStorageReplicationRulesResponse) GetExternalFromDedicatedOnly() bool {
+	if x != nil {
+		return x.ExternalFromDedicatedOnly
 	}
 	return false
 }
@@ -5611,7 +5661,7 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x17location_replication_id\x18\v \x01(\tR\x15locationReplicationIdB\x12\n" +
 	"\x10_pending_objectsB\r\n" +
 	"\v_checked_atB\r\n" +
-	"\v_created_at\"\xdc\x02\n" +
+	"\v_created_at\"\xd8\x03\n" +
 	"\x1aStorageLocationReplication\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12'\n" +
 	"\x0fsource_location\x18\x02 \x01(\tR\x0esourceLocation\x121\n" +
@@ -5620,13 +5670,17 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"\x11uncovered_buckets\x18\x05 \x01(\x03R\x10uncoveredBuckets\x12)\n" +
 	"\x10uncovered_reason\x18\x06 \x01(\tR\x0funcoveredReason\x12>\n" +
 	"\n" +
-	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampH\x00R\tcreatedAt\x88\x01\x01B\r\n" +
-	"\v_created_at\"\xd5\x01\n" +
+	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampH\x00R\tcreatedAt\x88\x01\x01\x127\n" +
+	"\x18source_dedicated_hive_id\x18\b \x01(\tR\x15sourceDedicatedHiveId\x12A\n" +
+	"\x1ddestination_dedicated_hive_id\x18\t \x01(\tR\x1adestinationDedicatedHiveIdB\r\n" +
+	"\v_created_at\"\xd1\x02\n" +
 	"'CreateStorageLocationReplicationRequest\x12!\n" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12'\n" +
 	"\x0fsource_location\x18\x02 \x01(\tR\x0esourceLocation\x121\n" +
 	"\x14destination_location\x18\x03 \x01(\tR\x13destinationLocation\x12+\n" +
-	"\x11replicate_deletes\x18\x04 \x01(\bR\x10replicateDeletes\"\x8c\x01\n" +
+	"\x11replicate_deletes\x18\x04 \x01(\bR\x10replicateDeletes\x127\n" +
+	"\x18source_dedicated_hive_id\x18\x05 \x01(\tR\x15sourceDedicatedHiveId\x12A\n" +
+	"\x1ddestination_dedicated_hive_id\x18\x06 \x01(\tR\x1adestinationDedicatedHiveId\"\x8c\x01\n" +
 	"(CreateStorageLocationReplicationResponse\x12`\n" +
 	"\x14location_replication\x18\x01 \x01(\v2-.zonhoren.phron.v1.StorageLocationReplicationR\x13locationReplication\"\x84\x01\n" +
 	"'DeleteStorageLocationReplicationRequest\x12!\n" +
@@ -5635,11 +5689,12 @@ const file_zonhoren_phron_v1_storage_proto_rawDesc = "" +
 	"(DeleteStorageLocationReplicationResponse\x126\n" +
 	"\x17location_replication_id\x18\x01 \x01(\tR\x15locationReplicationId\"G\n" +
 	"\"ListStorageReplicationRulesRequest\x12!\n" +
-	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"\xf9\x01\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"\xba\x02\n" +
 	"#ListStorageReplicationRulesResponse\x12?\n" +
 	"\x05rules\x18\x01 \x03(\v2).zonhoren.phron.v1.StorageReplicationRuleR\x05rules\x12b\n" +
 	"\x15location_replications\x18\x02 \x03(\v2-.zonhoren.phron.v1.StorageLocationReplicationR\x14locationReplications\x12-\n" +
-	"\x12external_available\x18\x03 \x01(\bR\x11externalAvailable\"\xc7\x02\n" +
+	"\x12external_available\x18\x03 \x01(\bR\x11externalAvailable\x12?\n" +
+	"\x1cexternal_from_dedicated_only\x18\x04 \x01(\bR\x19externalFromDedicatedOnly\"\xc7\x02\n" +
 	"#CreateStorageReplicationRuleRequest\x12!\n" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12;\n" +
 	"\x06source\x18\x02 \x01(\v2#.zonhoren.phron.v1.StorageBucketRefR\x06source\x12E\n" +
