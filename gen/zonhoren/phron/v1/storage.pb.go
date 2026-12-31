@@ -4480,7 +4480,7 @@ func (x *StorageReplicationRule) GetLocationReplicationId() string {
 	return ""
 }
 
-// Every bucket of the Workspace's storage in one Location copied to another.
+// Every bucket of one storage of the Workspace copied to another.
 type StorageLocationReplication struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`

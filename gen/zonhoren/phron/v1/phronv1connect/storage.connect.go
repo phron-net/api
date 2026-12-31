@@ -304,19 +304,19 @@ type StorageServiceClient interface {
 	// Location Replication: turn that off instead.
 	// Roles: Admin, Developer.
 	DeleteStorageReplicationRule(context.Context, *connect.Request[v1.DeleteStorageReplicationRuleRequest]) (*connect.Response[v1.DeleteStorageReplicationRuleResponse], error)
-	// CreateStorageLocationReplication gives every bucket of the Workspace's
-	// shared storage in one Location a copy in another (the buckets of a dedicated
-	// storage are copied by rules of their own): each bucket gets a Replication
-	// Rule into a bucket of the same name there, and so does every bucket made
-	// later, within minutes. The terms of CreateStorageReplicationRule hold for
-	// each rule. A bucket that already has 2 rules, or that is itself a copy, is
-	// left as it is. Storage in the destination Location is created when the
-	// Workspace has none there. ALREADY_EXISTS when it is on for this pair of
-	// Locations. NOT_FOUND when the Workspace has no storage in the source.
+	// CreateStorageLocationReplication gives every bucket of one storage a copy in
+	// another: the Workspace's shared storage in a Location, or a dedicated
+	// storage, on either side. Each bucket gets a Replication Rule into a bucket
+	// of the same name there, and so does every bucket made later, within minutes.
+	// The terms of CreateStorageReplicationRule hold for each rule. A bucket that
+	// already has 2 rules, or that is itself a copy, is left as it is. Shared
+	// storage in the destination Location is created when the Workspace has none
+	// there. ALREADY_EXISTS when it is on for this pair. NOT_FOUND when the
+	// Workspace has no such storage.
 	// Roles: Admin, Developer.
 	CreateStorageLocationReplication(context.Context, *connect.Request[v1.CreateStorageLocationReplicationRequest]) (*connect.Response[v1.CreateStorageLocationReplicationResponse], error)
 	// DeleteStorageLocationReplication turns it off and removes the rules it
-	// made. Every copy stays. Idempotent. Deleting the storage of either Location
+	// made. Every copy stays. Idempotent. Deleting the storage of either side
 	// turns it off too.
 	// Roles: Admin, Developer.
 	DeleteStorageLocationReplication(context.Context, *connect.Request[v1.DeleteStorageLocationReplicationRequest]) (*connect.Response[v1.DeleteStorageLocationReplicationResponse], error)
@@ -853,19 +853,19 @@ type StorageServiceHandler interface {
 	// Location Replication: turn that off instead.
 	// Roles: Admin, Developer.
 	DeleteStorageReplicationRule(context.Context, *connect.Request[v1.DeleteStorageReplicationRuleRequest]) (*connect.Response[v1.DeleteStorageReplicationRuleResponse], error)
-	// CreateStorageLocationReplication gives every bucket of the Workspace's
-	// shared storage in one Location a copy in another (the buckets of a dedicated
-	// storage are copied by rules of their own): each bucket gets a Replication
-	// Rule into a bucket of the same name there, and so does every bucket made
-	// later, within minutes. The terms of CreateStorageReplicationRule hold for
-	// each rule. A bucket that already has 2 rules, or that is itself a copy, is
-	// left as it is. Storage in the destination Location is created when the
-	// Workspace has none there. ALREADY_EXISTS when it is on for this pair of
-	// Locations. NOT_FOUND when the Workspace has no storage in the source.
+	// CreateStorageLocationReplication gives every bucket of one storage a copy in
+	// another: the Workspace's shared storage in a Location, or a dedicated
+	// storage, on either side. Each bucket gets a Replication Rule into a bucket
+	// of the same name there, and so does every bucket made later, within minutes.
+	// The terms of CreateStorageReplicationRule hold for each rule. A bucket that
+	// already has 2 rules, or that is itself a copy, is left as it is. Shared
+	// storage in the destination Location is created when the Workspace has none
+	// there. ALREADY_EXISTS when it is on for this pair. NOT_FOUND when the
+	// Workspace has no such storage.
 	// Roles: Admin, Developer.
 	CreateStorageLocationReplication(context.Context, *connect.Request[v1.CreateStorageLocationReplicationRequest]) (*connect.Response[v1.CreateStorageLocationReplicationResponse], error)
 	// DeleteStorageLocationReplication turns it off and removes the rules it
-	// made. Every copy stays. Idempotent. Deleting the storage of either Location
+	// made. Every copy stays. Idempotent. Deleting the storage of either side
 	// turns it off too.
 	// Roles: Admin, Developer.
 	DeleteStorageLocationReplication(context.Context, *connect.Request[v1.DeleteStorageLocationReplicationRequest]) (*connect.Response[v1.DeleteStorageLocationReplicationResponse], error)
