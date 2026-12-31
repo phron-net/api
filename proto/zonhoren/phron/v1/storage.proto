@@ -1231,16 +1231,28 @@ message StorageLocationReplication {
   int64 uncovered_buckets = 5;
   string uncovered_reason = 6;
   optional google.protobuf.Timestamp created_at = 7;
+  // The dedicated storage (DedicatedHive.id) whose buckets are copied. Empty for
+  // shared storage.
+  string source_dedicated_hive_id = 8;
+  // The dedicated storage the copies are in. Empty for shared storage.
+  string destination_dedicated_hive_id = 9;
 }
 
 message CreateStorageLocationReplicationRequest {
   // The Workspace (its id). Empty means the Organization's default Workspace.
   string workspace_id = 1;
-  // Location ids; they must differ.
+  // Location ids of shared storage. Each side is either a Location or a dedicated
+  // storage (below), never both. Two shared storages must be in different
+  // Locations.
   string source_location = 2;
   string destination_location = 3;
   // Whether each rule copies deletes (StorageReplicationRule.replicate_deletes).
   bool replicate_deletes = 4;
+  // Copy every bucket of this dedicated storage (DedicatedHive.id) instead of
+  // those of a Location. Leave source_location empty.
+  string source_dedicated_hive_id = 5;
+  // Copy into this dedicated storage. Leave destination_location empty.
+  string destination_dedicated_hive_id = 6;
 }
 
 message CreateStorageLocationReplicationResponse {
@@ -1269,6 +1281,9 @@ message ListStorageReplicationRulesResponse {
   repeated StorageLocationReplication location_replications = 2;
   // Whether a rule to a bucket at another provider can be created now.
   bool external_available = 3;
+  // While true, only a bucket in dedicated storage can be the source of a rule to
+  // another provider.
+  bool external_from_dedicated_only = 4;
 }
 
 message CreateStorageReplicationRuleRequest {
