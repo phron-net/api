@@ -4226,8 +4226,9 @@ func (x *Server) GetCanAddDisks() bool {
 // It is a blank hard disk on the Server's own host, offered only on Servers
 // whose disks are hard disks (the A-MTS series): the guest partitions and formats
 // it. It belongs to the Server and is deleted with it. No backup covers it: it is
-// not part of the Server's disk backups or restores. A Server with extra disks is
-// not moved to another host, and a lost host loses them.
+// not part of the Server's disk backups or restores. When the Server moves to
+// another host, its extra disks are copied with it, which takes hours for large
+// disks. A lost host loses them.
 type ServerExtraDisk struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
