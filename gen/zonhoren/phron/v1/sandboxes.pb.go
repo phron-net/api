@@ -1155,8 +1155,13 @@ type Sandbox struct {
 	// and from which time is not known: check the files. Set only with
 	// `stopped_unexpectedly_at`.
 	FilesMayBeMissing bool `protobuf:"varint,55,opt,name=files_may_be_missing,json=filesMayBeMissing,proto3" json:"files_may_be_missing,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Whether a request to one of the Sandbox's addresses (a preview URL or its stable
+	// name) wakes it while it is PAUSED. On unless CreateSandbox or SetSandboxTimeouts
+	// turned it off. While off, the addresses stay as they are and serve again once the
+	// Sandbox is resumed.
+	WakeOnRequest bool `protobuf:"varint,56,opt,name=wake_on_request,json=wakeOnRequest,proto3" json:"wake_on_request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Sandbox) Reset() {
@@ -1549,6 +1554,13 @@ func (x *Sandbox) GetFilesAsOf() *timestamppb.Timestamp {
 func (x *Sandbox) GetFilesMayBeMissing() bool {
 	if x != nil {
 		return x.FilesMayBeMissing
+	}
+	return false
+}
+
+func (x *Sandbox) GetWakeOnRequest() bool {
+	if x != nil {
+		return x.WakeOnRequest
 	}
 	return false
 }
@@ -4480,8 +4492,11 @@ type CreateSandboxRequest struct {
 	// Attaches to no Private Network, whatever the template names. INVALID_ARGUMENT
 	// together with private_network_ids.
 	WithoutPrivateNetworks bool `protobuf:"varint,17,opt,name=without_private_networks,json=withoutPrivateNetworks,proto3" json:"without_private_networks,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// Whether a request to one of the Sandbox's addresses wakes it while it is paused
+	// (see Sandbox.wake_on_request). Absent is on.
+	WakeOnRequest *bool `protobuf:"varint,18,opt,name=wake_on_request,json=wakeOnRequest,proto3,oneof" json:"wake_on_request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateSandboxRequest) Reset() {
@@ -4622,6 +4637,13 @@ func (x *CreateSandboxRequest) GetPrivateNetworkIds() []string {
 func (x *CreateSandboxRequest) GetWithoutPrivateNetworks() bool {
 	if x != nil {
 		return x.WithoutPrivateNetworks
+	}
+	return false
+}
+
+func (x *CreateSandboxRequest) GetWakeOnRequest() bool {
+	if x != nil && x.WakeOnRequest != nil {
+		return *x.WakeOnRequest
 	}
 	return false
 }
@@ -5013,8 +5035,11 @@ type SetSandboxTimeoutsRequest struct {
 	// Whether a connection from a Private Network wakes the Sandbox while it is
 	// paused (see SandboxPrivateNetwork). Absent keeps the current setting.
 	WakeOnPrivateNetworkConnection *bool `protobuf:"varint,5,opt,name=wake_on_private_network_connection,json=wakeOnPrivateNetworkConnection,proto3,oneof" json:"wake_on_private_network_connection,omitempty"`
-	unknownFields                  protoimpl.UnknownFields
-	sizeCache                      protoimpl.SizeCache
+	// Whether a request to one of the Sandbox's addresses wakes it while it is paused
+	// (see Sandbox.wake_on_request). Absent keeps the current setting.
+	WakeOnRequest *bool `protobuf:"varint,6,opt,name=wake_on_request,json=wakeOnRequest,proto3,oneof" json:"wake_on_request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SetSandboxTimeoutsRequest) Reset() {
@@ -5078,6 +5103,13 @@ func (x *SetSandboxTimeoutsRequest) GetPausedRetentionSeconds() int32 {
 func (x *SetSandboxTimeoutsRequest) GetWakeOnPrivateNetworkConnection() bool {
 	if x != nil && x.WakeOnPrivateNetworkConnection != nil {
 		return *x.WakeOnPrivateNetworkConnection
+	}
+	return false
+}
+
+func (x *SetSandboxTimeoutsRequest) GetWakeOnRequest() bool {
+	if x != nil && x.WakeOnRequest != nil {
+		return *x.WakeOnRequest
 	}
 	return false
 }
@@ -7842,7 +7874,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\n" +
 	"memory_gib\x18\x02 \x01(\x05R\tmemoryGib\x12\x1e\n" +
 	"\bdisk_gib\x18\x03 \x01(\x05H\x00R\adiskGib\x88\x01\x01B\v\n" +
-	"\t_disk_gib\"\x86\x1c\n" +
+	"\t_disk_gib\"\xae\x1c\n" +
 	"\aSandbox\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
@@ -7903,7 +7935,8 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\"wake_on_private_network_connection\x184 \x01(\bR\x1ewakeOnPrivateNetworkConnection\x12W\n" +
 	"\x17stopped_unexpectedly_at\x185 \x01(\v2\x1a.google.protobuf.TimestampH\x11R\x15stoppedUnexpectedlyAt\x88\x01\x01\x12?\n" +
 	"\vfiles_as_of\x186 \x01(\v2\x1a.google.protobuf.TimestampH\x12R\tfilesAsOf\x88\x01\x01\x12/\n" +
-	"\x14files_may_be_missing\x187 \x01(\bR\x11filesMayBeMissingB\r\n" +
+	"\x14files_may_be_missing\x187 \x01(\bR\x11filesMayBeMissing\x12&\n" +
+	"\x0fwake_on_request\x188 \x01(\bR\rwakeOnRequestB\r\n" +
 	"\v_deleted_atB\x17\n" +
 	"\x15_max_lifetime_secondsB\x13\n" +
 	"\x11_lifetime_ends_atB\f\n" +
@@ -8147,7 +8180,7 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\n" +
 	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\"M\n" +
 	"\x15DeleteSandboxResponse\x124\n" +
-	"\asandbox\x18\x01 \x01(\v2\x1a.zonhoren.phron.v1.SandboxR\asandbox\"\xb2\a\n" +
+	"\asandbox\x18\x01 \x01(\v2\x1a.zonhoren.phron.v1.SandboxR\asandbox\"\xf3\a\n" +
 	"\x14CreateSandboxRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1f\n" +
 	"\vtemplate_id\x18\x02 \x01(\tR\n" +
@@ -8167,13 +8200,15 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\x14without_file_systems\x18\x0e \x01(\bR\x12withoutFileSystems\x12/\n" +
 	"\x03cpu\x18\x0f \x01(\x0e2\x1d.zonhoren.phron.v1.SandboxCpuR\x03cpu\x12.\n" +
 	"\x13private_network_ids\x18\x10 \x03(\tR\x11privateNetworkIds\x128\n" +
-	"\x18without_private_networks\x18\x11 \x01(\bR\x16withoutPrivateNetworksB\a\n" +
+	"\x18without_private_networks\x18\x11 \x01(\bR\x16withoutPrivateNetworks\x12+\n" +
+	"\x0fwake_on_request\x18\x12 \x01(\bH\x06R\rwakeOnRequest\x88\x01\x01B\a\n" +
 	"\x05_sizeB\x17\n" +
 	"\x15_idle_timeout_secondsB\x17\n" +
 	"\x15_max_lifetime_secondsB\x1b\n" +
 	"\x19_paused_retention_secondsB\x13\n" +
 	"\x11_template_versionB\x10\n" +
-	"\x0e_egress_policyJ\x04\b\x05\x10\x06R\x04tier\"M\n" +
+	"\x0e_egress_policyB\x12\n" +
+	"\x10_wake_on_requestJ\x04\b\x05\x10\x06R\x04tier\"M\n" +
 	"\x15CreateSandboxResponse\x124\n" +
 	"\asandbox\x18\x01 \x01(\v2\x1a.zonhoren.phron.v1.SandboxR\asandbox\"4\n" +
 	"\x13PauseSandboxRequest\x12\x1d\n" +
@@ -8198,18 +8233,20 @@ const file_zonhoren_phron_v1_sandboxes_proto_rawDesc = "" +
 	"\x19read_only_file_system_ids\x18\x04 \x03(\tR\x15readOnlyFileSystemIds\"\x83\x01\n" +
 	"\x13ForkSandboxResponse\x128\n" +
 	"\tsandboxes\x18\x01 \x03(\v2\x1a.zonhoren.phron.v1.SandboxR\tsandboxes\x122\n" +
-	"\x06source\x18\x02 \x01(\v2\x1a.zonhoren.phron.v1.SandboxR\x06source\"\xae\x03\n" +
+	"\x06source\x18\x02 \x01(\v2\x1a.zonhoren.phron.v1.SandboxR\x06source\"\xef\x03\n" +
 	"\x19SetSandboxTimeoutsRequest\x12\x1d\n" +
 	"\n" +
 	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\x125\n" +
 	"\x14idle_timeout_seconds\x18\x02 \x01(\x05H\x00R\x12idleTimeoutSeconds\x88\x01\x01\x125\n" +
 	"\x14max_lifetime_seconds\x18\x03 \x01(\x05H\x01R\x12maxLifetimeSeconds\x88\x01\x01\x12=\n" +
 	"\x18paused_retention_seconds\x18\x04 \x01(\x05H\x02R\x16pausedRetentionSeconds\x88\x01\x01\x12O\n" +
-	"\"wake_on_private_network_connection\x18\x05 \x01(\bH\x03R\x1ewakeOnPrivateNetworkConnection\x88\x01\x01B\x17\n" +
+	"\"wake_on_private_network_connection\x18\x05 \x01(\bH\x03R\x1ewakeOnPrivateNetworkConnection\x88\x01\x01\x12+\n" +
+	"\x0fwake_on_request\x18\x06 \x01(\bH\x04R\rwakeOnRequest\x88\x01\x01B\x17\n" +
 	"\x15_idle_timeout_secondsB\x17\n" +
 	"\x15_max_lifetime_secondsB\x1b\n" +
 	"\x19_paused_retention_secondsB%\n" +
-	"#_wake_on_private_network_connection\"R\n" +
+	"#_wake_on_private_network_connectionB\x12\n" +
+	"\x10_wake_on_request\"R\n" +
 	"\x1aSetSandboxTimeoutsResponse\x124\n" +
 	"\asandbox\x18\x01 \x01(\v2\x1a.zonhoren.phron.v1.SandboxR\asandbox\"~\n" +
 	"\x1dSetSandboxEgressPolicyRequest\x12\x1d\n" +

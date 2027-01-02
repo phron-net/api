@@ -304,8 +304,9 @@ type SandboxServiceClient interface {
 	// days, counted from creation; 0 removes it. Paused retention is 1 hour to 365 days,
 	// counted from the pause; 0 keeps a paused Sandbox until you delete it. A value
 	// outside its range is INVALID_ARGUMENT and the message gives the range. A lifetime
-	// that has already passed deletes the Sandbox. It also sets whether a connection
-	// from a Private Network wakes the Sandbox (wake_on_private_network_connection).
+	// that has already passed deletes the Sandbox. It also sets what wakes a paused
+	// Sandbox: a request to one of its addresses (wake_on_request), a connection from a
+	// Private Network (wake_on_private_network_connection).
 	SetSandboxTimeouts(context.Context, *connect.Request[v1.SetSandboxTimeoutsRequest]) (*connect.Response[v1.SetSandboxTimeoutsResponse], error)
 	// SetSandboxEgressPolicy replaces a Sandbox's egress policy as a whole. The new
 	// policy applies to the running Sandbox: new connections follow it within about
@@ -1029,8 +1030,9 @@ type SandboxServiceHandler interface {
 	// days, counted from creation; 0 removes it. Paused retention is 1 hour to 365 days,
 	// counted from the pause; 0 keeps a paused Sandbox until you delete it. A value
 	// outside its range is INVALID_ARGUMENT and the message gives the range. A lifetime
-	// that has already passed deletes the Sandbox. It also sets whether a connection
-	// from a Private Network wakes the Sandbox (wake_on_private_network_connection).
+	// that has already passed deletes the Sandbox. It also sets what wakes a paused
+	// Sandbox: a request to one of its addresses (wake_on_request), a connection from a
+	// Private Network (wake_on_private_network_connection).
 	SetSandboxTimeouts(context.Context, *connect.Request[v1.SetSandboxTimeoutsRequest]) (*connect.Response[v1.SetSandboxTimeoutsResponse], error)
 	// SetSandboxEgressPolicy replaces a Sandbox's egress policy as a whole. The new
 	// policy applies to the running Sandbox: new connections follow it within about
