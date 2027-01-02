@@ -2686,9 +2686,14 @@ type ServerShapeSize struct {
 	DiskGibPerMemoryGib string `protobuf:"bytes,7,opt,name=disk_gib_per_memory_gib,json=diskGibPerMemoryGib,proto3" json:"disk_gib_per_memory_gib,omitempty"`
 	// The most disk the growth above reaches; 0 when the largest disk does not
 	// grow with memory.
-	DiskGibLimit  int32 `protobuf:"varint,8,opt,name=disk_gib_limit,json=diskGibLimit,proto3" json:"disk_gib_limit,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	DiskGibLimit int32 `protobuf:"varint,8,opt,name=disk_gib_limit,json=diskGibLimit,proto3" json:"disk_gib_limit,omitempty"`
+	// How the smallest disk grows with memory, as a decimal string of GiB of disk
+	// per GiB of memory; empty when it does not grow. For a memory m the smallest
+	// disk is min_disk_gib, or ceil(m x min_disk_gib_per_memory_gib) when that is
+	// more.
+	MinDiskGibPerMemoryGib string `protobuf:"bytes,9,opt,name=min_disk_gib_per_memory_gib,json=minDiskGibPerMemoryGib,proto3" json:"min_disk_gib_per_memory_gib,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *ServerShapeSize) Reset() {
@@ -2775,6 +2780,13 @@ func (x *ServerShapeSize) GetDiskGibLimit() int32 {
 		return x.DiskGibLimit
 	}
 	return 0
+}
+
+func (x *ServerShapeSize) GetMinDiskGibPerMemoryGib() string {
+	if x != nil {
+		return x.MinDiskGibPerMemoryGib
+	}
+	return ""
 }
 
 // The vCPU limits of one Server series. A size above them is refused in that
@@ -5087,7 +5099,7 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"\x0fServerHostShape\x12\x1f\n" +
 	"\vseries_code\x18\x02 \x01(\tR\n" +
 	"seriesCode\x128\n" +
-	"\x05sizes\x18\x06 \x03(\v2\".zonhoren.phron.v1.ServerShapeSizeR\x05sizesJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x04nameR\x0fhost_memory_gibR\x15memory_mib_per_threadR\x13disk_gib_per_thread\"\xa0\x02\n" +
+	"\x05sizes\x18\x06 \x03(\v2\".zonhoren.phron.v1.ServerShapeSizeR\x05sizesJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x04nameR\x0fhost_memory_gibR\x15memory_mib_per_threadR\x13disk_gib_per_thread\"\xdd\x02\n" +
 	"\x0fServerShapeSize\x12\x12\n" +
 	"\x04tier\x18\x01 \x01(\tR\x04tier\x12\x14\n" +
 	"\x05vcpus\x18\x02 \x01(\x05R\x05vcpus\x12\x1d\n" +
@@ -5099,7 +5111,8 @@ const file_zonhoren_phron_v1_servers_common_proto_rawDesc = "" +
 	"maxDiskGib\x12$\n" +
 	"\x0emax_memory_gib\x18\x06 \x01(\x05R\fmaxMemoryGib\x124\n" +
 	"\x17disk_gib_per_memory_gib\x18\a \x01(\tR\x13diskGibPerMemoryGib\x12$\n" +
-	"\x0edisk_gib_limit\x18\b \x01(\x05R\fdiskGibLimit\"\xbd\x02\n" +
+	"\x0edisk_gib_limit\x18\b \x01(\x05R\fdiskGibLimit\x12;\n" +
+	"\x1bmin_disk_gib_per_memory_gib\x18\t \x01(\tR\x16minDiskGibPerMemoryGib\"\xbd\x02\n" +
 	"\x16ServerSeriesSizeLimits\x12\x1f\n" +
 	"\vseries_code\x18\x01 \x01(\tR\n" +
 	"seriesCode\x12-\n" +
