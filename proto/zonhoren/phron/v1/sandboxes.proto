@@ -53,7 +53,8 @@ option go_package = "github.com/phron-net/api/gen/zonhoren/phron/v1;phronv1";
 // on the Sandbox's Workspace.
 //
 // A request to one of those URLs wakes a PAUSED Sandbox, when its quota and its
-// Workspace's balance allow it to run. A request to a QUARANTINED one is refused
+// Workspace's balance allow it to run, unless wake_on_request is off: the URLs then
+// stay as they are, and serve again once the Sandbox is resumed. A request to a QUARANTINED one is refused
 // with its sentence, and so is a request to one that is DELETING or DELETED,
 // which reads as absent.
 //
@@ -265,8 +266,9 @@ service SandboxService {
   // days, counted from creation; 0 removes it. Paused retention is 1 hour to 365 days,
   // counted from the pause; 0 keeps a paused Sandbox until you delete it. A value
   // outside its range is INVALID_ARGUMENT and the message gives the range. A lifetime
-  // that has already passed deletes the Sandbox. It also sets whether a connection
-  // from a Private Network wakes the Sandbox (wake_on_private_network_connection).
+  // that has already passed deletes the Sandbox. It also sets what wakes a paused
+  // Sandbox: a request to one of its addresses (wake_on_request), a connection from a
+  // Private Network (wake_on_private_network_connection).
   rpc SetSandboxTimeouts(SetSandboxTimeoutsRequest) returns (SetSandboxTimeoutsResponse) {
     option (operation_tier) = OPERATION_TIER_DESTRUCTIVE;
   }
@@ -849,6 +851,11 @@ message Sandbox {
   // and from which time is not known: check the files. Set only with
   // `stopped_unexpectedly_at`.
   bool files_may_be_missing = 55;
+  // Whether a request to one of the Sandbox's addresses (a preview URL or its stable
+  // name) wakes it while it is PAUSED. On unless CreateSandbox or SetSandboxTimeouts
+  // turned it off. While off, the addresses stay as they are and serve again once the
+  // Sandbox is resumed.
+  bool wake_on_request = 56;
 }
 
 // How far the copy of a paused Sandbox's files has come.
@@ -1466,6 +1473,9 @@ message CreateSandboxRequest {
   // Attaches to no Private Network, whatever the template names. INVALID_ARGUMENT
   // together with private_network_ids.
   bool without_private_networks = 17;
+  // Whether a request to one of the Sandbox's addresses wakes it while it is paused
+  // (see Sandbox.wake_on_request). Absent is on.
+  optional bool wake_on_request = 18;
 }
 
 message CreateSandboxResponse {
@@ -1535,6 +1545,9 @@ message SetSandboxTimeoutsRequest {
   // Whether a connection from a Private Network wakes the Sandbox while it is
   // paused (see SandboxPrivateNetwork). Absent keeps the current setting.
   optional bool wake_on_private_network_connection = 5;
+  // Whether a request to one of the Sandbox's addresses wakes it while it is paused
+  // (see Sandbox.wake_on_request). Absent keeps the current setting.
+  optional bool wake_on_request = 6;
 }
 
 message SetSandboxTimeoutsResponse {
