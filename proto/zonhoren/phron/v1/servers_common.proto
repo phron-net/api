@@ -610,6 +610,11 @@ message ServerShapeSize {
   // The most disk the growth above reaches; 0 when the largest disk does not
   // grow with memory.
   int32 disk_gib_limit = 8;
+  // How the smallest disk grows with memory, as a decimal string of GiB of disk
+  // per GiB of memory; empty when it does not grow. For a memory m the smallest
+  // disk is min_disk_gib, or ceil(m x min_disk_gib_per_memory_gib) when that is
+  // more.
+  string min_disk_gib_per_memory_gib = 9;
 }
 
 // The vCPU limits of one Server series. A size above them is refused in that
